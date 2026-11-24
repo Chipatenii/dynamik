@@ -1,0 +1,172 @@
+<?php
+
+declare(strict_types=1);
+
+// CLAUDE.md section 6A, rule 5 and CONTENT.md: website text matches CONTENT.md word for
+// word, with nothing added and nothing left out. All of it lives in
+// resources/js/content/site.ts, so these checks read that file and CONTENT.md directly.
+
+function siteRoot(string $path): string
+{
+    return dirname(__DIR__, 2).'/'.$path;
+}
+
+function collapseSpaces(string $text): string
+{
+    return trim((string) preg_replace('/\s+/', ' ', $text));
+}
+
+/**
+ * Every quoted string in a TypeScript file, in order, with comment lines removed first.
+ *
+ * @return list<string>
+ */
+function typescriptStrings(string $path): array
+{
+    $source = (string) preg_replace('~^\s*//.*$~m', '', (string) file_get_contents(siteRoot($path)));
+    preg_match_all('/\'((?:[^\'\\\\]|\\\\.)*)\'|"((?:[^"\\\\]|\\\\.)*)"/', $source, $matches, PREG_SET_ORDER);
+
+    // Group 1 holds a single-quoted string, group 2 a double-quoted one.
+    return array_map(
+        static fn (array $match): string => stripslashes(isset($match[2]) && $match[2] !== '' ? $match[2] : $match[1]),
+        $matches,
+    );
+}
+
+/**
+ * Text from CONTENT.md sections 1 to 10 (the website, PHASES.md P1-03), split into the
+ * pieces a page shows. Notes for developers, CONTENT.md's own labels such as
+ * "Heading:" and table pointers such as "See list below" are left out.
+ *
+ * @return list<string>
+ */
+function websiteContent(): array
+{
+    $markdown = (string) file_get_contents(siteRoot('CONTENT.md'));
+    $start = (int) strpos($markdown, "\n## 1. Home");
+    $end = (int) strpos($markdown, "\n## 11.");
+    $pieces = [];
+
+    foreach (explode("\n", substr($markdown, $start, $end - $start)) as $line) {
+        $line = trim($line);
+
+        if ($line === '' || $line === '---' || str_starts_with($line, '>') || preg_match('/^\|[\s|:-]+\|$/', $line) === 1) {
+            continue;
+        }
+
+        if (preg_match('/^#{2,3} (?:\d+\. )?(.+)$/', $line, $heading) === 1) {
+            $pieces[] = $heading[1];
+
+            continue;
+        }
+
+        if (str_starts_with($line, '|')) {
+            array_push($pieces, ...array_map(trim(...), explode('|', trim($line, '|'))));
+
+            continue;
+        }
+
+        if (str_starts_with($line, 'Links:')) {
+            array_push($pieces, ...array_map(trim(...), explode(',', substr($line, strlen('Links:')))));
+
+            continue;
+        }
+
+        $line = (string) preg_replace('/^(?:- |\d+\. )/', '', $line);
+
+        if (preg_match('/^\*\*(.+?)\*\*\s*(.*)$/', $line, $bold) === 1) {
+            $pieces[] = rtrim($bold[1], ':');
+            $pieces[] = $bold[2];
+
+            continue;
+        }
+
+        $pieces[] = $line;
+    }
+
+    $notShown = ['', 'Hero', 'Introduction', 'Heading', 'Text', 'Primary button', 'Secondary button', 'Button', 'Footer', 'See list below', 'Name', 'Role'];
+
+    return array_values(array_filter($pieces, static fn (string $piece): bool => ! in_array($piece, $notShown, true)));
+}
+
+it('reads text from both files', function (): void {
+    expect(typescriptStrings('resources/js/content/site.ts'))->not->toBeEmpty()
+        ->and(websiteContent())->not->toBeEmpty();
+});
+
+it('takes every string in site.ts from CONTENT.md', function (): void {
+    $content = collapseSpaces(str_replace('**', '', (string) file_get_contents(siteRoot('CONTENT.md'))));
+
+    foreach (typescriptStrings('resources/js/content/site.ts') as $string) {
+        expect(str_contains($content, collapseSpaces($string)))->toBeTrue("Not in CONTENT.md: {$string}");
+    }
+});
+
+it('shows all of CONTENT.md sections 1 to 10', function (): void {
+    $site = collapseSpaces(implode(' ', typescriptStrings('resources/js/content/site.ts')));
+
+    foreach (websiteContent() as $piece) {
+        expect(str_contains($site, collapseSpaces($piece)))->toBeTrue("Missing from site.ts: {$piece}");
+    }
+});
+
+it('uses only the listed interface wording in ui.ts', function (): void {
+    expect(typescriptStrings('resources/js/content/ui.ts'))->toEqualCanonicalizing([
+        // Loan estimator wording approved by Innocent on 24 November 2026.
+        'Loan estimator',
+        'Amount',
+        'Repayment date',
+        'Calculate charges',
+        'ZMW',
+        // PHASES.md, note on P1-04.
+        'Indicative only',
+        // Awaiting approval.
+        'We could not work out the charges. Try again in a minute.',
+        'Skip to main content',
+        'Open menu',
+        'Close menu',
+        'Main',
+        'Footer',
+    ]);
+});
+
+it('keeps headings, labels and buttons free of banned punctuation', function (): void {
+    foreach (['resources/js/content/site.ts', 'resources/js/content/ui.ts'] as $file) {
+        preg_match_all(
+            '/(\w*(?:heading|Heading|title|Title|label|Label|button|Button|Column))\s*:\s*([\'"])(.*?)\2/',
+            (string) file_get_contents(siteRoot($file)),
+            $matches,
+            PREG_SET_ORDER,
+        );
+
+        expect($matches)->not->toBeEmpty();
+
+        foreach ($matches as [, $key, , $text]) {
+            expect($text)->not->toMatch('/[:;!|\/\\\\]|\x{2013}|\x{2014}|\x{2026}/u', "{$file} {$key}: {$text}")
+                ->and($text)->not->toBe(mb_strtoupper($text), "{$file} {$key} is in capitals: {$text}");
+        }
+    }
+});
+
+it('has no exclamation marks in any text', function (): void {
+    foreach (['resources/js/content/site.ts', 'resources/js/content/ui.ts'] as $file) {
+        foreach (typescriptStrings($file) as $string) {
+            expect($string)->not->toContain('!');
+        }
+    }
+});
+
+it('uses no dashes, ellipses, arrows, ticks, bullets or emoji in the interface', function (): void {
+    $banned = '/[\x{2013}\x{2014}\x{2026}\x{2190}-\x{21FF}\x{2022}\x{00B7}\x{2600}-\x{27BF}\x{1F300}-\x{1FAFF}]/u';
+    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(siteRoot('resources'), FilesystemIterator::SKIP_DOTS));
+    $checked = 0;
+
+    foreach ($files as $file) {
+        if ($file instanceof SplFileInfo && preg_match('/\.(tsx?|blade\.php)$/', $file->getFilename()) === 1) {
+            $checked++;
+            expect((string) file_get_contents($file->getPathname()))->not->toMatch($banned, $file->getPathname());
+        }
+    }
+
+    expect($checked)->toBeGreaterThan(0);
+});

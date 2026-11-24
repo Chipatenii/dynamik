@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+// BRAND_UI.md section 2: only brand and approved functional colours. The theme in
+// resources/css/app.css removes Tailwind's default palette, so a class such as
+// bg-blue-500 builds nothing. These checks catch such classes, and inline hex
+// colours, before they reach a screen.
+
+/**
+ * @return list<string>
+ */
+function frontendSourceFiles(): array
+{
+    $root = dirname(__DIR__, 2).'/resources';
+    $files = [];
+
+    foreach (['js', 'views'] as $dir) {
+        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/'.$dir, FilesystemIterator::SKIP_DOTS));
+
+        foreach ($iterator as $file) {
+            if ($file instanceof SplFileInfo && preg_match('/\.(tsx?|blade\.php)$/', $file->getFilename()) === 1) {
+                $files[] = $file->getPathname();
+            }
+        }
+    }
+
+    return $files;
+}
+
+it('finds the frontend source files to check', function (): void {
+    expect(frontendSourceFiles())->not->toBeEmpty();
+});
+
+it('uses no Tailwind default palette classes', function (): void {
+    $palette = 'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|black|white';
+    $pattern = '/\b[a-z-]+-(?:'.$palette.')-\d{2,3}\b/';
+
+    foreach (frontendSourceFiles() as $file) {
+        preg_match_all($pattern, (string) file_get_contents($file), $matches);
+
+        expect($matches[0])->toBe([], "Default palette class in {$file}");
+    }
+});
+
+it('writes no hex colours inline in components', function (): void {
+    foreach (frontendSourceFiles() as $file) {
+        preg_match_all('/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/', (string) file_get_contents($file), $matches);
+
+        expect($matches[0])->toBe([], "Inline hex colour in {$file}");
+    }
+});
+
+it('defines every brand and functional colour token from BRAND_UI.md', function (): void {
+    $css = strtolower((string) file_get_contents(dirname(__DIR__, 2).'/resources/css/app.css'));
+
+    $tokens = [
+        'emerald' => '#00885a',
+        'emerald-dark' => '#00704a',
+        'emerald-tint' => '#e6f4ee',
+        'sky' => '#75d0ff',
+        'sky-tint' => '#eaf7ff',
+        'white' => '#ffffff',
+        'ink' => '#10271f',
+        'ink-muted' => '#4a5f57',
+        'border' => '#d5deda',
+        'surface' => '#f6f8f7',
+        'danger' => '#b42318',
+        'warning' => '#93370d',
+    ];
+
+    expect($css)->toContain('--color-*: initial;');
+
+    foreach ($tokens as $name => $hex) {
+        expect($css)->toContain("--color-{$name}: {$hex};");
+    }
+
+    preg_match_all('/--color-([a-z-]+):\s*#/', $css, $defined);
+
+    expect($defined[1])->toEqualCanonicalizing(array_keys($tokens));
+});
