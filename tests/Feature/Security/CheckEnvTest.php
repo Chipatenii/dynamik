@@ -1,0 +1,83 @@
+<?php
+
+declare(strict_types=1);
+
+// SECURITY.md item 10. Fake values only.
+
+const CHECK_ENV_APP_KEY = 'base64:ZmFrZS1hcHAta2V5LWZvci10ZXN0cy1vbmx5LTAwMDA=';
+
+function useProductionSettings(): void
+{
+    app()['env'] = 'production';
+
+    config([
+        'app.debug' => false,
+        'app.url' => 'https://dynamik.co.zm',
+        'app.key' => CHECK_ENV_APP_KEY,
+        'session.secure' => true,
+        'session.encrypt' => true,
+        'session.lifetime' => 60,
+        'logging.default' => 'stack',
+        'logging.channels.stack.channels' => ['single'],
+        'logging.channels.single.level' => 'warning',
+        'database.default' => 'pgsql',
+        'database.connections.pgsql.host' => '127.0.0.1',
+        'database.connections.pgsql.username' => 'dynamik_app',
+        'hashing.driver' => 'argon2id',
+        'identity.nrc_hash_key' => 'base64:ZmFrZS1ucmMta2V5LWZvci10ZXN0cy1vbmx5LTAwMDA=',
+        'sms.driver' => 'a-real-provider',
+    ]);
+}
+
+it('passes with the production settings', function (): void {
+    useProductionSettings();
+
+    $this->artisan('app:check-env')
+        ->expectsOutputToContain('Every setting matches SECURITY.md item 10.')
+        ->doesntExpectOutputToContain('FAIL')
+        ->assertSuccessful();
+});
+
+it('fails and names each wrong or missing setting', function (string $key, mixed $value, string $requirement): void {
+    useProductionSettings();
+    config([$key => $value]);
+
+    $this->artisan('app:check-env')
+        ->expectsOutputToContain("FAIL  {$requirement}")
+        ->assertFailed();
+})->with([
+    ['app.debug', true, 'APP_DEBUG must be false'],
+    ['app.url', 'http://dynamik.co.zm', 'APP_URL must be https://dynamik.co.zm'],
+    ['app.key', '', 'APP_KEY must be set'],
+    ['session.secure', null, 'SESSION_SECURE_COOKIE must be true'],
+    ['session.encrypt', false, 'SESSION_ENCRYPT must be true'],
+    ['session.lifetime', 120, 'SESSION_LIFETIME must be 60'],
+    ['logging.channels.single.level', 'debug', 'LOG_LEVEL must be warning'],
+    ['logging.channels.stack.channels', ['single', 'daily'], 'LOG_LEVEL must be warning'],
+    ['database.connections.pgsql.host', '10.0.0.5', 'DB_HOST must be 127.0.0.1'],
+    ['database.connections.pgsql.username', 'postgres', 'DB_USERNAME must be dynamik_app'],
+    ['hashing.driver', 'bcrypt', 'HASH_DRIVER must be argon2id'],
+    ['identity.nrc_hash_key', null, 'NRC_HASH_KEY must be set'],
+    ['sms.driver', 'unconfigured', 'SMS_DRIVER must be a real SMS provider'],
+    ['sms.driver', 'local-screen', 'SMS_DRIVER must be a real SMS provider'],
+]);
+
+it('fails outside production', function (): void {
+    useProductionSettings();
+    app()['env'] = 'staging';
+
+    $this->artisan('app:check-env')
+        ->expectsOutputToContain('FAIL  APP_ENV must be production')
+        ->assertFailed();
+});
+
+it('never prints the values it checks', function (): void {
+    useProductionSettings();
+    config(['database.connections.pgsql.username' => 'secret-db-user-000']);
+
+    $this->artisan('app:check-env')
+        ->doesntExpectOutputToContain('secret-db-user-000')
+        ->doesntExpectOutputToContain(CHECK_ENV_APP_KEY)
+        ->doesntExpectOutputToContain('ZmFrZS1ucmMta2V5')
+        ->assertFailed();
+});

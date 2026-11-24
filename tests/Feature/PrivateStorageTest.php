@@ -12,6 +12,8 @@ it('does not register the built-in private disk routes', function (): void {
 });
 
 it('does not serve the private disk by path', function (): void {
+    $this->withoutVite();
+
     $this->get('/storage/anything.pdf')->assertNotFound();
     $this->put('/storage/anything.pdf')->assertNotFound();
 });

@@ -1,7 +1,7 @@
 // Interface wording that is not in CONTENT.md. tests/Unit/SiteContentTest.php lists
 // every string allowed here, so new wording has to be added there on purpose.
 
-// Approved by Innocent on 24 November 2026, except `failed`, which awaits approval.
+// Approved by Innocent on 24 November 2026.
 // "Indicative only" comes from PHASES.md (note on P1-04).
 export const estimatorText = {
     heading: 'Loan estimator',
@@ -13,7 +13,7 @@ export const estimatorText = {
     failed: 'We could not work out the charges. Try again in a minute.',
 };
 
-// Navigation and accessibility labels for the site layout. Awaiting approval.
+// Navigation and accessibility labels for the site layout. Approved by Innocent on 24 November 2026.
 export const layoutText = {
     skipLink: 'Skip to main content',
     openMenu: 'Open menu',

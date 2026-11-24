@@ -4,3 +4,12 @@ declare global {
     // Defined at runtime by the @routes Blade directive in resources/views/app.blade.php.
     const route: typeof ziggyRoute;
 }
+
+// Props every page receives from HandleInertiaRequests::share().
+declare module '@inertiajs/core' {
+    export interface InertiaConfig {
+        sharedPageProps: {
+            status: string | null;
+        };
+    }
+}

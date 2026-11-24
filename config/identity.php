@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | NRC hash key
+    |--------------------------------------------------------------------------
+    |
+    | Key for the keyed hash that lets duplicate NRC checks run without
+    | decrypting (CLAUDE.md section 6, rule 12). Generate it once per
+    | environment and never change it, or existing hashes stop matching.
+    |
+    */
+
+    'nrc_hash_key' => env('NRC_HASH_KEY'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | SMS codes
+    |--------------------------------------------------------------------------
+    |
+    | Codes for sign-up, password reset and login on a new device. Values
+    | confirmed by Innocent on 24 November 2026.
+    |
+    */
+
+    'otp' => [
+        'digits' => 6,
+        'expires_after_minutes' => 10,
+        'max_wrong_tries' => 5,
+        'resend_after_seconds' => 60,
+        'max_codes_per_number' => 3,
+        'max_codes_per_visitor' => 10,
+        'limit_window_minutes' => 15,
+    ],
+
+    'trusted_device_days' => 90,
+
+    // Confirmed by Innocent on 24 November 2026.
+    'password_min_length' => 10,
+
+    // SECURITY.md item 2: after 5 failed logins the account is locked for 15 minutes
+    // and the account holder is told by SMS. Failures count within the lock window.
+    'lockout' => [
+        'max_failures' => 5,
+        'minutes' => 15,
+    ],
+
+];

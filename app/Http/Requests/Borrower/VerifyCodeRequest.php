@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Borrower;
+
+use App\Support\Text;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Config;
+
+final class VerifyCodeRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        // The code itself is the check. The flow's state is read from the session.
+        return true;
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    public function rules(): array
+    {
+        return [
+            'code' => ['required', 'string', 'regex:/^\d{'.Config::integer('identity.otp.digits').'}$/'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        $digits = ['digits' => Config::integer('identity.otp.digits')];
+
+        return [
+            'code.required' => Text::get('borrower.code_required', $digits),
+            'code.string' => Text::get('borrower.code_format', $digits),
+            'code.regex' => Text::get('borrower.code_format', $digits),
+        ];
+    }
+
+    public function code(): string
+    {
+        return $this->string('code')->toString();
+    }
+}

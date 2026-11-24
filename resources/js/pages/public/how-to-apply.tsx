@@ -3,7 +3,6 @@ import { PageIntro } from '@/components/page-intro';
 import { PageSection } from '@/components/page-section';
 import { howToApply, pageNames } from '@/content/site';
 import PublicLayout from '@/layouts/public-layout';
-import { registerUrl } from '@/lib/links';
 
 export default function HowToApply() {
     return (
@@ -30,10 +29,7 @@ export default function HowToApply() {
                 </ol>
 
                 <div className="mt-8">
-                    {/* Registration is built in P1-05. Until then this link shows the 404 page. */}
-                    <ButtonLink href={registerUrl} fullPageLoad>
-                        {howToApply.button}
-                    </ButtonLink>
+                    <ButtonLink href={route('borrower.register')}>{howToApply.button}</ButtonLink>
                 </div>
             </PageSection>
         </PublicLayout>

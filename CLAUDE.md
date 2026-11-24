@@ -24,6 +24,7 @@ This app holds borrower identity documents, salary data and money balances for a
 | 3 | `SYSTEM_DESIGN.md` | How the system is built: modules, data, loan engine, lifecycle, jobs, infrastructure |
 | 4 | `BRAND_UI.md` | How it looks and how its text is written |
 | 5 | `CONTENT.md` | What it says about the company, products and contacts |
+| 6 | `SECURITY.md` | The 14-point security checklist, with how to implement and verify each item |
 
 **Phase gate:** before starting any task, check `PHASES.md` section 0. If the work belongs to a locked phase, a locked extra, Phase 3 or the "Not in any phase" list, stop and say so. Do not build it, stub it or prepare tables for it.
 
@@ -45,6 +46,7 @@ This app holds borrower identity documents, salary data and money balances for a
    | Server, deploys, backups | 9. Infrastructure |
    | Any business rule not listed in section 7 of this file | 10. Open questions |
    | Whether something should be built now | `PHASES.md` (always, first) |
+   | Auth, headers, secrets, database, uploads, routes, env, deploys | `SECURITY.md` (relevant items) |
    | Any screen, component, email, SMS or PDF | `BRAND_UI.md` (whole file) |
    | Any text describing the company, products, terms or contacts | `CONTENT.md` |
 
@@ -124,6 +126,8 @@ These exist because inventing things in a lending app causes real financial harm
 7. **Pricing is snapshotted.** An advance copies its fee, rate and limit at approval. Never recalculate an existing advance from current `pricing_plans`.
 
 ## 6. Security rules (non-negotiable)
+
+The rules below are the minimum. `SECURITY.md` is the full checklist: security headers, authentication, secrets, database, access control, XSS, rate limiting, dependencies, form validation, environment variables, password hashing, debug mode, admin routes and exposed files. Every item there must be implemented and its check run before a phase goes to review.
 
 ### Authentication and authorisation
 1. Three guards / route groups: borrower, employer, staff. Never share a route between portals without explicit authorisation checks for each.
@@ -263,6 +267,7 @@ A change is not done until its tests exist and pass.
 - Never push, deploy or merge without Innocent's explicit instruction.
 - Never mark work as complete when tests were not run or are failing.
 - Never deviate from `SYSTEM_DESIGN.md` without flagging it and getting approval first.
+- Never report a `SECURITY.md` item as passing without running its check and showing the output.
 - Never build, stub or prepare anything from a locked phase, Phase 3 (collateral-backed loans) or the "Not in any phase" list in `PHASES.md`.
 - Never use colours, fonts or logo files other than those defined in `BRAND_UI.md` and the root logo masters.
 - Never write company or product copy that is not in `CONTENT.md`.

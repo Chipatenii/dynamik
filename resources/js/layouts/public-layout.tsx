@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { Menu, X } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
+import { headerText } from '@/content/borrower';
 import { company, pageNames } from '@/content/site';
 import { layoutText } from '@/content/ui';
 import { emailHref } from '@/lib/links';
@@ -68,8 +69,8 @@ export default function PublicLayout({ title, children }: { title: string; child
 
             <header className="border-b border-border bg-white">
                 {/* The logo goes here once the trimmed SVG master is supplied (BRAND_UI.md section 1). */}
-                <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-end px-4 md:px-6 lg:justify-start">
-                    <nav aria-label={layoutText.mainNavigation} className="hidden lg:block">
+                <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-end gap-3 px-4 md:px-6">
+                    <nav aria-label={layoutText.mainNavigation} className="mr-auto hidden lg:block">
                         <ul className="flex flex-wrap gap-1">
                             {mainNavigation.map((item) => (
                                 <li key={item.routeName}>
@@ -78,6 +79,13 @@ export default function PublicLayout({ title, children }: { title: string; child
                             ))}
                         </ul>
                     </nav>
+
+                    <Link
+                        href={route('borrower.login')}
+                        className={`inline-flex min-h-11 items-center rounded-md border border-emerald bg-white px-4 text-body font-semibold text-emerald hover:border-emerald-dark hover:text-emerald-dark ${focusRing}`}
+                    >
+                        {headerText.login}
+                    </Link>
 
                     <button
                         type="button"

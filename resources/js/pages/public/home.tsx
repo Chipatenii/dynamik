@@ -17,8 +17,7 @@ export default function Home() {
                 <h1 className="max-w-3xl text-page-title text-ink">{home.heading}</h1>
                 <p className="mt-4 max-w-2xl text-body text-ink">{home.text}</p>
                 <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                    {/* Points to How to apply until registration is built in P1-05. */}
-                    <ButtonLink href={route('how-to-apply')}>{home.primaryButton}</ButtonLink>
+                    <ButtonLink href={route('borrower.register')}>{home.primaryButton}</ButtonLink>
                     <ButtonLink href="#our-lending-approach" variant="secondary">
                         {home.secondaryButton}
                     </ButtonLink>

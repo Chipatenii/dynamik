@@ -41,8 +41,7 @@ export default function SalaryAdvances({ estimator }: Props) {
                 </div>
 
                 <div className="mt-8">
-                    {/* Points to How to apply until registration is built in P1-05. */}
-                    <ButtonLink href={route('how-to-apply')}>{salaryAdvances.button}</ButtonLink>
+                    <ButtonLink href={route('borrower.register')}>{salaryAdvances.button}</ButtonLink>
                 </div>
             </PageSection>
 

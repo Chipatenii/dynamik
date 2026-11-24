@@ -5,33 +5,7 @@ declare(strict_types=1);
 // CLAUDE.md section 6A, rule 5 and CONTENT.md: website text matches CONTENT.md word for
 // word, with nothing added and nothing left out. All of it lives in
 // resources/js/content/site.ts, so these checks read that file and CONTENT.md directly.
-
-function siteRoot(string $path): string
-{
-    return dirname(__DIR__, 2).'/'.$path;
-}
-
-function collapseSpaces(string $text): string
-{
-    return trim((string) preg_replace('/\s+/', ' ', $text));
-}
-
-/**
- * Every quoted string in a TypeScript file, in order, with comment lines removed first.
- *
- * @return list<string>
- */
-function typescriptStrings(string $path): array
-{
-    $source = (string) preg_replace('~^\s*//.*$~m', '', (string) file_get_contents(siteRoot($path)));
-    preg_match_all('/\'((?:[^\'\\\\]|\\\\.)*)\'|"((?:[^"\\\\]|\\\\.)*)"/', $source, $matches, PREG_SET_ORDER);
-
-    // Group 1 holds a single-quoted string, group 2 a double-quoted one.
-    return array_map(
-        static fn (array $match): string => stripslashes(isset($match[2]) && $match[2] !== '' ? $match[2] : $match[1]),
-        $matches,
-    );
-}
+// siteRoot(), collapseSpaces() and typescriptStrings() are in tests/Helpers.php.
 
 /**
  * Text from CONTENT.md sections 1 to 10 (the website, PHASES.md P1-03), split into the
@@ -120,7 +94,7 @@ it('uses only the listed interface wording in ui.ts', function (): void {
         'ZMW',
         // PHASES.md, note on P1-04.
         'Indicative only',
-        // Awaiting approval.
+        // Approved by Innocent on 24 November 2026.
         'We could not work out the charges. Try again in a minute.',
         'Skip to main content',
         'Open menu',

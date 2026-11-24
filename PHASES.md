@@ -7,6 +7,7 @@
 > - `SYSTEM_DESIGN.md`: architecture, modules, data model, loan engine, lifecycle, jobs, infrastructure
 > - `BRAND_UI.md`: colours, typography, logo, components, copy and punctuation rules
 > - `CONTENT.md`: all company, product and contact text, from the company profile
+> - `SECURITY.md`: the security checklist every phase must pass
 
 ---
 
@@ -45,14 +46,14 @@ Innocent updates this table as the project moves. Claude reads it before every t
 
 | ID | Item | Design reference |
 | --- | --- | --- |
-| P1-01 | Server setup: Nginx, PHP 8.3, PostgreSQL 16, Supervisor, cron, HTTPS, firewall, backups, staging site | `SYSTEM_DESIGN.md` section 9 |
+| P1-01 | Server setup: Nginx, PHP 8.3, PostgreSQL 16, Supervisor, cron, HTTPS, firewall, backups, staging site | `SYSTEM_DESIGN.md` section 9, `SECURITY.md` items 1, 4, 10, 12, 14 |
 | P1-02 | Laravel 12 + Inertia + React + TypeScript + Tailwind project with brand theme, Open Sans and Lucide; copy the root logo masters into `public/brand/` | `SYSTEM_DESIGN.md` section 1, `BRAND_UI.md` sections 2 and 3 |
 | P1-03 | Public website: home, about, salary advances, collateral-backed loans (information only), how to apply, employers, responsible lending, contact, footer, placeholder terms and privacy pages | `CONTENT.md` sections 1 to 10, `BRAND_UI.md` |
 | P1-04 | Loan estimator on the public site, using the shared `LoanCalculator` (display only, nothing stored) | `SYSTEM_DESIGN.md` section 5.2, `CONTENT.md` |
-| P1-05 | Borrower registration with NRC and phone OTP, login, password reset, rate limits | `SYSTEM_DESIGN.md` sections 3 and 8 (Identity) |
+| P1-05 | Borrower registration with NRC and phone OTP, login, password reset, rate limits | `SYSTEM_DESIGN.md` sections 3 and 8 (Identity), `SECURITY.md` items 2, 7, 9, 11 |
 | P1-06 | KYC capture and document uploads (NRC, payslips, bank statements, proof of residence) on the private disk | `SYSTEM_DESIGN.md` sections 4 and 8 (KYC) |
 | P1-07 | Borrower dashboard showing account and KYC status | `BRAND_UI.md` section 5, `CONTENT.md` section 11 |
-| P1-08 | Staff admin login with 2FA; KYC review, approval and rejection | `SYSTEM_DESIGN.md` sections 3 and 8 |
+| P1-08 | Staff admin login with 2FA; KYC review, approval and rejection | `SYSTEM_DESIGN.md` sections 3 and 8, `SECURITY.md` items 2, 5, 13 |
 | P1-09 | Staff accounts and roles (Admin, Loan officer, Accounts, Viewer) and activity log | `SYSTEM_DESIGN.md` section 8 (Access, Audit) |
 | P1-10 | Audit foundation: activity log on all models, `ledger_entries` table with its no-update/no-delete triggers (no money actions yet) | `SYSTEM_DESIGN.md` section 4 |
 | P1-11 | SMS gateway interface and OTP sending on the high-priority queue | `SYSTEM_DESIGN.md` sections 1 and 7 |
@@ -75,6 +76,7 @@ Innocent updates this table as the project moves. Claude reads it before every t
 - [ ] All public text matches `CONTENT.md`.
 - [ ] Staging is deployed and reachable, with test accounts for each role.
 - [ ] A restore from backup has been tested once.
+- [ ] The `SECURITY.md` section 15 sign-off table shows every item passing on staging.
 
 ---
 
@@ -118,6 +120,7 @@ Innocent updates this table as the project moves. Claude reads it before every t
 - [ ] Authorisation tests prove borrower, employer and staff isolation.
 - [ ] A full advance has been run end to end on staging: apply, verify, approve, disburse, remind, repay.
 - [ ] Every screen passes the `BRAND_UI.md` checklist.
+- [ ] The `SECURITY.md` section 15 sign-off table is re-run and every item passes on staging.
 
 ---
 

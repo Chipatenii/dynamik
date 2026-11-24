@@ -1,6 +1,6 @@
 import { useHttp } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
 import { type SubmitEvent, useId, useState } from 'react';
+import { SubmitButton } from '@/components/form/submit-button';
 import { chargeLabels } from '@/content/site';
 import { estimatorText } from '@/content/ui';
 
@@ -130,16 +130,9 @@ export function LoanEstimator({ earliestDate, latestDate }: Props) {
                 </div>
             </div>
 
-            {/* BRAND_UI.md section 5: an async button shows a spinner, keeps its width and is disabled while working. */}
-            <button
-                type="submit"
-                disabled={form.processing}
-                aria-busy={form.processing}
-                className={`relative mt-6 inline-flex min-h-11 items-center justify-center rounded-md border border-emerald bg-emerald px-6 text-body font-semibold text-white enabled:hover:border-emerald-dark enabled:hover:bg-emerald-dark disabled:cursor-not-allowed disabled:border-border disabled:bg-border disabled:text-ink-muted ${focusRing}`}
-            >
-                <span className={form.processing ? 'opacity-0' : undefined}>{estimatorText.button}</span>
-                {form.processing && <LoaderCircle aria-hidden="true" className="absolute size-5 animate-spin" />}
-            </button>
+            <div className="mt-6">
+                <SubmitButton processing={form.processing}>{estimatorText.button}</SubmitButton>
+            </div>
 
             <div aria-live="polite">
                 {failed && <p className="mt-6 text-body text-danger">{estimatorText.failed}</p>}

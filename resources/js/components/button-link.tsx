@@ -4,8 +4,6 @@ import type { ReactNode } from 'react';
 type Props = {
     href: string;
     variant?: 'primary' | 'secondary';
-    // A normal browser page load instead of an Inertia visit, for addresses outside the app's pages.
-    fullPageLoad?: boolean;
     children: ReactNode;
 };
 
@@ -18,10 +16,11 @@ const variants = {
     secondary: 'border-emerald bg-white text-emerald hover:border-emerald-dark hover:text-emerald-dark',
 };
 
-export function ButtonLink({ href, variant = 'primary', fullPageLoad = false, children }: Props) {
+export function ButtonLink({ href, variant = 'primary', children }: Props) {
     const className = `${base} ${variants[variant]}`;
 
-    if (fullPageLoad || href.startsWith('#')) {
+    // In-page anchors are plain links. Other pages are Inertia visits.
+    if (href.startsWith('#')) {
         return (
             <a href={href} className={className}>
                 {children}

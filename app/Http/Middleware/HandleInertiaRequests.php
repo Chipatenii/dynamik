@@ -39,7 +39,8 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            //
+            // A one-off confirmation such as "We sent a new code." Never personal data.
+            'status' => fn (): ?string => is_string($status = $request->session()->get('status')) ? $status : null,
         ];
     }
 }

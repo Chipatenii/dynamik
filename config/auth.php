@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Models\User;
+use App\Domain\Identity\Models\User;
 
 return [
 
@@ -18,7 +18,7 @@ return [
     */
 
     'defaults' => [
-        'guard' => env('AUTH_GUARD', 'web'),
+        'guard' => env('AUTH_GUARD', 'borrower'),
         'passwords' => env('AUTH_PASSWORD_BROKER', 'users'),
     ],
 
@@ -39,10 +39,13 @@ return [
     |
     */
 
+    // One guard per portal (CLAUDE.md section 6, rule 1). The staff and employer guards
+    // arrive with P1-08 and P1-X2. There is no unscoped "web" guard, so a route can never
+    // accept any type of user by accident.
     'guards' => [
-        'web' => [
+        'borrower' => [
             'driver' => 'session',
-            'provider' => 'users',
+            'provider' => 'borrowers',
         ],
     ],
 
@@ -69,10 +72,10 @@ return [
             'model' => env('AUTH_MODEL', User::class),
         ],
 
-        // 'users' => [
-        //     'driver' => 'database',
-        //     'table' => 'users',
-        // ],
+        // Finds borrower users only. Registered in AppServiceProvider.
+        'borrowers' => [
+            'driver' => 'borrowers',
+        ],
     ],
 
     /*

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -13,15 +14,26 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Every login (SYSTEM_DESIGN.md section 4). Borrowers log in with a mobile number,
+        // staff and employer users with an email address.
         Schema::create('users', function (Blueprint $table) {
             $table->id();
+            $table->string('type', 16);
             $table->string('name');
-            $table->string('email')->unique();
+            $table->string('email')->nullable()->unique();
             $table->timestamp('email_verified_at')->nullable();
+            // E.164, for example +260970000001.
+            $table->string('phone', 16)->nullable()->unique();
+            $table->timestamp('phone_verified_at')->nullable();
             $table->string('password');
             $table->rememberToken();
             $table->timestamps();
         });
+
+        // Fixed SQL with no input, so no bindings are needed. The database itself refuses
+        // an unknown user type, or a borrower without a mobile number.
+        DB::statement("ALTER TABLE users ADD CONSTRAINT users_type_check CHECK (type IN ('borrower', 'staff', 'employer'))");
+        DB::statement("ALTER TABLE users ADD CONSTRAINT users_borrower_phone_check CHECK (type <> 'borrower' OR phone IS NOT NULL)");
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {
             $table->string('email')->primary();
