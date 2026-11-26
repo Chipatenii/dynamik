@@ -63,6 +63,21 @@ export const dashboardText = {
     logout: 'Log out',
 };
 
+// The account panel on the dashboard (P1-07).
+export const accountText = {
+    heading: 'Your account',
+    nameLabel: 'Name',
+    phoneLabel: 'Mobile number',
+};
+
+// The links in the borrower portal header.
+export const portalNavText = {
+    label: 'Your account pages',
+    // CONTENT.md section 11.
+    loans: 'Your loans',
+    documents: 'Your documents',
+};
+
 export const headerText = {
     login: 'Log in',
 };

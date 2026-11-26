@@ -10,6 +10,8 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             status: string | null;
+            // Set only on staff portal pages.
+            staff: { name: string; permissions: string[] } | null;
         };
     }
 }

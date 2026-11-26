@@ -8,6 +8,7 @@ use App\Domain\Identity\Enums\UserType;
 use App\Domain\Identity\Models\Borrower;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Policies\BorrowerPolicy;
+use App\Domain\Identity\Support\StaffAccounts;
 use App\Domain\Identity\Support\ZambianMobile;
 use App\Domain\Kyc\Models\KycDocument;
 use App\Domain\Kyc\Policies\KycDocumentPolicy;
@@ -17,6 +18,7 @@ use App\Domain\Notifications\Gateways\LocalScreenSmsGateway;
 use App\Domain\Notifications\Gateways\UnconfiguredSmsGateway;
 use App\Http\Support\BorrowerFlows\PasswordResetFlow;
 use App\Http\Support\FlowState;
+use App\Http\Support\StaffFlows\StaffLoginFlow;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -25,13 +27,16 @@ use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
+use Spatie\Activitylog\Models\Activity;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -68,10 +73,31 @@ class AppServiceProvider extends ServiceProvider
         Auth::provider('borrowers', fn (Application $app): EloquentUserProvider => (new EloquentUserProvider($app->make(Hasher::class), User::class))
             ->withQuery(fn (Builder $query) => $query->where('type', UserType::Borrower->value)));
 
+        // The staff guard only ever finds staff users.
+        Auth::provider('staff', fn (Application $app): EloquentUserProvider => (new EloquentUserProvider($app->make(Hasher::class), User::class))
+            ->withQuery(fn (Builder $query) => $query->where('type', UserType::Staff->value)));
+
         Gate::policy(Borrower::class, BorrowerPolicy::class);
         Gate::policy(KycDocument::class, KycDocumentPolicy::class);
 
+        // Any active staff member may open the staff portal's own pages, such as their
+        // sessions. Everything else needs a role's permission (SECURITY.md item 5).
+        Gate::define('use-staff-portal', static fn (User $user): bool => $user->type === UserType::Staff && $user->is_active);
+
+        // Staff pages name a staff member by ID. Only staff accounts are ever found.
+        Route::bind('member', static fn (string $value): User => StaffAccounts::find((int) $value) ?? abort(404));
+
         $this->defineRateLimiters();
+
+        // SYSTEM_DESIGN.md section 8, Audit: every activity entry records the IP address
+        // of the request that caused it. Console commands have no visitor to record.
+        Activity::saving(static function (Activity $activity): void {
+            if (App::runningInConsole() && ! App::runningUnitTests()) {
+                return;
+            }
+
+            $activity->properties = ($activity->properties ?? collect())->put('ip', request()->ip());
+        });
     }
 
     /**
@@ -83,7 +109,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Every web request, per user or visitor.
         RateLimiter::for('web', static fn (Request $request): Limit => Limit::perMinute(120)
-            ->by('web:'.(string) ($request->user('borrower')?->getAuthIdentifier() ?? $request->ip())));
+            ->by('web:'.(string) ($request->user('borrower')?->getAuthIdentifier() ?? $request->user('staff')?->getAuthIdentifier() ?? $request->ip())));
 
         RateLimiter::for('login', static fn (Request $request): Limit => Limit::perMinute(5)
             ->by('login:'.self::phoneKey($request->string('phone')->toString()).'|'.$request->ip()));
@@ -97,8 +123,21 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perHour(3)->by('password-reset:'.self::phoneKey($phone));
         });
 
+        // Staff logins: 5 a minute per email address and visitor, 3 reset emails an hour per
+        // address, and 5 2FA codes a minute per pending login.
+        RateLimiter::for('staff-login', static fn (Request $request): Limit => Limit::perMinute(5)
+            ->by('staff-login:'.hash('sha256', strtolower(trim($request->string('email')->toString()))).'|'.$request->ip()));
+        RateLimiter::for('staff-password-reset', static fn (Request $request): Limit => Limit::perHour(3)
+            ->by('staff-password-reset:'.hash('sha256', strtolower(trim($request->string('email')->toString())))));
+        RateLimiter::for('staff-reset-submit', static fn (Request $request): Limit => Limit::perMinute(10)->by((string) $request->ip()));
+        RateLimiter::for('staff-two-factor', static fn (Request $request): Limit => Limit::perMinute(5)
+            ->by('staff-two-factor:'.(string) (FlowState::get($request->session(), StaffLoginFlow::KEY, StaffLoginFlow::class)->userId ?? $request->ip())));
+
         RateLimiter::for('uploads', static fn (Request $request): Limit => Limit::perHour(Config::integer('kyc.uploads_per_hour'))
             ->by('uploads:'.(string) $request->user('borrower')?->getAuthIdentifier()));
+
+        // The uptime monitor's checks of /health (P1-12).
+        RateLimiter::for('health', static fn (Request $request): Limit => Limit::perMinute(60)->by('health:'.(string) $request->ip()));
 
         // Not in SECURITY.md's table, kept as extra protection.
         RateLimiter::for('loan-estimator', static fn (Request $request): Limit => Limit::perMinute(30)->by((string) $request->ip()));

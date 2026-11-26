@@ -1,16 +1,67 @@
+import { ButtonLink } from '@/components/button-link';
 import { PageSection } from '@/components/page-section';
-import { dashboardText } from '@/content/borrower';
+import { StatusBadge } from '@/components/status-badge';
+import { accountText, dashboardText } from '@/content/borrower';
+import { kycPanelText, kycStatusText } from '@/content/kyc';
 import BorrowerLayout from '@/layouts/borrower-layout';
+import { type KycStatus, kycStatusTone } from '@/types/kyc';
 
-// A first page after login. P1-07 adds account and KYC status, and Phase 2 adds advances.
-export default function Dashboard() {
+type Props = {
+    account: {
+        name: string;
+        phone: string | null;
+    };
+    kycStatus: KycStatus;
+};
+
+const panel = 'rounded-lg border border-border bg-white p-6';
+
+// The borrower's home in the app (PHASES.md P1-07). Phase 2 adds the outstanding balance and
+// next repayment at the top, as BRAND_UI.md section 5 asks.
+export default function Dashboard({ account, kycStatus }: Props) {
     return (
         <BorrowerLayout title={dashboardText.heading}>
             <PageSection tone="surface">
-                <h1 className="text-page-title text-ink">{dashboardText.heading}</h1>
-                <p className="mt-6 max-w-2xl rounded-md border border-border bg-white p-6 text-body text-ink">
-                    {dashboardText.empty}
-                </p>
+                <div className="mx-auto max-w-3xl space-y-6">
+                    <h1 className="text-page-title text-ink">{dashboardText.heading}</h1>
+                    <p className={`${panel} text-body text-ink`}>{dashboardText.empty}</p>
+
+                    <section aria-labelledby="documents-heading" className={`${panel} space-y-4`}>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <h2 id="documents-heading" className="text-card-heading text-ink">
+                                {kycPanelText.heading}
+                            </h2>
+                            <StatusBadge tone={kycStatusTone[kycStatus]}>{kycStatusText.label[kycStatus]}</StatusBadge>
+                        </div>
+                        <p className="text-body text-ink">{kycPanelText.message[kycStatus]}</p>
+                        <ButtonLink
+                            href={route('borrower.documents.index')}
+                            variant={
+                                kycStatus === 'not_submitted' || kycStatus === 'rejected' ? 'primary' : 'secondary'
+                            }
+                        >
+                            {kycPanelText.button[kycStatus]}
+                        </ButtonLink>
+                    </section>
+
+                    <section aria-labelledby="account-heading" className={panel}>
+                        <h2 id="account-heading" className="text-card-heading text-ink">
+                            {accountText.heading}
+                        </h2>
+                        <dl className="mt-4 space-y-4">
+                            <div>
+                                <dt className="text-caption text-ink-muted">{accountText.nameLabel}</dt>
+                                <dd className="text-body text-ink">{account.name}</dd>
+                            </div>
+                            {account.phone !== null && (
+                                <div>
+                                    <dt className="text-caption text-ink-muted">{accountText.phoneLabel}</dt>
+                                    <dd className="text-body text-ink tabular-nums">{account.phone}</dd>
+                                </div>
+                            )}
+                        </dl>
+                    </section>
+                </div>
             </PageSection>
         </BorrowerLayout>
     );

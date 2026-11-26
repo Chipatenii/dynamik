@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Domain\Identity\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -41,6 +42,20 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             // A one-off confirmation such as "We sent a new code." Never personal data.
             'status' => fn (): ?string => is_string($status = $request->session()->get('status')) ? $status : null,
+            // The logged-in staff member's name and permissions, for the staff menu. Pages
+            // and actions still check permissions on the server.
+            'staff' => function () use ($request): ?array {
+                $user = $request->user('staff');
+
+                if (! $user instanceof User || ! $request->routeIs('admin.*')) {
+                    return null;
+                }
+
+                return [
+                    'name' => $user->name,
+                    'permissions' => $user->getAllPermissions()->pluck('name')->values()->all(),
+                ];
+            },
         ];
     }
 }

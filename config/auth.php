@@ -39,13 +39,17 @@ return [
     |
     */
 
-    // One guard per portal (CLAUDE.md section 6, rule 1). The staff and employer guards
-    // arrive with P1-08 and P1-X2. There is no unscoped "web" guard, so a route can never
-    // accept any type of user by accident.
+    // One guard per portal (CLAUDE.md section 6, rule 1). The employer guard arrives with
+    // P1-X2. There is no unscoped "web" guard, so a route can never accept any type of
+    // user by accident.
     'guards' => [
         'borrower' => [
             'driver' => 'session',
             'provider' => 'borrowers',
+        ],
+        'staff' => [
+            'driver' => 'session',
+            'provider' => 'staff',
         ],
     ],
 
@@ -76,6 +80,11 @@ return [
         'borrowers' => [
             'driver' => 'borrowers',
         ],
+
+        // Finds staff users only. Registered in AppServiceProvider.
+        'staff' => [
+            'driver' => 'staff',
+        ],
     ],
 
     /*
@@ -102,6 +111,15 @@ return [
             'provider' => 'users',
             'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
             'expire' => 60,
+            'throttle' => 60,
+        ],
+
+        // Staff set and reset their password from an emailed link that expires in
+        // 30 minutes and works once (SECURITY.md item 2). Borrowers reset by SMS code.
+        'staff' => [
+            'provider' => 'staff',
+            'table' => 'password_reset_tokens',
+            'expire' => 30,
             'throttle' => 60,
         ],
     ],

@@ -12,6 +12,8 @@ use Database\Factories\KycDocumentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * An uploaded identity file (SYSTEM_DESIGN.md section 4). It is served only through an
@@ -26,6 +28,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $sha256
  * @property DocumentReviewStatus $review_status
  * @property int|null $reviewed_by
+ * @property string|null $rejection_reason
+ * @property CarbonImmutable|null $reviewed_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
@@ -33,6 +37,8 @@ final class KycDocument extends Model
 {
     /** @use HasFactory<KycDocumentFactory> */
     use HasFactory;
+
+    use LogsActivity;
 
     /**
      * @var list<string>
@@ -45,6 +51,9 @@ final class KycDocument extends Model
         'size_bytes',
         'sha256',
         'review_status',
+        'rejection_reason',
+        'reviewed_by',
+        'reviewed_at',
     ];
 
     /**
@@ -71,6 +80,7 @@ final class KycDocument extends Model
             'type' => KycDocumentType::class,
             'review_status' => DocumentReviewStatus::class,
             'size_bytes' => 'integer',
+            'reviewed_at' => 'immutable_datetime',
         ];
     }
 
@@ -94,5 +104,16 @@ final class KycDocument extends Model
     protected static function newFactory(): KycDocumentFactory
     {
         return KycDocumentFactory::new();
+    }
+
+    /**
+     * SYSTEM_DESIGN.md section 8, Audit. The private path and file hash are never recorded.
+     */
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['borrower_id', 'type', 'review_status', 'rejection_reason', 'reviewed_by', 'reviewed_at'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
     }
 }

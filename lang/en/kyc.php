@@ -20,5 +20,6 @@ return [
     'uploaded' => 'Your file was uploaded.',
     'submitted' => 'All your documents are uploaded and submitted for review.',
     'removed' => 'Your file was removed.',
+    'link_expired' => 'This download link has expired. Choose Download file again.',
 
 ];

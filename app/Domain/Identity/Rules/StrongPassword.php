@@ -13,7 +13,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
  * SECURITY.md item 2: at least one letter and one number, and not a known breached
  * password. The minimum length is checked by the min rule beside it.
  */
-final class BorrowerPassword implements ValidationRule
+final class StrongPassword implements ValidationRule
 {
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {

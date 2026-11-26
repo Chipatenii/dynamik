@@ -67,6 +67,8 @@ final class CheckEnv extends Command
             'SESSION_ENCRYPT must be true' => Config::get('session.encrypt') === true,
             'SESSION_LIFETIME must be 60' => Config::get('session.lifetime') === 60,
             'LOG_LEVEL must be warning' => $this->logLevelIsWarning(),
+            // SYSTEM_DESIGN.md section 9: logs rotate daily.
+            'LOG_STACK must be daily' => Config::get('logging.default') === 'stack' && Config::get('logging.channels.stack.channels') === ['daily'],
             'DB_HOST must be 127.0.0.1' => ($database['host'] ?? null) === '127.0.0.1',
             'DB_USERNAME must be dynamik_app' => ($database['username'] ?? null) === 'dynamik_app',
 
@@ -75,6 +77,9 @@ final class CheckEnv extends Command
 
             // Without these the app cannot register borrowers or send their codes.
             'NRC_HASH_KEY must be set' => $this->isSet(Config::get('identity.nrc_hash_key')),
+            // Staff password links and alerts go by email (P1-08, P1-12).
+            'MAIL_MAILER must be smtp' => Config::get('mail.default') === 'smtp',
+            'ALERT_EMAIL must be set' => $this->isSet(Config::get('monitoring.alert_email')),
             'SMS_DRIVER must be a real SMS provider' => ! in_array(Config::get('sms.driver'), [null, '', 'unconfigured', 'local-screen', 'fake'], true),
         ];
     }

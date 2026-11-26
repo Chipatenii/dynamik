@@ -41,6 +41,7 @@ return [
     'login_failed' => 'The mobile number or password is not right. Check them and try again.',
     // SECURITY.md item 2, added on 24 November 2026. Awaiting approval. The same message
     // shows for numbers with and without an account.
+    'account_disabled' => 'This account cannot be used. Call us on +260 962 663 638 for help.',
     'login_locked' => 'Too many failed logins. Try again in :minutes minute.|Too many failed logins. Try again in :minutes minutes.',
     // The SMS to the account holder. Plain sentences, no links (BRAND_UI.md section 7).
     'sms_login_locked' => 'There were :attempts failed attempts to log in to your Dynamik account, so logins are paused for :minutes minutes. If this was not you, call us on +260 962 663 638.',

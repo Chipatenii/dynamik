@@ -41,6 +41,7 @@ final class KycDocumentController extends Controller
         Gate::authorize('view', $borrower);
 
         $documents = $borrower->kycDocuments()->orderBy('id')->get();
+        $counts = DocumentRequirements::counts($borrower);
         $canChange = $borrower->kyc_status->allowsChanges();
         $linkExpires = now()->addMinutes(Config::integer('kyc.link_minutes'));
 
@@ -51,12 +52,15 @@ final class KycDocumentController extends Controller
             'types' => array_map(fn (KycDocumentType $type): array => [
                 'type' => $type->value,
                 'max' => DocumentRequirements::max($type),
+                'complete' => $counts[$type->value] >= DocumentRequirements::min($type),
+                'canUpload' => $canChange && $counts[$type->value] < DocumentRequirements::max($type),
                 'documents' => $documents
                     ->filter(fn (KycDocument $document): bool => $document->type === $type)
                     ->values()
                     ->map(fn (KycDocument $document): array => [
                         'id' => $document->id,
                         'reviewStatus' => $document->review_status->value,
+                        'rejectionReason' => $document->rejection_reason,
                         'uploadedOn' => $document->created_at === null ? null : LusakaTime::formatForText($document->created_at),
                         // A short-lived signed link, so a copied address stops working (CLAUDE.md section 6, rule 14).
                         'url' => URL::temporarySignedRoute('borrower.documents.show', $linkExpires, ['document' => $document->id]),

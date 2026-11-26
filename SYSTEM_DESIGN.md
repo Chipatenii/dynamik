@@ -1,6 +1,6 @@
 # Dynamik Loan Web App: System Design
 
-> Source of truth for architecture. Mirrors the Claude Doc "Dynamik Loan Web App: System Architecture" (last synced 23 Nov 2026). If you change the design, update this file in the same change and flag it.
+> Source of truth for architecture. Mirrors the Claude Doc "Dynamik Loan Web App: System Architecture" (last synced 23 Nov 2026; this file was updated on 26 Nov 2026 for P1-06 to P1-12 and the Claude Doc still needs the same changes). If you change the design, update this file in the same change and flag it.
 
 One Laravel monolith on one Infratel server runs three portals (borrower, employer, staff) over one PostgreSQL database. Every kwacha movement is written to an append-only ledger, and balances are derived from it. Nothing in the stack needs a service outside Zambia except the SMS gateway, which only receives phone numbers and message text.
 
@@ -99,9 +99,9 @@ The advance row describes the agreement; the ledger records what actually happen
 
 | Table | Holds | Key columns |
 | --- | --- | --- |
-| `users` | Every login, with a `type` of borrower, staff or employer | email or phone, password, 2FA secret |
+| `users` | Every login, with a `type` of borrower, staff or employer | email or phone, password, active flag, 2FA secret (encrypted), 2FA recovery codes (hashed) |
 | `borrowers` | Borrower profile | `nrc` (encrypted), `nrc_hash` (unique lookup), phone, employer_id, employee number, KYC status |
-| `kyc_documents` | Uploaded identity files | type, private path, SHA-256 hash, review status, reviewed_by |
+| `kyc_documents` | Uploaded identity files | type, private path, SHA-256 hash, review status, rejection reason shown to the borrower, reviewed_by, reviewed_at |
 | `employers` | MOU partners | MOU reference and dates, payday day-of-month, repayment method, contract-expiry rule, status |
 | `employer_users` | Portal logins | employer_id, user_id, at most two active per employer |
 | `pricing_plans` | Rates, default or per employer | employer_id (null = default), fee, daily rate, limit share, min amount, max term days, effective_from, effective_to |
@@ -121,7 +121,8 @@ The advance row describes the agreement; the ledger records what actually happen
 - Rates are integers in basis points (1 bp = 0.01%): 10% = `1000`, 0.83% = `83`, 40% = `4000`.
 - An advance copies its pricing at approval (rate snapshot), so a later price change never alters an existing advance.
 - Ledger entry types: `principal_disbursed`, `fee_charged`, `interest_accrued`, `penalty_charged`, `repayment_received`, `waiver`, `reversal`.
-- The ledger is never edited. A mistake is fixed with a `reversal` entry pointing at the original. PostgreSQL triggers reject `UPDATE` and `DELETE` on the table, and the app's database user has no rights to run them.
+- The ledger is never edited. A mistake is fixed with a `reversal` entry pointing at the original, and each entry can be reversed only once. PostgreSQL triggers reject `UPDATE`, `DELETE` and `TRUNCATE` on the table, and the app's database user has no rights to run them.
+- `ledger_entries` is created in Phase 1 (P1-10) before the `advances` table exists, so its foreign key to `advances` is added in Phase 2 (P2-08).
 - Money-moving actions run inside `DB::transaction` with the advance row locked (`lockForUpdate`), so two staff can't disburse the same advance twice.
 
 ---
@@ -234,6 +235,8 @@ Scheduled jobs only find the work and queue it; queued jobs do the work one adva
 | `ExpireStaleApplications` | Daily, 01:00 | Closes applications left incomplete or unverified after a set number of days |
 | `ReconcileLedger` | Daily, 02:00 | Checks every advance's ledger sums against its expected state and alerts on any mismatch |
 | `BackupDatabase` | Daily, 02:30 | `pg_dump`, encrypted, copied to Infratel's backup site |
+| `RecordHeartbeat` | Every minute, in the scheduler | Records that the scheduler is alive and sends a `QueueHeartbeat` through each queue, so `/health` can tell if the scheduler or a queue stopped |
+| `CheckDiskUsage` | Hourly | Emails the alert address when the disk is 80% full, at most once a day while it stays full |
 | `SendSms` / `SendEmail` | Queued on demand | Talks to the provider, retries with back-off, logs to `notifications` |
 | `GenerateStatement` | Queued on demand | Builds a PDF statement from the ledger |
 
@@ -303,7 +306,8 @@ Everything runs on one Infratel VM hosted in Zambia: 4 vCPU, 4 GB RAM, 128 GB SS
 
 **Monitoring**
 
-- A `/health` endpoint checked by an uptime monitor, alerting if the site, queue or scheduler stops.
+- A `/health` endpoint checked by an uptime monitor, alerting if the site, queue or scheduler stops. It reports ok or fail for the database, the scheduler and each queue, from the heartbeats written every minute, and starts no session.
+- Alerts from the app itself, such as the disk alert, go by email to the address in `ALERT_EMAIL` (confirmed by Innocent on 26 November 2026).
 - Laravel logs on the server with daily rotation. Error tracking stays on the server, so no borrower data is sent abroad.
 - Alert at 80% disk usage.
 

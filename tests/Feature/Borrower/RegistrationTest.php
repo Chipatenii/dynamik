@@ -66,7 +66,7 @@ it('creates the account only after the mobile number is confirmed', function ():
             ->where('localCode', null));
 
     $this->post('/app/register/verify', ['code' => lastCodeSentTo(SIGN_UP_PHONE)])
-        ->assertRedirect('/app')
+        ->assertRedirect('/app/documents')
         ->assertCookie(TrustedDevices::COOKIE);
 
     $user = User::query()->sole();
@@ -272,7 +272,7 @@ it('makes the previous code stop working when a new one is sent', function (): v
         $this->post('/app/register/verify', ['code' => $first])->assertSessionHasErrors('code');
     }
 
-    $this->post('/app/register/verify', ['code' => $second])->assertRedirect('/app');
+    $this->post('/app/register/verify', ['code' => $second])->assertRedirect('/app/documents');
 });
 
 it('sends at most 3 codes to a number in 15 minutes', function (): void {

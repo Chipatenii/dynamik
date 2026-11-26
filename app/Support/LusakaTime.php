@@ -46,4 +46,22 @@ final class LusakaTime
     {
         return $date->setTimezone(self::TIMEZONE)->format('j F Y');
     }
+
+    // BRAND_UI.md section 4: dates in tables are DD MMM YYYY, such as 25 Dec 2026.
+    public static function formatForTable(CarbonImmutable $date): string
+    {
+        return $date->setTimezone(self::TIMEZONE)->format('d M Y');
+    }
+
+    // A table date with the 24-hour time in Lusaka, such as 25 Dec 2026 14:30.
+    public static function formatDateTimeForTable(CarbonImmutable $date): string
+    {
+        return $date->setTimezone(self::TIMEZONE)->format('d M Y H:i');
+    }
+
+    // A timestamp read straight from the database, which stores UTC (CLAUDE.md section 9).
+    public static function parseDatabase(string $timestamp): CarbonImmutable
+    {
+        return CarbonImmutable::parse($timestamp, 'UTC');
+    }
 }

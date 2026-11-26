@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin;
 use App\Http\Controllers\Borrower\DashboardController;
 use App\Http\Controllers\Borrower\KycDocumentController;
 use App\Http\Controllers\Borrower\LoginController;
@@ -9,7 +10,9 @@ use App\Http\Controllers\Borrower\PasswordResetController;
 use App\Http\Controllers\Borrower\RegistrationController;
 use App\Http\Controllers\PublicSite\EstimateChargesController;
 use App\Http\Controllers\PublicSite\SalaryAdvancesController;
+use App\Http\Middleware\NoIndex;
 use Illuminate\Support\Facades\Route;
+use Spatie\Permission\Middleware\PermissionMiddleware;
 
 // Public website (PHASES.md P1-03). All text comes from CONTENT.md.
 Route::inertia('/', 'public/home')->name('home');
@@ -50,7 +53,7 @@ Route::prefix('app')->name('borrower.')->group(function (): void {
         Route::post('reset-password/resend', [PasswordResetController::class, 'resend'])->middleware('throttle:password-reset')->name('password.resend');
     });
 
-    Route::middleware('auth:borrower')->group(function (): void {
+    Route::middleware(['auth:borrower', 'active:borrower'])->group(function (): void {
         Route::get('/', DashboardController::class)->name('dashboard');
         Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
 
@@ -59,5 +62,57 @@ Route::prefix('app')->name('borrower.')->group(function (): void {
         Route::post('documents', [KycDocumentController::class, 'store'])->middleware('throttle:uploads')->name('documents.store');
         Route::get('documents/{document}', [KycDocumentController::class, 'show'])->middleware('signed')->name('documents.show');
         Route::delete('documents/{document}', [KycDocumentController::class, 'destroy'])->name('documents.destroy');
+    });
+});
+
+// Staff portal (PHASES.md P1-08 and P1-09). Every page is kept out of search engines,
+// and every page after login needs the staff guard, an active account and 2FA, plus a
+// permission where the page holds borrower data or changes anything (SECURITY.md item 13).
+Route::prefix('admin')->name('admin.')->middleware(NoIndex::class)->group(function (): void {
+    Route::middleware('guest:staff')->group(function (): void {
+        Route::get('login', [Admin\LoginController::class, 'create'])->name('login');
+        Route::post('login', [Admin\LoginController::class, 'store'])->middleware('throttle:staff-login')->name('login.store');
+        Route::get('two-factor', [Admin\TwoFactorController::class, 'challenge'])->name('two-factor.challenge');
+        Route::post('two-factor', [Admin\TwoFactorController::class, 'verify'])->middleware('throttle:staff-two-factor')->name('two-factor.verify');
+        Route::get('two-factor/setup', [Admin\TwoFactorController::class, 'setup'])->name('two-factor.setup');
+        Route::post('two-factor/setup', [Admin\TwoFactorController::class, 'confirm'])->middleware('throttle:staff-two-factor')->name('two-factor.confirm');
+        Route::get('forgot-password', [Admin\PasswordResetController::class, 'create'])->name('password.request');
+        Route::post('forgot-password', [Admin\PasswordResetController::class, 'store'])->middleware('throttle:staff-password-reset')->name('password.email');
+        Route::get('reset-password/{token}', [Admin\PasswordResetController::class, 'edit'])->name('password.reset');
+        Route::post('reset-password', [Admin\PasswordResetController::class, 'update'])->middleware('throttle:staff-reset-submit')->name('password.update');
+    });
+
+    Route::middleware(['auth:staff', 'active:staff', 'staff.2fa'])->group(function (): void {
+        Route::get('/', Admin\DashboardController::class)->name('home');
+        Route::post('logout', [Admin\LoginController::class, 'destroy'])->name('logout');
+        Route::get('two-factor/recovery-codes', [Admin\TwoFactorController::class, 'recoveryCodes'])->name('two-factor.recovery-codes');
+        Route::get('sessions', [Admin\SessionController::class, 'index'])->name('sessions.index');
+        Route::delete('sessions/{session}', [Admin\SessionController::class, 'destroy'])->name('sessions.destroy');
+
+        Route::middleware(PermissionMiddleware::using('view borrowers', 'staff'))->group(function (): void {
+            Route::get('kyc', [Admin\KycReviewController::class, 'index'])->name('kyc.index');
+            Route::get('kyc/{borrower}', [Admin\KycReviewController::class, 'show'])->name('kyc.show');
+            Route::get('kyc/documents/{document}', [Admin\KycReviewController::class, 'document'])->middleware('signed')->name('kyc.documents.show');
+        });
+
+        Route::middleware(PermissionMiddleware::using('review kyc', 'staff'))->group(function (): void {
+            Route::post('kyc/documents/{document}/review', [Admin\KycReviewController::class, 'review'])->name('kyc.documents.review');
+            Route::post('kyc/{borrower}/approve', [Admin\KycReviewController::class, 'approve'])->name('kyc.approve');
+            Route::post('kyc/{borrower}/return', [Admin\KycReviewController::class, 'returnDocuments'])->name('kyc.return');
+        });
+
+        Route::middleware(PermissionMiddleware::using('manage staff', 'staff'))->group(function (): void {
+            Route::get('staff', [Admin\StaffController::class, 'index'])->name('staff.index');
+            Route::get('staff/create', [Admin\StaffController::class, 'create'])->name('staff.create');
+            Route::post('staff', [Admin\StaffController::class, 'store'])->name('staff.store');
+            Route::get('staff/{member}/edit', [Admin\StaffController::class, 'edit'])->name('staff.edit');
+            Route::put('staff/{member}', [Admin\StaffController::class, 'update'])->name('staff.update');
+            Route::post('staff/{member}/link', [Admin\StaffController::class, 'sendLink'])->name('staff.link');
+            Route::post('staff/{member}/reset-two-factor', [Admin\StaffController::class, 'resetTwoFactor'])->name('staff.reset-two-factor');
+        });
+
+        Route::get('activity', [Admin\ActivityController::class, 'index'])
+            ->middleware(PermissionMiddleware::using('view activity log', 'staff'))
+            ->name('activity.index');
     });
 });

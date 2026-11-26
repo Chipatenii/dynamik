@@ -45,9 +45,28 @@ it('uses no Tailwind default palette classes', function (): void {
 
 it('writes no hex colours inline in components', function (): void {
     foreach (frontendSourceFiles() as $file) {
+        // Emails need inline colours, as mail apps ignore stylesheets. They are checked below.
+        if (str_contains($file, '/resources/views/mail/')) {
+            continue;
+        }
+
         preg_match_all('/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/', (string) file_get_contents($file), $matches);
 
         expect($matches[0])->toBe([], "Inline hex colour in {$file}");
+    }
+});
+
+// BRAND_UI.md section 7: emails use the brand colours only.
+it('uses only brand colours in emails', function (): void {
+    $palette = ['#00885a', '#00704a', '#e6f4ee', '#75d0ff', '#eaf7ff', '#ffffff', '#10271f', '#4a5f57', '#d5deda', '#f6f8f7', '#b42318', '#93370d'];
+    $views = glob(dirname(__DIR__, 2).'/resources/views/mail/*.blade.php') ?: [];
+
+    expect($views)->not->toBeEmpty();
+
+    foreach ($views as $file) {
+        preg_match_all('/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/', (string) file_get_contents($file), $matches);
+
+        expect(array_values(array_diff(array_map('strtolower', $matches[0]), $palette)))->toBe([], "Colour outside the brand in {$file}");
     }
 });
 

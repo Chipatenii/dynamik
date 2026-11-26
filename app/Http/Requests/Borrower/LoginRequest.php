@@ -7,14 +7,13 @@ namespace App\Http\Requests\Borrower;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Otp\AccountLockedSms;
 use App\Domain\Identity\Support\BorrowerAccounts;
+use App\Domain\Identity\Support\LoginLockout;
 use App\Domain\Identity\Support\ZambianMobile;
 use App\Domain\Notifications\Jobs\SendSms;
 use App\Support\Text;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 final class LoginRequest extends FormRequest
@@ -62,45 +61,42 @@ final class LoginRequest extends FormRequest
      */
     public function authenticate(): User
     {
-        $account = $this->accountKey();
-        $lockKey = 'login-lock:'.$account;
-        $failuresKey = 'login-failures:'.$account;
-        $lockedUntil = Cache::get($lockKey);
+        $input = $this->string('phone')->toString();
+        $phone = ZambianMobile::normalise($input);
+        // The number as typed when it is not a valid mobile number, so every input locks the same way.
+        $lockout = LoginLockout::for('borrower', $phone ?? $input);
+        $lockedUntil = $lockout->lockedUntil();
 
-        if (is_int($lockedUntil) && $lockedUntil > now()->getTimestamp()) {
+        if ($lockedUntil !== null) {
             throw $this->locked($lockedUntil);
         }
 
         $provider = BorrowerAccounts::provider();
-        $phone = ZambianMobile::normalise($this->string('phone')->toString());
         $password = $this->string('password')->toString();
         $user = $phone === null ? null : $provider->retrieveByCredentials(['phone' => $phone]);
+        $valid = $user instanceof User && $provider->validateCredentials($user, ['password' => $password]);
 
-        if (! $user instanceof User || ! $provider->validateCredentials($user, ['password' => $password])) {
-            if (! $user instanceof User) {
-                // Takes as long as a real check, so timing does not show which numbers have accounts.
-                Hash::make($password);
-            }
-
-            $minutes = Config::integer('identity.lockout.minutes');
-            RateLimiter::hit($failuresKey, $minutes * 60);
-
-            if (RateLimiter::attempts($failuresKey) >= Config::integer('identity.lockout.max_failures')) {
-                $until = now()->addMinutes($minutes)->getTimestamp();
-                Cache::put($lockKey, $until, now()->addMinutes($minutes));
-                RateLimiter::clear($failuresKey);
-
-                if ($user instanceof User) {
-                    SendSms::dispatch(new AccountLockedSms($user->id))->onQueue(Config::string('sms.otp_queue'));
-                }
-
-                throw $this->locked($until);
-            }
-
-            throw ValidationException::withMessages(['phone' => Text::get('borrower.login_failed')]);
+        if (! $user instanceof User) {
+            // Takes as long as a real check, so timing does not show which numbers have accounts.
+            Hash::make($password);
         }
 
-        RateLimiter::clear($failuresKey);
+        // A disabled account fails like a wrong password (SECURITY.md item 5).
+        if (! $valid || ! $user->is_active) {
+            $until = $lockout->recordFailure();
+
+            if ($until === null) {
+                throw ValidationException::withMessages(['phone' => Text::get('borrower.login_failed')]);
+            }
+
+            if ($user instanceof User) {
+                SendSms::dispatch(new AccountLockedSms($user->id))->onQueue(Config::string('sms.otp_queue'));
+            }
+
+            throw $this->locked($until);
+        }
+
+        $lockout->clear();
 
         // SECURITY.md item 11: moves the stored hash to the current algorithm settings.
         $provider->rehashPasswordIfRequired($user, ['password' => $password]);
@@ -110,16 +106,8 @@ final class LoginRequest extends FormRequest
 
     private function locked(int $until): ValidationException
     {
-        $minutes = max(1, (int) ceil(($until - now()->getTimestamp()) / 60));
+        $minutes = LoginLockout::minutesLeft($until);
 
         return ValidationException::withMessages(['phone' => Text::choice('borrower.login_locked', $minutes, ['minutes' => $minutes])]);
-    }
-
-    // The number as typed when it is not a valid mobile number, so every input locks the same way.
-    private function accountKey(): string
-    {
-        $input = $this->string('phone')->toString();
-
-        return hash('sha256', ZambianMobile::normalise($input) ?? $input);
     }
 }
