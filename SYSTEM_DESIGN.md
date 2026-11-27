@@ -1,6 +1,6 @@
 # Dynamik Loan Web App: System Design
 
-> Source of truth for architecture. Mirrors the Claude Doc "Dynamik Loan Web App: System Architecture" (last synced 23 Nov 2026; this file was updated on 26 Nov 2026 for P1-06 to P1-12 and on 27 Nov 2026 for the confirmed loan rules, and the Claude Doc still needs the same changes). If you change the design, update this file in the same change and flag it.
+> Source of truth for architecture. Mirrors the Claude Doc "Dynamik Loan Web App: System Architecture" (last synced 27 Nov 2026). If you change the design, update this file in the same change and flag it.
 
 One Laravel monolith on one Infratel server runs three portals (borrower, employer, staff) over one PostgreSQL database. Every kwacha movement is written to an append-only ledger, and balances are derived from it. Nothing in the stack needs a service outside Zambia except the SMS gateway, which only receives phone numbers and message text.
 
@@ -350,6 +350,7 @@ Every rule result (pass or fail, with values) is stored on the advance for audit
 - The offer shows the exact charges from `LoanCalculator` and is snapshotted. Accepting requires an OTP and stores the accepted terms, time, IP and device.
 - "Get paid" is idempotent: one payout per advance, guarded by a unique key, so double taps never pay twice.
 - Ledger entries for the principal and fee are written only when the payout is confirmed, not when it is requested.
+- If payout happens on a later day than the offer was accepted, `LoanCalculator` recalculates the charges and schedule from the actual payout date (client, 27 November 2026). The rates stay as snapshotted.
 - When a loan officer approves in Officer review, a different user must record any manual payout.
 
 ### 6.5 Payout channel
@@ -475,7 +476,6 @@ Build behind config. The default applies only if Innocent confirms it.
 | 2 | Extensions: how many per advance, how long, any extension fee? | Limits on the Extensions module | One extension, up to the same calendar window, no fee |
 | 3 | In what order do repayments clear on part payments? | Allocation of payments | Penalty, charges, then principal |
 | 4 | What exactly is the contract-expiry rule? | Caps the repayment date for contract staff | Final repayment date must fall before the contract end date |
-| 5 | If payout happens on a later day than the offer was accepted, are the charges recalculated from the actual payout date? | Offer amount versus charged amount | Schedule is calculated and fixed on the actual payout date; the offer says figures are final at payout |
 
 ### Resolved
 
@@ -490,6 +490,7 @@ Build behind config. The default applies only if Innocent confirms it.
 | Early settlement | Charges for days used only | 27 Nov 2026 |
 | Uneven instalments | Final instalment adjusted so the total is exact | 27 Nov 2026 |
 | Rule limits | No first-advance, per-employer or daily payout caps | 27 Nov 2026 |
+| Late payout | Charges and schedule are recalculated from the actual payout date | 27 Nov 2026 |
 | Offer expiry | 24 hours | 26 Nov 2026 |
 | Employer verification | The employer approves every advance | 25 Nov 2026 |
 | Payout provider | Zynle Technologies (ZynlePay); manual payouts until Dynamik's account is approved | 25 Nov 2026 |
