@@ -104,9 +104,9 @@ These exist because inventing things in a lending app causes real financial harm
 
 1. **No floats, ever,** in any variable, column, cast, JSON field or calculation that touches money or rates. `float`, `double`, `round()` on money, and PHP arithmetic on money are forbidden.
 2. **Money is stored as integer ngwee** (`bigint`). K1,250.50 is `125050`. Columns are named with an `_ngwee` suffix (e.g. `principal_ngwee`).
-3. **Rates are stored as integer basis points** (1 bp = 0.01%). 10% = `1000`, 0.83% = `83`, 40% = `4000`. Columns end in `_bps`.
+3. **Rates are stored as integer basis points** (1 bp = 0.01%), as **monthly** rates: 5% = `500`, 11% = `1100`, 4% = `400`, 40% = `4000`. Columns end in `_bps`. Daily charges are worked out from the monthly rate ÷ 30 as exact `BigRational` fractions; never store or round a daily rate.
 4. **All money maths goes through `brick/money` / `brick/math`,** wrapped in the `LoanCalculator` class. No money maths in controllers, models, Blade/React views or migrations.
-5. **Rounding:** use `RoundingMode::HALF_UP` to the ngwee, applied once at the end of a calculation. Never round intermediate daily amounts.
+5. **Rounding:** use `RoundingMode::HALF_UP` to the ngwee, applied once at the end of a calculation. Never round intermediate daily amounts. Instalments: the first `n − 1` are `Total ÷ n` rounded half up, and the final instalment is the remainder, so the total is always exact.
 6. **The frontend never calculates anything that is stored or charged.** The estimator may display figures, but they must come from the same `LoanCalculator` via a backend endpoint, not duplicated in TypeScript.
 7. **Currency is always ZMW.** Do not add multi-currency handling.
 
@@ -183,35 +183,52 @@ Reference files:
 
 ## 7. Confirmed business rules
 
-Only these are confirmed. Everything else is in section 8.
+Only these are confirmed. The formulas are in `SYSTEM_DESIGN.md` section 5. Everything else is in section 8.
 
-- **Launch product:** Payday Salary Advance, for employees of MOU employers only.
-- **Minimum advance:** K500.
-- **Limit:** up to 40% of net pay, after deducting the borrower's other loan repayments, across all active Dynamik advances.
-- **Multiple advances:** allowed while the borrower still qualifies under the limit.
-- **Service fee:** flat 10% of the amount applied for, deducted upfront from the amount disbursed. Not prorated.
-- **Interest:** 25% per month, charged daily (stated by the client as 0.83% per day) on the amount applied for, for the days up to the repayment date.
-- **Repayment date window (non-payroll advances):** applying on the 1st to 20th, repay up to the 10th of the next month; applying on the 21st to month end, repay up to the last day of the next month. Capped by employer max term and employment contract end date.
-- **Payroll-deducted advances:** repayment on the employer's payday. Repayment method (payroll vs mobile money/bank) is set per employer.
+**Product and flow**
+- **Launch product:** Payday Salary Advance, for employees of MOU employers only. Two repayment types: payroll-deducted (monthly instalments) and non-payroll (direct settlement, one repayment).
+- **Account approval (25 Nov 2026):** a borrower registers and uploads KYC; their employer confirms they are an employee; Dynamik staff then confirm the account. Only Active accounts can apply.
+- **Advance approval (25 Nov 2026):** the employer approves every advance; the system runs the automatic rules (`SYSTEM_DESIGN.md` section 6.3); if all pass, the offer goes to the borrower without a loan officer; if any fail, a loan officer reviews it.
+- **Offer and payout:** the borrower accepts or rejects the offer with an OTP, then taps "Get paid". Payouts go through ZynlePay once Dynamik's account is approved; until then they go to the accounts queue and are recorded manually.
+- **Offer expiry:** 24 hours.
+- **Notifications:** Dynamik staff are notified at every step of the account and advance flow.
 - **KYC:** captured once at registration. Each application needs only the latest 1-month payslip.
-- **Disbursement target:** within 24 hours of approval.
-- **Reminders:** 7, 3 and 1 day before the repayment date, and on the day.
-- **Per-employer configuration:** fees, rates and terms can differ per employer, with restrictions linked to employment contract expiry.
+- **Reminders:** 7, 3 and 1 day before each repayment date, and on the day.
+
+**Pricing and charges (27 Nov 2026)**
+- **Minimum advance:** K500.
+- **Application fee:** 5% of the amount applied for, charged once, deducted at payout.
+- **Service fee:** 11% per month, flat on the amount applied for.
+- **Interest:** 4% per month, flat on the amount applied for.
+- **Daily charging:** (service fee + interest) ÷ 30 per day.
+- **Total repayment:** amount applied for + service fee + interest. The application fee is not charged again.
+- **Per-employer configuration:** rates, maximum tenure and payroll cut-off can differ per employer.
+
+**Non-payroll advances**
+- Charged per day from payout to the chosen repayment date, repaid in one amount.
+- Repayment window: applying on the 1st to 20th, repay up to the 10th of the next month; applying on the 21st to month end, up to the last day of the next month. Capped by the employment contract end date.
+
+**Payroll-deducted advances**
+- The borrower chooses a whole-month tenure, from 1 month to the employer's maximum.
+- First deduction is on the first payday at least the employer's cut-off (default 7 days, editable per employer) after payout; otherwise the following payday.
+- First period (payout to first deduction) is charged by the day; each payday to payday after that is a full month, whatever its length.
+- Total repayment is split into equal instalments, one per payday.
+
+**Limits, settlement and rounding**
+- **40% rule:** the new monthly repayment plus the monthly repayments of active Dynamik advances may not exceed 40% of net pay after other loan repayments. Multiple advances are allowed within this rule.
+- **No other caps:** no first-advance, per-employer or daily payout limits.
+- **Early settlement:** charges for the days used only. The application fee is not refunded.
+- **Uneven instalments:** the final instalment is adjusted so the total is exact.
 
 ## 8. Open rules: do NOT implement as final without confirmation
 
-If a task touches any of these, implement behind config or a clearly named setting, use the default only if Innocent confirms it, and flag it in your summary.
+If a task touches any of these, implement behind config or a clearly named setting, use the default only if Innocent confirms it, and flag it in your summary. Details in `SYSTEM_DESIGN.md` section 10.
 
-1. Daily rate exactly 0.83% vs 25% / 30.
-2. Whether the 40% limit caps the amount applied for or the total repayable.
-3. Interest days counted from application date or disbursement date.
-4. Interest on early repayment (days used only?).
-5. Payroll-deducted advances up to 365 days with monthly instalments (not in current scope).
-6. Late penalty rate, grace days and cap.
-7. Extension limits and any extension fee.
-8. Repayment allocation order on part payments.
-9. Which applications require employer verification.
-10. Exact contract-expiry rule.
+1. Late penalty rate, grace days and cap.
+2. Extension limits and any extension fee.
+3. Repayment allocation order on part payments.
+4. Exact contract-expiry rule.
+5. Whether charges are recalculated if payout happens on a later day than the offer was accepted.
 
 ---
 
@@ -230,7 +247,7 @@ If a task touches any of these, implement behind config or a clearly named setti
 
 A change is not done until its tests exist and pass.
 
-1. **`LoanCalculator` must have exhaustive unit tests:** minimum amount, limit boundary (exactly at, one ngwee over), other-loan deductions, multiple active advances, fee, interest for 1 day and the maximum window, rounding, month ends, February, leap years.
+1. **`LoanCalculator` must have exhaustive unit tests:** minimum amount; application fee; non-payroll charges for 1 day and the longest window; payroll schedules for 1 month and the maximum tenure; the client's example (K1,000, 2 months, payout 10 Nov, payday 25th = K75 + K150, 2 × K612.50); the cut-off on, one day before and one day after; paydays on the 29th to 31st in short months; final-instalment rounding (K2,800 over 12 months = 11 × K233.33 + K233.37); early settlement inside the first period and after later paydays; the 40% rule boundary (exactly at, one ngwee over) with other loans and active advances; month ends, February and leap years.
 2. **Every action class** has tests for: the happy path, every disallowed state transition, authorisation failure, and idempotent retry.
 3. **Every money action** has a test asserting the exact ledger entries written and that the ledger sum equals the expected balance.
 4. **Authorisation tests:** borrower A cannot see borrower B; employer X cannot see employer Y's staff; a user without permission gets 403; approver cannot disburse the same advance.

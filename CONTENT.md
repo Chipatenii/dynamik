@@ -118,7 +118,7 @@ Salary advances for employees of organisations that have an MOU with Dynamik.
 
 **Button:** Apply for a salary advance
 
-> **Scope note for developers:** the profile states 1 to 12 months for payroll-deducted advances. The web app at launch handles single-payday advances only (see `SYSTEM_DESIGN.md` section 10, question 5). Show the profile wording on the website, but the application form must offer only the repayment dates the loan engine supports. Do not build multi-month instalments until confirmed.
+> **Scope note for developers:** the profile states 1 to 12 months for payroll-deducted advances. The app supports whole-month tenures up to each employer's maximum (set per employer, `SYSTEM_DESIGN.md` section 5.4). Show the profile wording on the website; the application form offers only the tenures the borrower's employer allows.
 
 ---
 
@@ -158,12 +158,14 @@ Salary advances for employees of organisations that have an MOU with Dynamik.
 ### Applying for a salary advance
 
 1. **Register once.** Register online with your NRC and Know Your Customer (KYC) documents.
-2. **Select your employer.** Choose your employer and upload your latest payslip.
-3. **Credit review.** Our team verifies your application and confirms your net pay.
-4. **Receive your funds.** Approved funds are disbursed to your mobile money wallet or bank account within 24 hours.
-5. **Repay as agreed.** Repay on payday through payroll deduction or direct settlement, under the agreed schedule.
+2. **Employer confirmation.** Your employer confirms you are an employee, then Dynamik confirms your account.
+3. **Apply.** Choose the amount and repayment period, and upload your latest payslip.
+4. **Approval and offer.** Your employer approves the advance and you receive an offer showing every charge. Accept it with the code sent to your phone.
+5. **Get paid.** Receive your money by mobile money, and repay on payday through payroll deduction or direct settlement.
 
 **Button:** Create your account
+
+> Approved flow from 25 November 2026. Step wording may be adjusted by Innocent; the order of steps may not.
 
 ---
 
@@ -236,8 +238,8 @@ Use these as the pattern for in-app wording. All follow `BRAND_UI.md`.
 | Empty state | You have no active advances. |
 | Empty state action | Apply for a salary advance |
 | Application step title | Upload your latest payslip |
-| Charges summary labels | Amount you applied for, Service fee, You receive, Interest, Total to repay |
-| Approval message | Your advance of ZMW 2,000.00 is approved. You will receive ZMW 1,800.00 within 24 hours. |
+| Charges summary labels | Amount you applied for, Application fee, You receive, Service fee and interest, Monthly repayment, Total repayment, First repayment date |
+| Offer message | Your offer is ready. You will receive ZMW 1,900.00 and repay ZMW 1,225.00 per month for 2 months. Accept by 14:30 tomorrow. |
 | Decline message | We could not approve this application. Contact us on +260 962 663 638 for more information. |
 | History heading | Repayment history |
 | Caption | Updated today |
