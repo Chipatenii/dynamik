@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Borrower;
 
-use App\Domain\Identity\Rules\BorrowerPassword;
+use App\Domain\Identity\Rules\StrongPassword;
 use App\Support\Text;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Config;
@@ -24,7 +24,7 @@ final class ResetPasswordRequest extends FormRequest
     {
         return [
             'code' => ['required', 'string', 'regex:/^\d{'.Config::integer('identity.otp.digits').'}$/'],
-            'password' => ['required', 'string', 'min:'.Config::integer('identity.password_min_length'), 'max:255', 'confirmed', new BorrowerPassword],
+            'password' => ['required', 'string', 'min:'.Config::integer('identity.password_min_length'), 'max:255', 'confirmed', new StrongPassword],
         ];
     }
 

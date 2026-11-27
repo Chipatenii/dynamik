@@ -10,6 +10,9 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Permission\Traits\HasRoles;
 
 /**
  * Every login: borrowers, staff and employer users (SYSTEM_DESIGN.md section 4).
@@ -26,6 +29,11 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  * @property CarbonImmutable|null $phone_verified_at
  * @property string $password
  * @property string|null $remember_token
+ * @property bool $is_active
+ * @property string|null $two_factor_secret
+ * @property list<string>|null $two_factor_recovery_codes
+ * @property CarbonImmutable|null $two_factor_confirmed_at
+ * @property int|null $two_factor_last_timestep
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
@@ -33,6 +41,13 @@ final class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory;
+
+    use HasRoles;
+    use LogsActivity;
+
+    // Roles and permissions exist only for staff (SECURITY.md item 5). Borrowers and
+    // employer users never hold any.
+    protected string $guard_name = 'staff';
 
     /**
      * @var list<string>
@@ -44,6 +59,16 @@ final class User extends Authenticatable
         'phone',
         'phone_verified_at',
         'password',
+        'is_active',
+    ];
+
+    /**
+     * Matches the database default, so a new account counts as active before it is reloaded.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'is_active' => true,
     ];
 
     /**
@@ -52,6 +77,8 @@ final class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
     ];
 
     /**
@@ -64,7 +91,24 @@ final class User extends Authenticatable
             'email_verified_at' => 'immutable_datetime',
             'phone_verified_at' => 'immutable_datetime',
             'password' => 'hashed',
+            'is_active' => 'boolean',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'immutable_datetime',
+            'two_factor_last_timestep' => 'integer',
         ];
+    }
+
+    /**
+     * SYSTEM_DESIGN.md section 8, Audit. Only these fields are recorded, never the phone
+     * number, password or 2FA secrets (CLAUDE.md section 6, rule 13).
+     */
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['type', 'name', 'email', 'is_active', 'email_verified_at', 'phone_verified_at', 'two_factor_confirmed_at'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
     }
 
     /**

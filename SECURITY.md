@@ -64,7 +64,7 @@ Pest tests for: wrong guard rejected, 2FA required for staff and employer, OTP e
 - Read secrets through `config()`, never call `env()` outside `config/*.php`, then run `php artisan config:cache` on deploy.
 - **Never prefix a secret with `VITE_`.** Vite bakes every `VITE_` variable into the public JavaScript bundle.
 - No secret in Inertia shared props, page props, HTML, logs, exception messages or error pages.
-- Scan for leaked secrets before every commit with `gitleaks` (pre-commit hook) and in CI.
+- Scan for leaked secrets with the built-in Pest test `tests/Unit/SecretScanTest.php`, which runs with every test run (before every commit and in CI). It checks every file Git tracks or would add for environment files, database dumps, key files, real-looking app keys, private keys, known token formats and secret values. It runs on the developer's machine and sends nothing anywhere. Chosen by Innocent on 26 November 2026 instead of installing `gitleaks`.
 - If a key is ever exposed, rotate it immediately and record it.
 
 **How to check**
@@ -73,7 +73,7 @@ Pest tests for: wrong guard rejected, 2FA required for staff and employer, OTP e
 git ls-files | grep -E "^\.env$"                 # must print nothing
 grep -rn "env(" app/ routes/ resources/          # must print nothing
 grep -rn "VITE_" .env.example                    # only non-secret values allowed
-gitleaks detect --source . --no-banner
+./vendor/bin/pest tests/Unit/SecretScanTest.php   # must pass
 grep -rniE "key|secret|password|token" public/build/ | head   # must find no real values
 ```
 

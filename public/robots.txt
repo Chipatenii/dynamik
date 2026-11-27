@@ -1,2 +1,4 @@
+# The staff and employer portals are not for search engines (SECURITY.md item 13).
 User-agent: *
-Disallow:
+Disallow: /admin
+Disallow: /employer

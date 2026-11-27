@@ -49,6 +49,13 @@ it('uses only the listed wording on the borrower screens', function (): void {
         'Your loans',
         'You have no active advances.',
         'Log out',
+        'Your account',
+        'Name',
+        'Mobile number',
+        'Your account pages',
+        // CONTENT.md section 11.
+        'Your loans',
+        'Your documents',
         'Log in',
     ]);
 });

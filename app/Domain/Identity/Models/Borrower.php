@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * Borrower profile (SYSTEM_DESIGN.md section 4). The NRC is stored encrypted, and
@@ -25,11 +27,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property KycStatus $kyc_status
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
+ * @property-read User $user The foreign key is required, so every borrower has a user.
  */
 final class Borrower extends Model
 {
     /** @use HasFactory<BorrowerFactory> */
     use HasFactory;
+
+    use LogsActivity;
 
     /**
      * @var list<string>
@@ -85,5 +90,17 @@ final class Borrower extends Model
     protected static function newFactory(): BorrowerFactory
     {
         return BorrowerFactory::new();
+    }
+
+    /**
+     * SYSTEM_DESIGN.md section 8, Audit. The NRC and its hash are never recorded
+     * (CLAUDE.md section 6, rule 13).
+     */
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['user_id', 'kyc_status'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
     }
 }

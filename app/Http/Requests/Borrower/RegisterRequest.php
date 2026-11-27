@@ -7,7 +7,7 @@ namespace App\Http\Requests\Borrower;
 use App\Domain\Identity\Data\PendingRegistration;
 use App\Domain\Identity\Models\Borrower;
 use App\Domain\Identity\Models\User;
-use App\Domain\Identity\Rules\BorrowerPassword;
+use App\Domain\Identity\Rules\StrongPassword;
 use App\Domain\Identity\Support\Nrc;
 use App\Domain\Identity\Support\NrcHasher;
 use App\Domain\Identity\Support\ZambianMobile;
@@ -36,7 +36,7 @@ final class RegisterRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'nrc' => ['required', 'string', 'max:20'],
             'phone' => ['required', 'string', 'max:20'],
-            'password' => ['required', 'string', 'min:'.Config::integer('identity.password_min_length'), 'max:255', 'confirmed', new BorrowerPassword],
+            'password' => ['required', 'string', 'min:'.Config::integer('identity.password_min_length'), 'max:255', 'confirmed', new StrongPassword],
         ];
     }
 

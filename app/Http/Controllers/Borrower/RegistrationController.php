@@ -99,7 +99,8 @@ final class RegistrationController extends Controller
         // The number was just confirmed on this device, so it does not need a code at the next login.
         Cookie::queue($devices->cookieFor($user));
 
-        return redirect()->route('borrower.dashboard');
+        // The documents come straight after sign-up, and can be finished later (P1-06).
+        return redirect()->route('borrower.documents.index');
     }
 
     public function resend(Request $request, RequestOtp $requestOtp): RedirectResponse
