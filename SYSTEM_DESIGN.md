@@ -1,6 +1,6 @@
 # Dynamik Loan Web App: System Design
 
-> Source of truth for architecture. Mirrors the Claude Doc "Dynamik Loan Web App: System Architecture" (last synced 23 Nov 2026; this file was updated on 26 Nov 2026 for P1-06 to P1-12 and the Claude Doc still needs the same changes). If you change the design, update this file in the same change and flag it.
+> Source of truth for architecture. Mirrors the Claude Doc "Dynamik Loan Web App: System Architecture" (last synced 23 Nov 2026; this file was updated on 26 Nov 2026 for P1-06 to P1-12 and on 27 Nov 2026 for the confirmed loan rules, and the Claude Doc still needs the same changes). If you change the design, update this file in the same change and flag it.
 
 One Laravel monolith on one Infratel server runs three portals (borrower, employer, staff) over one PostgreSQL database. Every kwacha movement is written to an append-only ledger, and balances are derived from it. Nothing in the stack needs a service outside Zambia except the SMS gateway, which only receives phone numbers and message text.
 
@@ -62,7 +62,7 @@ flowchart LR
     W --> BK
 ```
 
-All three user groups reach the same app through Nginx. Advances and the ledger sit in PostgreSQL, the source of truth for every balance. Disbursements by mobile money or bank are made by staff outside the system and recorded in it, so no payment provider is connected at launch.
+All three user groups reach the same app through Nginx. Advances and the ledger sit in PostgreSQL, the source of truth for every balance. Disbursements by mobile money or bank are made by staff outside the system and recorded in it, so no payment provider is connected at launch. Instant mobile money payouts come later through the `PayoutGateway` (section 6.5), under a separate quotation.
 
 ---
 
@@ -77,13 +77,16 @@ Code lives in `app/Domain/<Module>`, each with its own models, actions and event
 | Identity | Borrower sign-up with NRC and phone OTP, staff and employer logins, roles, 2FA for staff and employers | 1 |
 | KYC | Identity documents captured once at registration, KYC review and status | 1 |
 | Employers | Employer records, MOU details, fixed payday, repayment method (payroll or direct), contract-expiry rules | 1 (extra) |
-| Pricing | Default rates plus per-employer overrides of fee, daily rate, limit share and maximum term, all versioned by effective date | 1 (extra) |
-| Employer portal | Two users per employer, access only to their own staff, advance schedules | 1 (extra) |
+| Pricing | Default rates plus per-employer overrides of application fee, monthly service fee and interest, limit share, maximum tenure and payroll cut-off, all versioned by effective date | 1 (extra) |
+| Employer portal | Two users per employer, access only to their own staff, confirming new employees at registration, advance schedules | 1 (extra) |
 | Public site | Marketing pages and loan estimator, using the same Pricing code as the real engine | 1 |
 | Affordability | Declared net pay, other loan commitments, officer-confirmed figures, available limit across all active advances | 2 |
 | Applications | Advance request, payslip upload, repayment-date choice, staff review queue | 2 |
-| Employer verification | Employment confirmation, net pay amendment, undertaking acceptance, employer approve or reject | 2 (extra) |
-| Loan engine | Charge calculation, schedules, payoff quotes | 2 |
+| Employer verification | Employer approval of every advance: employment confirmation, net pay amendment, undertaking acceptance, approve or decline | 2 (extra) |
+| Decisioning | `RunAdvanceRules` automatic checks, officer review queue for failures | 2 |
+| Offers | Offer with exact charges, borrower acceptance by OTP, expiry | 2 |
+| Payouts | `PayoutGateway` interface: manual accounts adapter (Phase 2), mobile money API adapter (separate quotation) | 2 and add-on |
+| Loan engine | Charges, payroll instalment schedules, early settlement quotes (section 5) | 1 (change request) |
 | Disbursements | Recording payouts by mobile money or bank, 24-hour target tracking | 2 |
 | Collections | Repayment recording and allocation, arrears, penalties, monthly employer deduction lists | 2 |
 | Extensions | Moving a non-payroll advance's repayment date and recalculating charges | 2 (extra) |
@@ -100,27 +103,32 @@ The advance row describes the agreement; the ledger records what actually happen
 | Table | Holds | Key columns |
 | --- | --- | --- |
 | `users` | Every login, with a `type` of borrower, staff or employer | email or phone, password, active flag, 2FA secret (encrypted), 2FA recovery codes (hashed) |
-| `borrowers` | Borrower profile | `nrc` (encrypted), `nrc_hash` (unique lookup), phone, employer_id, employee number, KYC status |
+| `borrowers` | Borrower profile | `nrc` (encrypted), `nrc_hash` (unique lookup), phone, employer_id, employee number, account status, KYC status, employer_confirmed_by/at, lender_confirmed_by/at |
+| `payout_accounts` | Where advances are paid | borrower_id, provider (MTN or Airtel), number (encrypted), registered name from the provider, name-match result, verified_at |
 | `kyc_documents` | Uploaded identity files | type, private path, SHA-256 hash, review status, rejection reason shown to the borrower, reviewed_by, reviewed_at |
-| `employers` | MOU partners | MOU reference and dates, payday day-of-month, repayment method, contract-expiry rule, status |
+| `employers` | MOU partners | MOU reference and dates, payday day-of-month, repayment method, `max_tenure_months`, `payroll_cutoff_days` (default 7), contract-expiry rule, status |
 | `employer_users` | Portal logins | employer_id, user_id, at most two active per employer |
-| `pricing_plans` | Rates, default or per employer | employer_id (null = default), fee, daily rate, limit share, min amount, max term days, effective_from, effective_to |
+| `pricing_plans` | Rates, default or per employer | employer_id (null = default), `application_fee_bps`, `service_fee_monthly_bps`, `interest_monthly_bps`, `limit_share_bps`, `min_amount_ngwee`, effective_from, effective_to |
 | `affordability_assessments` | Net pay check behind each application | declared net pay, other commitments, confirmed net pay, confirmed_by, payslip document |
-| `advances` | One row per advance | principal, fee, rate snapshot, application date, repayment date, repayment method, status |
+| `advances` | One row per advance | principal, application fee, rate snapshot, repayment method, tenure months, payout date, first deduction date, first period days, total repayment, status |
+| `instalments` | Repayment schedule | advance_id, number, due date, amount, amount paid, status |
 | `advance_events` | Every status change | from, to, actor, reason, timestamp |
+| `advance_rule_results` | Each automatic rule run | advance_id, rule, passed, values checked, run_at |
+| `offers` | Offer shown to the borrower | advance_id, charges snapshot, expires_at, accepted_at, OTP verified, IP, device |
+| `payouts` | Each payout attempt | advance_id, idempotency key, channel, provider reference, status, requested_at, confirmed_at, failure reason |
 | `ledger_entries` | Append-only money record | advance_id, entry type, amount, effective date, created_by, reverses_entry_id |
 | `disbursements` | Payouts | advance_id, amount, channel, external reference, disbursed_at |
 | `repayments` | Money received | borrower_id, amount, channel, external reference, received_at, allocations |
-| `deduction_schedules` | Monthly list per employer | employer_id, period, status, lines per advance |
+| `deduction_schedules` | Monthly list per employer | employer_id, payday, status, one line per instalment due |
 | `extensions` | Moved repayment dates | advance_id, old date, new date, extra charges, approved_by |
 | `notifications` | Every SMS and email sent | channel, template, recipient, status, provider reference |
 
 **Storage rules**
 
 - Money is a `bigint` in ngwee: K1,250.50 is stored as `125050`. Never `float`, never `decimal` maths in PHP.
-- Rates are integers in basis points (1 bp = 0.01%): 10% = `1000`, 0.83% = `83`, 40% = `4000`.
+- Rates are integers in basis points (1 bp = 0.01%), stored as **monthly** rates: 5% = `500`, 11% = `1100`, 4% = `400`, 40% = `4000`. Daily charges are worked out from them as exact fractions (section 5.1).
 - An advance copies its pricing at approval (rate snapshot), so a later price change never alters an existing advance.
-- Ledger entry types: `principal_disbursed`, `fee_charged`, `interest_accrued`, `penalty_charged`, `repayment_received`, `waiver`, `reversal`.
+- Ledger entry types: `principal_disbursed`, `application_fee_charged`, `service_fee_charged`, `interest_charged`, `penalty_charged`, `repayment_received`, `settlement_adjustment`, `waiver`, `reversal`.
 - The ledger is never edited. A mistake is fixed with a `reversal` entry pointing at the original, and each entry can be reversed only once. PostgreSQL triggers reject `UPDATE`, `DELETE` and `TRUNCATE` on the table, and the app's database user has no rights to run them.
 - `ledger_entries` is created in Phase 1 (P1-10) before the `advances` table exists, so its foreign key to `advances` is added in Phase 2 (P2-08).
 - Money-moving actions run inside `DB::transaction` with the advance row locked (`lockForUpdate`), so two staff can't disburse the same advance twice.
@@ -129,96 +137,229 @@ The advance row describes the agreement; the ledger records what actually happen
 
 ## 5. Loan engine
 
-All rules live in one `LoanCalculator` class with no database access, so the estimator, the application form, staff review and the payoff quote all get the same answer. Every rule below reads its numbers from the advance's pricing snapshot, never from constants in code.
+> Rules confirmed by the client on 26 and 27 November 2026 (loan formula workbook and emails). They replace the earlier daily-interest rules.
 
-### 5.1 How much a borrower can take
+All rules live in one `LoanCalculator` class with no database access, so the estimator, the application form, staff review, offers, schedules and payoff quotes all get the same answer. Every rule reads its numbers from the advance's pricing snapshot (or, for the public estimator, the default pricing), never from constants in code.
 
-Other loan repayments come off net pay first, then the limit share applies, then any active Dynamik advances are subtracted. A borrower can hold several advances as long as this stays above the minimum.
+### 5.1 Pricing
+
+Stored in `pricing_plans` (default row, plus optional per-employer rows). All rates are integer basis points.
+
+| Setting | Column | Default |
+| --- | --- | --- |
+| Application fee, once, deducted at payout | `application_fee_bps` | `500` (5%) |
+| Service fee per month, flat on the amount borrowed | `service_fee_monthly_bps` | `1100` (11%) |
+| Interest per month, flat on the amount borrowed | `interest_monthly_bps` | `400` (4%) |
+| Limit share of net pay, applied to the monthly repayment | `limit_share_bps` | `4000` (40%) |
+| Minimum advance | `min_amount_ngwee` | `50000` (K500) |
+| Maximum payroll tenure | `max_tenure_months` (on `employers`) | Set per employer |
+| Payroll cut-off before payday | `payroll_cutoff_days` (on `employers`) | `7`, editable per employer |
+
+The monthly charge rate is `r = service fee + interest = 15%` by default. **Daily charges are `r ÷ 30` per day, worked out as an exact fraction from the monthly rates.** Daily rates are never stored, because 11% ÷ 30 is not a whole number of basis points.
+
+### 5.2 Every advance
 
 ```
-Available = s × (P_net − C_other) − Σ A_active
-```
-
-- `s` = limit share (40%, confirmed)
-- `P_net` = officer-confirmed net pay
-- `C_other` = monthly repayments on other loans
-- `A_active` = principal outstanding on each active Dynamik advance
-
-An application is allowed only if `K500 ≤ amount ≤ Available`.
-
-### 5.2 Charges on an advance
-
-```
-Fee        = f × A
-Disbursed  = A − Fee
-Interest   = r_d × A × d
-Repayable  = A + Interest
+Application fee = f × A          (deducted at payout)
+You receive     = A − Application fee
+Total repayment = A + Charges    (the application fee is not charged again)
 ```
 
 - `A` = amount applied for
-- `f` = flat service fee (10%, deducted upfront, not prorated)
-- `r_d` = daily interest rate (0.83%)
-- `d` = days from disbursement to the repayment date
+- `f` = application fee rate (5%)
+- `Charges` = service fee plus interest, worked out as in 5.3 or 5.4
 
-Interest is calculated once on the whole term and rounded half-up to the ngwee, never rounded day by day.
+### 5.3 Non-payroll advances (direct settlement)
 
-| Example | Value |
-| --- | --- |
-| Amount applied for | K2,000.00 |
-| Service fee (10%, deducted upfront) | K200.00 |
-| Borrower receives | K1,800.00 |
-| Interest (0.83% × 20 days) | K332.00 |
-| Repayable on the due date | K2,332.00 |
+Charged by the day, repaid in one amount.
 
-### 5.3 Repayment dates the calendar offers
+```
+Charges = A × r × d ÷ 30
+```
 
-| Applied on | Earliest date | Latest date |
+- `d` = days from payout to the chosen repayment date
+
+| Applied on | Earliest repayment date | Latest repayment date |
 | --- | --- | --- |
 | 1st to 20th of the month | Tomorrow | 10th of the next month |
 | 21st to the end of the month | Tomorrow | Last day of the next month |
 
-The latest date is capped by the employer's maximum term and by the end of the borrower's employment contract, whichever comes first. For payroll-deducted advances the dates offered are the employer's paydays only.
+The latest date is also capped by the end of the borrower's employment contract.
 
-### 5.4 Extensions (non-payroll advances)
+| Example: K1,000, repaid after 20 days | Value |
+| --- | --- |
+| Application fee (5%) | K50.00 |
+| You receive | K950.00 |
+| Charges (15% × 20 ÷ 30) | K100.00 |
+| Total repayment | K1,100.00 |
 
-An extension moves the repayment date forward and charges interest on the extra days at the same daily rate, posted as a new ledger entry. The original fee and interest stay as they were.
+### 5.4 Payroll-deducted advances (monthly instalments)
+
+The borrower chooses a tenure of `n` whole months, from 1 to the employer's `max_tenure_months`. Inside the system, the first period is charged by the day and every later period as a full month.
+
+1. **First deduction date:** the first employer payday that falls at least `payroll_cutoff_days` after the payout date. If the payday is closer than the cut-off, the first deduction moves to the following payday.
+2. **First period:** `d1` = days from payout to the first deduction date, charged as `d1 ÷ 30` of a month. `d1` can be more than 30 when the cut-off pushes the first deduction to the following payday.
+3. **Later periods:** each payday to the next payday is one full month, whatever the number of days in the month.
+4. **Paydays:** if an employer's payday day-of-month does not exist in a month (for example the 31st in November), the payday is the last day of that month.
+
+```
+Charges     = A × r × (d1 ÷ 30 + (n − 1))
+Total       = A + Charges
+Instalment  = Total ÷ n     (equal instalments, one per payday)
+```
+
+| Example from the client: K1,000, 2 months, payout 10 November, payday 25th | Value |
+| --- | --- |
+| Application fee (5%) | K50.00 |
+| You receive | K950.00 |
+| First period, 10 to 25 November, 15 days (15% × 15 ÷ 30) | K75.00 |
+| Second period, 25 November to 25 December, full month | K150.00 |
+| Total repayment | K1,225.00 |
+| Instalments | 2 × K612.50, on 25 November and 25 December |
+
+### 5.5 Rounding
+
+- All maths runs on exact fractions and is rounded once per figure, half up, to the ngwee.
+- Instalments: the first `n − 1` instalments are `Total ÷ n` rounded half up. The final instalment is `Total` minus the sum of the others, so the total is always exact. Example: K2,800 over 12 months is 11 × K233.33 and a final K233.37.
+
+### 5.6 Early settlement
+
+The borrower pays only for the days used. The application fee is not refunded.
+
+```
+Settlement amount on date t = A + Accrued charges to t − Payments received
+```
+
+- **Non-payroll:** `Accrued = A × r × days from payout to t ÷ 30`.
+- **Payroll:** inside the first period, `Accrued = A × r × days from payout to t ÷ 30`. After `k` completed periods, `Accrued = A × r × (d1 ÷ 30 + (k − 1) + days since the last payday ÷ 30)`, with the part period capped at one month.
+- Accrued charges never exceed the charges on the original schedule.
+
+### 5.7 How much a borrower can take (40% rule)
+
+The 40% limit applies to the **monthly repayment**.
+
+```
+New monthly repayment + Σ monthly repayments of active Dynamik advances ≤ s × (P_net − C_other)
+```
+
+- `s` = limit share (40%)
+- `P_net` = net pay, confirmed by the employer
+- `C_other` = monthly repayments on other loans
+- For a non-payroll advance, its single repayment counts as its monthly repayment.
+- An application is allowed only if `A ≥ K500` and the rule above holds.
+
+There are **no other caps** (first-advance, per-employer or daily payout limits). The client chose "no limits" on 27 November 2026.
+
+### 5.8 Extensions (non-payroll advances)
+
+An extension moves the repayment date forward and charges `A × r × extra days ÷ 30`, posted as a new ledger entry. The original charges stay as they were. Extension limits and any extension fee are still open (section 10).
 
 ---
 
-## 6. Advance lifecycle
+## 6. Account and advance lifecycle
+
+> Flow approved by the client on 25 November 2026: the employer confirms each employee at registration and approves each advance; the system checks the lender's rules automatically; the borrower accepts the offer; approved advances are paid out by mobile money. Dynamik is notified at every step.
+
+### 6.1 Borrower account
+
+A borrower cannot apply until their account is **Active**.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Submitted: borrower applies
-    Submitted --> EmployerCheck: payroll-deducted
-    Submitted --> OfficerReview: direct settlement
-    EmployerCheck --> OfficerReview: employer verifies
-    EmployerCheck --> Declined: employer rejects
-    OfficerReview --> Approved: loan officer approves
+    [*] --> PendingEmployer: borrower registers, uploads KYC
+    PendingEmployer --> PendingLender: employer confirms employee
+    PendingEmployer --> Rejected: employer says not our employee
+    PendingLender --> Active: Dynamik staff confirm KYC
+    PendingLender --> Rejected: Dynamik staff reject
+    Active --> Suspended: staff suspend
+    Suspended --> Active: staff reinstate
+    Rejected --> [*]
+```
+
+| State | Moved by | Notifies |
+| --- | --- | --- |
+| Pending employer | Borrower registers | Employer users (SMS and email), Dynamik staff |
+| Pending lender | Employer user confirms employee | Dynamik staff, borrower |
+| Active | Loan officer confirms KYC | Borrower, employer |
+| Rejected | Employer or loan officer, with a reason | Borrower, Dynamik staff |
+| Suspended | Admin | Borrower |
+
+### 6.2 Advance
+
+```mermaid
+stateDiagram-v2
+    [*] --> EmployerReview: borrower applies with payslip
+    EmployerReview --> AutoCheck: employer approves
+    EmployerReview --> Declined: employer declines
+    AutoCheck --> Offered: all rules pass
+    AutoCheck --> OfficerReview: any rule fails
+    OfficerReview --> Offered: loan officer approves
     OfficerReview --> Declined: loan officer declines
-    Approved --> Active: accounts disburses
+    Offered --> Accepted: borrower accepts with OTP
+    Offered --> Withdrawn: borrower rejects offer
+    Offered --> Expired: offer not accepted in time
+    Accepted --> PayingOut: borrower taps Get paid
+    PayingOut --> Active: payout confirmed
+    PayingOut --> PayoutFailed: payout fails
+    PayoutFailed --> PayingOut: retry or accounts pays manually
     Active --> Extended: extension (non-payroll only)
     Extended --> Active
     Active --> Overdue: missed due date (daily job)
     Active --> Repaid: paid in full
     Overdue --> Repaid: paid
     Declined --> [*]
+    Withdrawn --> [*]
+    Expired --> [*]
     Repaid --> [*]
 ```
 
-| State | Moved by |
-| --- | --- |
-| Submitted | Borrower |
-| Employer check | Employer user |
-| Officer review | Loan officer |
-| Approved | Loan officer (awaiting payout) |
-| Active | Accounts (disbursed) |
-| Extended | Staff, non-payroll only |
-| Overdue | `MarkOverdueAdvances` job |
-| Repaid | Ledger balance reaches zero |
-| Declined | Officer or employer |
+| State | Moved by | Notifies |
+| --- | --- | --- |
+| Employer review | Borrower submits | Employer users, Dynamik staff |
+| Auto check | Employer approves (system runs `RunAdvanceRules` immediately) | Dynamik staff |
+| Officer review | Any rule fails | Loan officers, with the failed rule named |
+| Offered | Rules pass, or officer approves | Borrower (amount, fee, you receive, interest, total, due date), Dynamik staff |
+| Accepted | Borrower confirms with OTP and accepts the terms | Dynamik staff |
+| Withdrawn | Borrower rejects the offer | Dynamik staff, employer |
+| Expired | `ExpireOffers` job | Borrower, Dynamik staff |
+| Paying out | Borrower taps "Get paid" | Dynamik staff |
+| Active | Payout confirmed by the provider, or recorded by accounts | Borrower, employer, Dynamik staff |
+| Payout failed | Provider error | Accounts, borrower |
+| Declined | Employer or loan officer, with a reason | Borrower, Dynamik staff |
+| Extended, Overdue, Repaid | As before (staff, daily job, ledger) | Borrower, Dynamik staff |
 
-Each arrow is one action class that checks the current state, writes an `advance_events` row and, where money moves, ledger entries, all in one transaction. Any other transition is refused. The approver of an advance cannot be its disburser.
+### 6.3 Automatic rules (`RunAdvanceRules`)
+
+Runs after employer approval. Every rule reads its numbers from config or `pricing_plans`, never from constants. **All must pass** for the offer to go out without a loan officer.
+
+| Rule | Passes when |
+| --- | --- |
+| Account | Borrower account is Active and KYC approved |
+| Employer | Employer MOU is active and the employer is not suspended |
+| Limit | The monthly repayment is within the 40% rule (section 5.7), using the employer-confirmed net pay |
+| Arrears | Borrower has no Overdue advance |
+| Contract | The final repayment date falls before the employment contract end date |
+| Tenure | Payroll tenure is within the employer's `max_tenure_months` |
+| Payout account | The mobile money number is registered in the borrower's own name |
+
+Every rule result (pass or fail, with values) is stored on the advance for audit. First-advance, per-employer and daily payout caps are **not** used (client: "no limits", 27 November 2026).
+
+### 6.4 Rules for every transition
+
+- Each arrow is one action class that locks the advance, checks the current state, writes an `advance_events` row and, where money moves, ledger entries, all in one transaction. Any other transition is refused.
+- The offer shows the exact charges from `LoanCalculator` and is snapshotted. Accepting requires an OTP and stores the accepted terms, time, IP and device.
+- "Get paid" is idempotent: one payout per advance, guarded by a unique key, so double taps never pay twice.
+- Ledger entries for the principal and fee are written only when the payout is confirmed, not when it is requested.
+- When a loan officer approves in Officer review, a different user must record any manual payout.
+
+### 6.5 Payout channel
+
+| Stage | How "Get paid" works |
+| --- | --- |
+| Until the mobile money integration is live | The request goes to the accounts queue. Accounts send the money from Dynamik's mobile money account and record the reference. 24-hour target applies. |
+| After the integration (separate quotation, `PHASES.md`) | The `ProcessPayout` job sends the money through the provider's disbursement API and confirms it by callback. Accounts handle failures only. |
+
+The `PayoutGateway` interface is the same in both stages, so the integration replaces the manual adapter without changing advance code.
 
 ---
 
@@ -237,6 +378,9 @@ Scheduled jobs only find the work and queue it; queued jobs do the work one adva
 | `BackupDatabase` | Daily, 02:30 | `pg_dump`, encrypted, copied to Infratel's backup site |
 | `RecordHeartbeat` | Every minute, in the scheduler | Records that the scheduler is alive and sends a `QueueHeartbeat` through each queue, so `/health` can tell if the scheduler or a queue stopped |
 | `CheckDiskUsage` | Hourly | Emails the alert address when the disk is 80% full, at most once a day while it stays full |
+| `ExpireOffers` | Every 15 minutes | Expires offers not accepted in time and notifies the borrower |
+| `ProcessPayout` | Queued on "Get paid" | Sends the payout through the `PayoutGateway`; manual adapter places it in the accounts queue |
+| `ReconcilePayouts` | Daily, 03:00 | Matches payouts against provider statements (once the integration is live) and flags mismatches |
 | `SendSms` / `SendEmail` | Queued on demand | Talks to the provider, retries with back-off, logs to `notifications` |
 | `GenerateStatement` | Queued on demand | Builds a PDF statement from the ledger |
 
@@ -321,17 +465,32 @@ Everything runs on one Infratel VM hosted in Zambia: 4 vCPU, 4 GB RAM, 128 GB SS
 
 ## 10. Open questions for the client
 
-These change the loan engine's numbers. They need written answers before Phase 2 starts. Build behind config; the default applies only if confirmed.
+### Still open
+
+Build behind config. The default applies only if Innocent confirms it.
 
 | # | Question | Why it matters | Default if unanswered |
 | --- | --- | --- | --- |
-| 1 | Is the daily rate exactly 0.83%, or 25% ÷ 30 (0.8333%)? | On K2,000 for 20 days the difference is K1.33 | 0.83% exactly, as stated |
-| 2 | Does the 40% limit cap the amount applied for, or the total repayable? | Changes how much each borrower qualifies for | Amount applied for |
-| 3 | Do interest days count from the application date or the disbursement date? | Up to 24 hours of interest per advance | Disbursement date |
-| 4 | On early repayment, is interest charged only for the days used? | Payoff quotes and borrower trust | Days used only, fee not refunded |
-| 5 | Are payroll-deducted advances of up to 365 days needed at launch? | Needs monthly instalments and multi-month deduction lists, outside current scope | Single-payday advances at launch; longer terms quoted separately |
-| 6 | What is the late penalty: rate, grace days and any cap? | `MarkOverdueAdvances` can't post anything without it | No penalty until confirmed |
-| 7 | Extensions: how many per advance, how long, any extension fee? | Limits on the Extensions module | One extension, up to the same calendar window, no fee |
-| 8 | In what order do repayments clear: penalty, interest, then principal? | Allocation on part payments | Penalty, interest, principal |
-| 9 | Must every application be verified by the employer, or only payroll-deducted ones? | Decides when an advance waits on the employer portal | Payroll-deducted only |
-| 10 | What exactly is the contract-expiry rule? | Caps the repayment date for contract staff | Repayment date must fall before the contract end date |
+| 1 | What is the late penalty: rate, grace days and any cap? | `MarkOverdueAdvances` can't post anything without it | No penalty until confirmed |
+| 2 | Extensions: how many per advance, how long, any extension fee? | Limits on the Extensions module | One extension, up to the same calendar window, no fee |
+| 3 | In what order do repayments clear on part payments? | Allocation of payments | Penalty, charges, then principal |
+| 4 | What exactly is the contract-expiry rule? | Caps the repayment date for contract staff | Final repayment date must fall before the contract end date |
+| 5 | If payout happens on a later day than the offer was accepted, are the charges recalculated from the actual payout date? | Offer amount versus charged amount | Schedule is calculated and fixed on the actual payout date; the offer says figures are final at payout |
+
+### Resolved
+
+| Topic | Answer | Date |
+| --- | --- | --- |
+| Rates | 5% application fee once (deducted at payout), 11% service fee and 4% interest per month, flat | 27 Nov 2026 |
+| Non-payroll charging | Per day, monthly rate ÷ 30 | 27 Nov 2026 |
+| Payroll charging | Whole-month tenure chosen by the borrower; first period by days, later periods full months | 27 Nov 2026 |
+| Payroll cut-off | Default 7 days before payday, editable per employer | 27 Nov 2026 |
+| Full months | Payday to payday is one month, whatever its length | 27 Nov 2026 |
+| 40% limit | Applies to the monthly repayment | 26 Nov 2026 |
+| Early settlement | Charges for days used only | 27 Nov 2026 |
+| Uneven instalments | Final instalment adjusted so the total is exact | 27 Nov 2026 |
+| Rule limits | No first-advance, per-employer or daily payout caps | 27 Nov 2026 |
+| Offer expiry | 24 hours | 26 Nov 2026 |
+| Employer verification | The employer approves every advance | 25 Nov 2026 |
+| Payout provider | Zynle Technologies (ZynlePay); manual payouts until Dynamik's account is approved | 25 Nov 2026 |
+| Multi-month payroll advances | In scope, tenure set per employer | 25 Nov 2026 |

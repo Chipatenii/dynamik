@@ -19,12 +19,13 @@ Innocent updates this table as the project moves. Claude reads it before every t
 | --- | --- |
 | Current phase | **Phase 1** |
 | Phase 1 core | Paid (K10,000). Unlocked. |
-| Phase 1 extras (employer setup, employer portal, employer-specific rates) | **Locked.** Awaiting payment of K4,500. |
+| Phase 1 extras (employer setup, employer portal, employer-specific rates) | Paid (K4,500). **Unlocked.** |
 | Company profile and brand identity | Delivered. Not part of the app build. |
 | Phase 2 core | **Locked.** Starts after Phase 1 approval and payment of K10,000. |
 | Phase 2 extras (employer verification, loan extensions) | **Locked.** Payable with Phase 2 (K4,000). |
+| Change request DYN-CR-001: Phase 1 additions (K5,500) | Approved 27 Nov 2026. **Payment pending.** Items C1 to C4 and C7 unlock when paid. Items C5 and C6 also need the advance model (P2-08); Innocent decides when they start. See section 1C. |
 | Phase 3 (collateral-backed loans) | **Not quoted.** Do not build. |
-| Open loan rules (`SYSTEM_DESIGN.md` section 10) | Awaiting client answers. Needed before Phase 2. |
+| Loan rules (`SYSTEM_DESIGN.md` section 5) | Confirmed 27 Nov 2026. Five minor rules still open (`SYSTEM_DESIGN.md` section 10). |
 
 ### Rules for Claude
 
@@ -40,7 +41,7 @@ Innocent updates this table as the project moves. Claude reads it before every t
 
 **Goal:** a live, branded website and a working borrower and staff account system on the Infratel server. No lending yet.
 
-**Review:** delivered on `staging.dynamik.co.zm` for client testing, target week of 14 December 2026 (moves if the extras payment is late).
+**Review:** delivered on `staging.dynamik.co.zm` for client testing, target week of 14 December 2026.
 
 ### 1A. Core (unlocked)
 
@@ -52,22 +53,38 @@ Innocent updates this table as the project moves. Claude reads it before every t
 | P1-04 | Loan estimator on the public site, using the shared `LoanCalculator` (display only, nothing stored) | `SYSTEM_DESIGN.md` section 5.2, `CONTENT.md` |
 | P1-05 | Borrower registration with NRC and phone OTP, login, password reset, rate limits | `SYSTEM_DESIGN.md` sections 3 and 8 (Identity), `SECURITY.md` items 2, 7, 9, 11 |
 | P1-06 | KYC capture and document uploads (NRC, payslips, bank statements, proof of residence) on the private disk | `SYSTEM_DESIGN.md` sections 4 and 8 (KYC) |
-| P1-07 | Borrower dashboard showing account and KYC status | `BRAND_UI.md` section 5, `CONTENT.md` section 11 |
-| P1-08 | Staff admin login with 2FA; KYC review, approval and rejection | `SYSTEM_DESIGN.md` sections 3 and 8, `SECURITY.md` items 2, 5, 13 |
+| P1-07 | Borrower dashboard showing account status (pending employer, pending Dynamik, active, rejected) and KYC status | `BRAND_UI.md` section 5, `CONTENT.md` section 11 |
+| P1-08 | Staff admin login with 2FA; KYC review and account approval or rejection after the employer confirms (account lifecycle in `SYSTEM_DESIGN.md` section 6.1) | `SYSTEM_DESIGN.md` sections 3 and 8, `SECURITY.md` items 2, 5, 13 |
 | P1-09 | Staff accounts and roles (Admin, Loan officer, Accounts, Viewer) and activity log | `SYSTEM_DESIGN.md` section 8 (Access, Audit) |
 | P1-10 | Audit foundation: activity log on all models, `ledger_entries` table with its no-update/no-delete triggers (no money actions yet) | `SYSTEM_DESIGN.md` section 4 |
 | P1-11 | SMS gateway interface and OTP sending on the high-priority queue | `SYSTEM_DESIGN.md` sections 1 and 7 |
 | P1-12 | Monitoring: `/health` endpoint, log rotation, disk alert | `SYSTEM_DESIGN.md` section 9 |
 
-> **Note on P1-04:** the estimator needs final rates. Until the open questions in `SYSTEM_DESIGN.md` section 10 are answered, show estimates labelled "Indicative only" using the confirmed fee (10%) and daily rate (0.83%).
+> **Note on P1-04:** the estimator was built on the earlier daily-interest rules. It is rebuilt on the confirmed rules under P1-C3. Keep the "Indicative only" label, as real advances depend on the employer's settings and the actual payout date.
 
-### 1B. Extras (locked until K4,500 is paid)
+### 1B. Extras (paid, unlocked)
 
 | ID | Item | Design reference |
 | --- | --- | --- |
 | P1-X1 | Employer setup: employer records, MOU details, fixed payday, repayment method (payroll deduction or direct settlement), contract-expiry rule | `SYSTEM_DESIGN.md` sections 3 and 4 (Employers) |
-| P1-X2 | Employer portal: two users per employer with 2FA, access only to their own staff, advance schedules view | `SYSTEM_DESIGN.md` sections 3 and 8 (Employer portal, EmployerScope) |
-| P1-X3 | Employer-specific rates and terms: per-employer fee, daily rate, limit share and maximum term, versioned by effective date | `SYSTEM_DESIGN.md` sections 3 and 4 (Pricing) |
+| P1-X2 | Employer portal: two users per employer with 2FA, access only to their own staff, **confirm or reject new employees at registration**, advance schedules view | `SYSTEM_DESIGN.md` sections 3 and 8 (Employer portal, EmployerScope) |
+| P1-X3 | Employer-specific rates and terms: per-employer application fee, monthly service fee and interest, limit share, maximum tenure and payroll cut-off, versioned by effective date | `SYSTEM_DESIGN.md` sections 3 and 4 (Pricing) |
+
+### 1C. Change request DYN-CR-001 (approved 27 Nov 2026, K5,500)
+
+Locked until Innocent marks the payment as received in section 0. Rules: `SYSTEM_DESIGN.md` sections 5 and 6.
+
+| ID | Item | Design reference |
+| --- | --- | --- |
+| P1-C1 | Account approval flow: registration captures employer and employee number; employer confirms or rejects the employee; Dynamik staff then confirm the account; account statuses on the borrower dashboard | `SYSTEM_DESIGN.md` section 6.1 |
+| P1-C2 | Loan engine rewrite (`LoanCalculator`): monthly rates, application fee, non-payroll per-day charges, payroll schedules with cut-off and first-period proration, rounding, early settlement, 40% rule on the monthly repayment | `SYSTEM_DESIGN.md` sections 5.1 to 5.7 |
+| P1-C3 | Public estimator update: repayment type, amount, tenure in months or repayment date, summary (application fee, you receive, monthly repayment, total repayment) | `SYSTEM_DESIGN.md` section 5, `CONTENT.md` section 11 |
+| P1-C4 | Employer settings: maximum tenure in months and payroll cut-off days (default 7, editable) | `SYSTEM_DESIGN.md` sections 4 and 5.4 |
+| P1-C5 | Instalment schedules and multi-month deduction lists per employer (`instalments` table, `BuildDeductionSchedules`) | `SYSTEM_DESIGN.md` sections 4 and 7 |
+| P1-C6 | Automatic rules, offers with OTP acceptance and 24-hour expiry, "Get paid" with the manual payout adapter, payout accounts with name check, staff notifications at every step | `SYSTEM_DESIGN.md` sections 6.2 to 6.5 |
+| P1-C7 | ZynlePay payout adapter for `PayoutGateway` (MTN and Airtel), signed callbacks, `ReconcilePayouts`, payout wallet balance alert. Switched on only when Dynamik's ZynlePay merchant account is approved (needs the money lender's licence); until then payouts use the manual adapter | `SYSTEM_DESIGN.md` sections 6.5 and 7, `SECURITY.md` items 3 and 9 |
+
+**Build order:** C2, C3 and C4 first, then C1, then C7. C5 and C6 depend on the advance model (P2-08) and start only when Innocent says so. Use ZynlePay's official API documentation; do not add a third-party SDK without Innocent's approval. API credentials live only in the server `.env`.
 
 ### Phase 1 is ready for client review when
 
@@ -90,17 +107,16 @@ Innocent updates this table as the project moves. Claude reads it before every t
 
 | ID | Item | Design reference |
 | --- | --- | --- |
-| P2-01 | Payday Salary Advance product setup: K500 minimum, up to 40% of available net pay | `SYSTEM_DESIGN.md` section 5.1 |
+| P2-01 | Payday Salary Advance product setup: K500 minimum, 40% rule on the monthly repayment | `SYSTEM_DESIGN.md` section 5.7 |
 | P2-02 | Net pay assessment: borrower declares net pay and other loans; loan officer confirms | `SYSTEM_DESIGN.md` sections 3 and 4 (Affordability) |
-| P2-03 | Multiple active advances while the borrower stays within the limit | `SYSTEM_DESIGN.md` section 5.1 |
+| P2-03 | Multiple active advances while the borrower stays within the limit | `SYSTEM_DESIGN.md` section 5.7 |
 | P2-04 | Advance applications: select employer, payday locked automatically, latest payslip only | `SYSTEM_DESIGN.md` section 3 (Applications), `CONTENT.md` section 6 |
 | P2-05 | Repayment method shown per employer setup (payroll deduction locked, or a choice of mobile money or bank) | `SYSTEM_DESIGN.md` section 3 |
-| P2-06 | Repayment calendar (1st to 20th: up to the 10th of next month; 21st to month end: up to the last day of next month), capped by employer max term and contract end | `SYSTEM_DESIGN.md` section 5.3 |
-| P2-07 | Loan engine: 10% flat fee deducted upfront, daily interest at 0.83%, rounding rules, pricing snapshot | `SYSTEM_DESIGN.md` section 5.2 |
-| P2-08 | Advance state machine and action classes | `SYSTEM_DESIGN.md` section 6 |
-| P2-09 | Staff review, approval and disbursement recording (mobile money or bank), 24-hour target tracking, approver cannot disburse | `SYSTEM_DESIGN.md` sections 6 and 7 |
+| P2-06 | Non-payroll repayment calendar (1st to 20th: up to the 10th of next month; 21st to month end: up to the last day of next month), capped by contract end; payroll tenure picker (1 month to the employer maximum) | `SYSTEM_DESIGN.md` sections 5.3 and 5.4 |
+| P2-07 | Pricing snapshot on each advance (the loan engine itself moved to P1-C2) | `SYSTEM_DESIGN.md` section 5 |
+| P2-08 | Advance state machine and action classes, as approved on 25 Nov 2026 | `SYSTEM_DESIGN.md` section 6 |
 | P2-10 | Repayment recording and allocation, arrears and overdue status, penalties as confirmed by the client | `SYSTEM_DESIGN.md` sections 6 and 7 |
-| P2-11 | Monthly deduction list per payroll employer | `SYSTEM_DESIGN.md` section 7 (`BuildDeductionSchedules`) |
+| P2-11 | Deduction list delivery to employers (the list engine is P1-C5) | `SYSTEM_DESIGN.md` section 7 (`BuildDeductionSchedules`) |
 | P2-12 | Borrower dashboard: active advances, amounts due, repayment dates, statements (PDF) | `BRAND_UI.md` section 5, `CONTENT.md` section 11 |
 | P2-13 | SMS and email notifications: approval, disbursement, reminders 7, 3 and 1 day before and on the due date | `SYSTEM_DESIGN.md` section 7, `BRAND_UI.md` section 7 |
 | P2-14 | Reports: disbursements, collections, arrears, per-employer summaries, Excel and PDF export | `SYSTEM_DESIGN.md` section 3 (Reporting) |
@@ -110,15 +126,15 @@ Innocent updates this table as the project moves. Claude reads it before every t
 
 | ID | Item | Design reference |
 | --- | --- | --- |
-| P2-X1 | Employer verification: confirm employment, amend net pay, accept the employer undertaking, approve or reject applications in the employer portal | `SYSTEM_DESIGN.md` sections 3 and 6 (Employer check) |
-| P2-X2 | Loan extensions for non-payroll advances, with interest for the extra days posted to the ledger | `SYSTEM_DESIGN.md` sections 5.4 and 6 (Extended) |
+| P2-X1 | Employer approval of every advance: confirm employment, amend net pay, accept the employer undertaking, approve or decline in the employer portal | `SYSTEM_DESIGN.md` sections 3 and 6 (Employer check) |
+| P2-X2 | Loan extensions for non-payroll advances, with charges for the extra days posted to the ledger | `SYSTEM_DESIGN.md` sections 5.8 and 6 (Extended) |
 
 ### Phase 2 is ready for client review when
 
 - [ ] `LoanCalculator` has the full test set in `CLAUDE.md` section 10, including month ends, February and leap years.
 - [ ] Every money action has ledger tests and the reconciliation job reports zero mismatches on test data.
 - [ ] Authorisation tests prove borrower, employer and staff isolation.
-- [ ] A full advance has been run end to end on staging: apply, verify, approve, disburse, remind, repay.
+- [ ] A full advance has been run end to end on staging: register, employer confirms, Dynamik confirms, apply, employer approves, automatic rules, offer, accept with OTP, get paid (manual), remind, repay.
 - [ ] Every screen passes the `BRAND_UI.md` checklist.
 - [ ] The `SECURITY.md` section 15 sign-off table is re-run and every item passes on staging.
 
@@ -150,8 +166,7 @@ Do not build any of these. If a task seems to need one, stop and say so.
 
 | Item | Note |
 | --- | --- |
-| Payroll-deducted advances over multiple months (up to 365 days) with monthly instalments | Raised by the client; needs confirmation and a quotation. Phase 2 builds single-payday advances only. |
-| Automatic mobile money and bank collections or disbursements | Needs a payment aggregator account in Dynamik's name. Phase 2 records payments manually. |
+| Automatic mobile money and bank **collections** (taking repayments) | Not quoted. Repayments are recorded by staff. Payout disbursements are in change request DYN-CR-001 (P1-C6, P1-C7). |
 | Bank direct debit integration | Quoted once the client's bank is confirmed. |
 | Credit bureau integration | Not quoted. |
 | Native Android or iOS apps | The PWA covers the app experience. |
