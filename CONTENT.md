@@ -240,6 +240,8 @@ Use these as the pattern for in-app wording. All follow `BRAND_UI.md`.
 | Application step title | Upload your latest payslip |
 | Charges summary labels | Amount you applied for, Application fee, You receive, Service fee and interest, Monthly repayment, Total repayment, First repayment date |
 | Offer message | Your offer is ready. You will receive ZMW 1,900.00 and repay ZMW 1,225.00 per month for 2 months. Accept by 14:30 tomorrow. |
+| Offer note | Figures are final on the day you are paid. If you are paid on a later day, your charges are updated and we will send you the new amounts. |
+| Updated payout message | You have been paid ZMW 950.00. Your charges were updated for your payout date. You will repay ZMW 610.00 per month for 2 months. |
 | Decline message | We could not approve this application. Contact us on +260 962 663 638 for more information. |
 | History heading | Repayment history |
 | Caption | Updated today |

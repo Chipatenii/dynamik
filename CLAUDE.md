@@ -191,7 +191,7 @@ Only these are confirmed. The formulas are in `SYSTEM_DESIGN.md` section 5. Ever
 - **Advance approval (25 Nov 2026):** the employer approves every advance; the system runs the automatic rules (`SYSTEM_DESIGN.md` section 6.3); if all pass, the offer goes to the borrower without a loan officer; if any fail, a loan officer reviews it.
 - **Offer and payout:** the borrower accepts or rejects the offer with an OTP, then taps "Get paid". Payouts go through ZynlePay once Dynamik's account is approved; until then they go to the accounts queue and are recorded manually.
 - **Offer expiry:** 24 hours.
-- **Late payout (27 Nov 2026):** if payout happens on a later day than the offer was accepted, the charges and repayment schedule are recalculated from the actual payout date. The rates stay as snapshotted.
+- **Late payout (27 Nov 2026):** if payout happens on a later day than the offer was accepted, the charges and repayment schedule are recalculated from the actual payout date. The rates stay as snapshotted. The offer says the figures are final on the day of payout, and if they change, the borrower gets a message with the new amounts when the payout is confirmed (Innocent, 27 Nov 2026).
 - **Notifications:** Dynamik staff are notified at every step of the account and advance flow.
 - **KYC:** captured once at registration. Each application needs only the latest 1-month payslip.
 - **Reminders:** 7, 3 and 1 day before each repayment date, and on the day.

@@ -351,6 +351,7 @@ Every rule result (pass or fail, with values) is stored on the advance for audit
 - "Get paid" is idempotent: one payout per advance, guarded by a unique key, so double taps never pay twice.
 - Ledger entries for the principal and fee are written only when the payout is confirmed, not when it is requested.
 - If payout happens on a later day than the offer was accepted, `LoanCalculator` recalculates the charges and schedule from the actual payout date (client, 27 November 2026). The rates stay as snapshotted.
+- The offer says the figures are final on the day of payout. If a later payout changes them, the borrower is sent the new amounts (SMS and in the app) when the payout is confirmed, and the new figures are stored on the advance (Innocent, 27 November 2026).
 - When a loan officer approves in Officer review, a different user must record any manual payout.
 
 ### 6.5 Payout channel
@@ -490,7 +491,7 @@ Build behind config. The default applies only if Innocent confirms it.
 | Early settlement | Charges for days used only | 27 Nov 2026 |
 | Uneven instalments | Final instalment adjusted so the total is exact | 27 Nov 2026 |
 | Rule limits | No first-advance, per-employer or daily payout caps | 27 Nov 2026 |
-| Late payout | Charges and schedule are recalculated from the actual payout date | 27 Nov 2026 |
+| Late payout | Charges and schedule are recalculated from the actual payout date. The offer says figures are final at payout, and the borrower is sent the new amounts if they change | 27 Nov 2026 |
 | Offer expiry | 24 hours | 26 Nov 2026 |
 | Employer verification | The employer approves every advance | 25 Nov 2026 |
 | Payout provider | Zynle Technologies (ZynlePay); manual payouts until Dynamik's account is approved | 25 Nov 2026 |
