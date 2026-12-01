@@ -146,7 +146,7 @@ function DocumentRow({ document, number }: { document: UploadedDocument; number:
                 <p className="text-caption text-ink-muted">{`${documentsText.uploadedOn} ${document.uploadedOn}`}</p>
             )}
             {document.rejectionReason !== null && (
-                <p className="text-body text-ink">
+                <p className="text-body wrap-anywhere text-ink">
                     <span className="font-semibold">{documentsText.reasonLabel}</span> {document.rejectionReason}
                 </p>
             )}
@@ -175,7 +175,7 @@ export default function Documents({ kycStatus, canChange, maxFileMegabytes, type
                     <p className="text-body text-ink">{documentsText.intro}</p>
                     <StatusMessage />
 
-                    <div className="space-y-3 rounded-lg border border-border bg-white p-6">
+                    <div className="space-y-3 rounded-lg border border-border bg-white p-4 sm:p-6">
                         <StatusBadge tone={kycStatusTone[kycStatus]}>{kycStatusText.label[kycStatus]}</StatusBadge>
                         <p className="text-body text-ink">{kycStatusText.message[kycStatus]}</p>
                         {canChange && <p className="text-caption text-ink-muted">{documentsText.finishLater}</p>}
@@ -185,7 +185,7 @@ export default function Documents({ kycStatus, canChange, maxFileMegabytes, type
                         <section
                             key={group.type}
                             aria-labelledby={`documents-${group.type}`}
-                            className="rounded-lg border border-border bg-white p-6"
+                            className="rounded-lg border border-border bg-white p-4 sm:p-6"
                         >
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <h2 id={`documents-${group.type}`} className="text-card-heading text-ink">

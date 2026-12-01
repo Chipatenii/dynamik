@@ -25,9 +25,9 @@ export default function AdminLayout({ title, children }: { title: string; childr
         <div className="flex min-h-screen flex-col bg-surface">
             <Head title={title} />
             <header className="border-b border-border bg-white">
-                <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2 md:px-6">
+                <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 md:px-6 lg:flex-row lg:items-center lg:justify-between">
                     <nav aria-label={adminNavText.label}>
-                        <ul className="flex flex-wrap gap-1">
+                        <ul className="flex flex-wrap gap-2">
                             {navigation
                                 .filter((item) => item.permission === null || permissions.includes(item.permission))
                                 .map((item) => {
@@ -49,13 +49,15 @@ export default function AdminLayout({ title, children }: { title: string; childr
                                 })}
                         </ul>
                     </nav>
-                    <div className="flex items-center gap-3">
-                        {staff !== null && <span className="text-caption text-ink-muted">{staff.name}</span>}
+                    <div className="flex min-w-0 items-center justify-between gap-3 lg:justify-end">
+                        {staff && (
+                            <span className="min-w-0 text-caption wrap-anywhere text-ink-muted">{staff.name}</span>
+                        )}
                         <Link
                             href={route('admin.logout')}
                             method="post"
                             as="button"
-                            className={`inline-flex min-h-11 items-center rounded-md border border-border px-4 text-body font-semibold text-ink hover:border-emerald-dark ${focusRing}`}
+                            className={`inline-flex min-h-11 shrink-0 items-center rounded-md border border-border px-4 text-body font-semibold text-ink hover:border-emerald-dark ${focusRing}`}
                         >
                             {adminNavText.logout}
                         </Link>

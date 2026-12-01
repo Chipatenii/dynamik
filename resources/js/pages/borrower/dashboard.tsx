@@ -51,7 +51,7 @@ export default function Dashboard({ account, kycStatus }: Props) {
                         <dl className="mt-4 space-y-4">
                             <div>
                                 <dt className="text-caption text-ink-muted">{accountText.nameLabel}</dt>
-                                <dd className="text-body text-ink">{account.name}</dd>
+                                <dd className="text-body wrap-anywhere text-ink">{account.name}</dd>
                             </div>
                             {account.phone !== null && (
                                 <div>

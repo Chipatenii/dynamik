@@ -16,9 +16,9 @@ export default function BorrowerLayout({ title, children }: { title: string; chi
         <div className="flex min-h-screen flex-col bg-surface">
             <Head title={title} />
             <header className="border-b border-border bg-white">
-                <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2 md:px-6">
+                <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 md:px-6">
                     <nav aria-label={portalNavText.label}>
-                        <ul className="flex flex-wrap gap-1">
+                        <ul className="flex flex-wrap gap-2">
                             {navigation.map((item) => {
                                 const current = route().current(item.routeName);
 

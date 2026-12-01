@@ -8,9 +8,9 @@ export default function RecoveryCodes({ codes }: { codes: string[] }) {
         <AdminGuestLayout title={twoFactorText.recoveryHeading}>
             <AuthCard heading={twoFactorText.recoveryHeading}>
                 <p className="text-body text-ink">{twoFactorText.recoveryCodesIntro}</p>
-                <ul className="grid grid-cols-2 gap-3 rounded-md border border-border bg-surface p-4">
+                <ul className="grid gap-3 rounded-md border border-border bg-surface p-4 sm:grid-cols-2">
                     {codes.map((code) => (
-                        <li key={code} className="font-semibold text-ink tabular-nums">
+                        <li key={code} className="font-semibold wrap-anywhere text-ink tabular-nums">
                             {code}
                         </li>
                     ))}

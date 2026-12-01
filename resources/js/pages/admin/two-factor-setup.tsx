@@ -33,7 +33,7 @@ export default function TwoFactorSetup({ qrCode, secret }: Props) {
                     alt={twoFactorText.qrAlt}
                     width={192}
                     height={192}
-                    className="mx-auto rounded-md border border-border bg-white p-2"
+                    className="mx-auto h-auto max-w-full rounded-md border border-border bg-white p-2"
                 />
                 <div>
                     <p className="text-caption text-ink-muted">{twoFactorText.secretLabel}</p>

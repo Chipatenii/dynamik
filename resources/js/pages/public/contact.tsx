@@ -7,12 +7,12 @@ import { emailHref, telephoneHref } from '@/lib/links';
 
 // Links are at least 44 px tall so they are easy to tap (CLAUDE.md section 6A, rule 9).
 const linkStyle =
-    'inline-flex min-h-11 items-center text-emerald underline underline-offset-4 hover:text-emerald-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald';
+    'block min-h-11 content-center wrap-anywhere text-emerald underline underline-offset-4 hover:text-emerald-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald';
 
 // Icons sit beside the text they support and are hidden from screen readers (BRAND_UI.md section 5, Icons).
-const iconStyle = 'size-4 shrink-0 text-ink-muted';
+const iconStyle = 'size-5 shrink-0 text-emerald-dark';
 
-const rowStyle = 'flex min-h-11 items-center gap-3';
+const rowStyle = 'flex min-h-11 min-w-0 items-center gap-3 rounded-md border border-border bg-white p-4 wrap-anywhere';
 
 export default function Contact() {
     return (
@@ -20,7 +20,7 @@ export default function Contact() {
             <PageIntro pageName={pageNames.contact} heading={contact.heading} />
 
             <PageSection tone="surface">
-                <address className="max-w-3xl space-y-2 rounded-md border border-border bg-white p-6 text-body text-ink not-italic">
+                <address className="grid gap-3 text-body text-ink not-italic sm:grid-cols-2">
                     <p className={rowStyle}>
                         <MapPin aria-hidden="true" className={iconStyle} />
                         {company.address}

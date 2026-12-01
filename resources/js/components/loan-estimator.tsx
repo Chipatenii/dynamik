@@ -38,9 +38,13 @@ const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-
 
 function Row({ label, value, emphasis = false }: { label: string; value: string; emphasis?: boolean }) {
     return (
-        <div className="flex items-baseline justify-between gap-4 py-3">
+        <div className="grid gap-1 py-3 sm:grid-cols-2 sm:items-baseline sm:gap-4">
             <dt className="text-body text-ink">{label}</dt>
-            <dd className={`text-right text-ink tabular-nums ${emphasis ? 'text-amount' : 'text-body'}`}>{value}</dd>
+            <dd
+                className={`wrap-anywhere text-ink tabular-nums sm:text-right ${emphasis ? 'text-amount' : 'text-body'}`}
+            >
+                {value}
+            </dd>
         </div>
     );
 }
@@ -64,7 +68,7 @@ export function LoanEstimator({ earliestDate, latestDate }: Props) {
     }
 
     return (
-        <form onSubmit={submit} noValidate className="rounded-lg border border-border bg-white p-6 md:p-8">
+        <form onSubmit={submit} noValidate className="rounded-lg border border-border bg-white p-4 sm:p-6 md:p-8">
             <div className="grid gap-6 md:grid-cols-2">
                 <div>
                     <label htmlFor={`${id}-amount`} className="block text-body text-ink">
@@ -118,7 +122,7 @@ export function LoanEstimator({ earliestDate, latestDate }: Props) {
                         }}
                         aria-invalid={dateError !== undefined}
                         aria-describedby={dateError === undefined ? undefined : `${id}-date-error`}
-                        className={`mt-2 block h-11 w-full rounded-sm border bg-white px-3 text-body text-ink ${focusRing} ${
+                        className={`mt-2 block h-11 w-full min-w-0 rounded-sm border bg-white px-3 text-body text-ink ${focusRing} ${
                             dateError === undefined ? 'border-border' : 'border-danger'
                         }`}
                     />
