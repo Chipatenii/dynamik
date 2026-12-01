@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 const BRAND_LOGO_MASTERS = [
     'dynamik-logo-primary.png',
+    'dynamik-logo-primary.svg',
     'dynamik-mark-colour.png',
     'dynamik-mark-white-on-emerald.png',
 ];
