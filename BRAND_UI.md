@@ -13,6 +13,7 @@ The master logo files sit in the project root. During project setup (`PHASES.md`
 | File | Use |
 | --- | --- |
 | `dynamik-logo-primary.png` | Full-colour lockup (symbol + DYNAMIK CREDIT SOLUTIONS) on white. Headers, login screens, statements, emails. |
+| `dynamik-logo-primary.svg` | Vector primary lockup for headers. |
 | `dynamik-mark-colour.png` | Full-colour symbol on white. Favicon source, small spaces where the name already appears. |
 | `dynamik-mark-white-on-emerald.png` | White symbol on an emerald field. App icon, PWA icon, splash screen. |
 
