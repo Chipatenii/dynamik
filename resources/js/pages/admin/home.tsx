@@ -12,7 +12,9 @@ export default function AdminHome({ kycWaiting }: { kycWaiting: number | null })
             <div className="space-y-6">
                 <h1 className="text-page-title text-ink">{adminHomeText.heading}</h1>
                 <StatusMessage />
-                {staff !== null && <p className="text-body text-ink">{`${adminHomeText.welcome} ${staff.name}`}</p>}
+                {staff !== null && (
+                    <p className="text-body wrap-anywhere text-ink">{`${adminHomeText.welcome} ${staff.name}`}</p>
+                )}
                 {kycWaiting === null ? (
                     <p className="max-w-2xl rounded-lg border border-border bg-white p-6 text-body text-ink">
                         {adminHomeText.noAccess}

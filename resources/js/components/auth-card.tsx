@@ -7,7 +7,9 @@ export function AuthCard({ heading, children }: { heading: string; children: Rea
         <PageSection tone="surface">
             <div className="mx-auto max-w-md">
                 <h1 className="text-page-title text-ink">{heading}</h1>
-                <div className="mt-6 space-y-6 rounded-lg border border-border bg-white p-6 md:p-8">{children}</div>
+                <div className="mt-6 space-y-6 rounded-lg border border-border bg-white p-4 sm:p-6 md:p-8">
+                    {children}
+                </div>
             </div>
         </PageSection>
     );

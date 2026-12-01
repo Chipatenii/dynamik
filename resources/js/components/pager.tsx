@@ -20,7 +20,7 @@ export function Pager({
     }
 
     return (
-        <nav className="flex gap-3">
+        <nav className="flex flex-wrap gap-3">
             {previous !== null && (
                 <Link href={previous} className={linkStyle}>
                     {previousLabel}
