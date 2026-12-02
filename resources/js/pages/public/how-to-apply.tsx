@@ -7,7 +7,7 @@ import PublicLayout from '@/layouts/public-layout';
 export default function HowToApply() {
     return (
         <PublicLayout title={pageNames.howToApply}>
-            <PageIntro pageName={pageNames.howToApply} heading={howToApply.heading} />
+            <PageIntro pageName={pageNames.howToApply} heading={howToApply.heading} image="/images/how-to-apply.webp" />
 
             <PageSection tone="surface">
                 {/* role="list" keeps the list announced in Safari, which drops it when markers are hidden. */}
