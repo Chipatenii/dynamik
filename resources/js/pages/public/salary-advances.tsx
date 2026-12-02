@@ -19,7 +19,11 @@ type Props = {
 export default function SalaryAdvances({ estimator }: Props) {
     return (
         <PublicLayout title={pageNames.salaryAdvances}>
-            <PageIntro pageName={pageNames.salaryAdvances} heading={salaryAdvances.heading}>
+            <PageIntro
+                pageName={pageNames.salaryAdvances}
+                heading={salaryAdvances.heading}
+                image="/images/salary-advance.webp"
+            >
                 <p>{salaryAdvances.text}</p>
             </PageIntro>
 

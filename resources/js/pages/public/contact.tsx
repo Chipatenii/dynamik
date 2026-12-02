@@ -17,7 +17,7 @@ const rowStyle = 'flex min-h-11 min-w-0 items-center gap-3 rounded-md border bor
 export default function Contact() {
     return (
         <PublicLayout title={pageNames.contact}>
-            <PageIntro pageName={pageNames.contact} heading={contact.heading} />
+            <PageIntro pageName={pageNames.contact} heading={contact.heading} image="/images/contact-support.webp" />
 
             <PageSection tone="surface">
                 <address className="grid gap-3 text-body text-ink not-italic sm:grid-cols-2">
