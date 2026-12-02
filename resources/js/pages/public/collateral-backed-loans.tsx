@@ -11,7 +11,11 @@ import PublicLayout from '@/layouts/public-layout';
 export default function CollateralBackedLoans() {
     return (
         <PublicLayout title={pageNames.collateralLoans}>
-            <PageIntro pageName={pageNames.collateralLoans} heading={collateralLoans.heading} />
+            <PageIntro
+                pageName={pageNames.collateralLoans}
+                heading={collateralLoans.heading}
+                image="/images/collateral-backed-loans.webp"
+            />
 
             <PageSection tone="surface">
                 <FactList facts={collateralLoans.facts} />

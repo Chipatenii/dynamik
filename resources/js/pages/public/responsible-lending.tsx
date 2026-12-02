@@ -6,7 +6,11 @@ import PublicLayout from '@/layouts/public-layout';
 export default function ResponsibleLending() {
     return (
         <PublicLayout title={pageNames.responsibleLending}>
-            <PageIntro pageName={pageNames.responsibleLending} heading={responsibleLending.heading} />
+            <PageIntro
+                pageName={pageNames.responsibleLending}
+                heading={responsibleLending.heading}
+                image="/images/responsible-lending.webp"
+            />
 
             <PageSection tone="surface">
                 <div className="grid gap-6 md:grid-cols-2">

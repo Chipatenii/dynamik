@@ -6,7 +6,7 @@ import PublicLayout from '@/layouts/public-layout';
 export default function About() {
     return (
         <PublicLayout title={pageNames.about}>
-            <PageIntro pageName={pageNames.about} heading={about.companyHeading}>
+            <PageIntro pageName={pageNames.about} heading={about.companyHeading} image="/images/about-team.webp">
                 {about.company.map((paragraph) => (
                     <p key={paragraph}>{paragraph}</p>
                 ))}
