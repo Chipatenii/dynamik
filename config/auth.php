@@ -39,9 +39,8 @@ return [
     |
     */
 
-    // One guard per portal (CLAUDE.md section 6, rule 1). The employer guard arrives with
-    // P1-X2. There is no unscoped "web" guard, so a route can never accept any type of
-    // user by accident.
+    // One guard per portal (CLAUDE.md section 6, rule 1). There is no unscoped "web"
+    // guard, so a route can never accept any type of user by accident.
     'guards' => [
         'borrower' => [
             'driver' => 'session',
@@ -50,6 +49,10 @@ return [
         'staff' => [
             'driver' => 'session',
             'provider' => 'staff',
+        ],
+        'employer' => [
+            'driver' => 'session',
+            'provider' => 'employers',
         ],
     ],
 
@@ -85,6 +88,11 @@ return [
         'staff' => [
             'driver' => 'staff',
         ],
+
+        // Finds employer portal users only. Registered in AppServiceProvider.
+        'employers' => [
+            'driver' => 'employers',
+        ],
     ],
 
     /*
@@ -118,6 +126,14 @@ return [
         // 30 minutes and works once (SECURITY.md item 2). Borrowers reset by SMS code.
         'staff' => [
             'provider' => 'staff',
+            'table' => 'password_reset_tokens',
+            'expire' => 30,
+            'throttle' => 60,
+        ],
+
+        // Employer portal users, the same way as staff (SECURITY.md item 2).
+        'employers' => [
+            'provider' => 'employers',
             'table' => 'password_reset_tokens',
             'expire' => 30,
             'throttle' => 60,

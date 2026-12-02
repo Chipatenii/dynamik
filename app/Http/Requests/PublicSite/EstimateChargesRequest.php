@@ -4,24 +4,30 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\PublicSite;
 
-use App\Domain\LoanEngine\DefaultPricing;
 use App\Domain\LoanEngine\LoanCalculator;
+use App\Domain\PublicSite\Actions\EstimateCharges;
 use App\Support\LusakaTime;
 use App\Support\MoneyFormatter;
+use App\Support\Text;
 use Brick\Money\Money;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Validation\Validator;
 use LogicException;
 
+/**
+ * The public loan estimator's input (PHASES.md P1-C3): how the borrower repays, the
+ * amount, and either a tenure and payday (payroll) or a repayment date (direct).
+ */
 final class EstimateChargesRequest extends FormRequest
 {
     private ?CarbonImmutable $today = null;
 
     public function authorize(): bool
     {
-        // The public estimator reads no stored data and stores nothing (PHASES.md P1-04).
+        // A public page that reads and stores no personal data.
         return true;
     }
 
@@ -30,11 +36,16 @@ final class EstimateChargesRequest extends FormRequest
      */
     public function rules(): array
     {
+        $maxTenure = Config::integer('pricing.estimator.max_tenure_months');
+
         return [
+            'repayment_type' => ['required', 'string', 'in:payroll,direct'],
             // Digits and one decimal point only (BRAND_UI.md section 5, Forms). Nine digits
             // of kwacha is a bound on the input, not a lending limit.
             'amount' => ['required', 'string', 'regex:/^\d{1,9}(\.\d{1,2})?$/'],
-            'repayment_date' => ['required', 'string', 'date_format:Y-m-d'],
+            'tenure_months' => ['exclude_unless:repayment_type,payroll', 'required', 'integer', "between:1,{$maxTenure}"],
+            'payday' => ['exclude_unless:repayment_type,payroll', 'required', 'integer', 'between:1,31'],
+            'repayment_date' => ['exclude_unless:repayment_type,direct', 'required', 'string', 'date_format:Y-m-d'],
         ];
     }
 
@@ -43,16 +54,16 @@ final class EstimateChargesRequest extends FormRequest
      */
     public function messages(): array
     {
-        $amountFormat = 'Enter the amount using digits and one decimal point, for example 2500.50.';
-        $dateFormat = 'Choose a repayment date from the calendar.';
-
         return [
-            'amount.required' => 'Enter the amount you want to apply for.',
-            'amount.string' => $amountFormat,
-            'amount.regex' => $amountFormat,
-            'repayment_date.required' => 'Choose a repayment date.',
-            'repayment_date.string' => $dateFormat,
-            'repayment_date.date_format' => $dateFormat,
+            'repayment_type.*' => Text::get('estimator.type_required'),
+            'amount.required' => Text::get('estimator.amount_required'),
+            'amount.string' => Text::get('estimator.amount_format'),
+            'amount.regex' => Text::get('estimator.amount_format'),
+            'tenure_months.*' => Text::get('estimator.tenure_range', ['max' => Config::integer('pricing.estimator.max_tenure_months')]),
+            'payday.*' => Text::get('estimator.payday_range'),
+            'repayment_date.required' => Text::get('estimator.date_required'),
+            'repayment_date.string' => Text::get('estimator.date_format'),
+            'repayment_date.date_format' => Text::get('estimator.date_format'),
         ];
     }
 
@@ -61,31 +72,34 @@ final class EstimateChargesRequest extends FormRequest
      *
      * @return list<Closure(Validator): void>
      */
-    public function after(LoanCalculator $calculator, DefaultPricing $pricing): array
+    public function after(LoanCalculator $calculator, EstimateCharges $estimate): array
     {
         return [
-            function (Validator $validator) use ($calculator, $pricing): void {
+            function (Validator $validator) use ($calculator, $estimate): void {
                 $errors = $validator->errors();
-                $terms = $pricing->terms();
+                $terms = $estimate->terms($this->today());
 
                 if (! $errors->has('amount') && ! $calculator->meetsMinimum($this->amount(), $terms)) {
-                    $minimum = MoneyFormatter::format(Money::ofMinor($terms->minAmountNgwee, 'ZMW'));
-                    $errors->add('amount', "Enter an amount of at least {$minimum}.");
+                    $errors->add('amount', Text::get('estimator.amount_minimum', ['minimum' => MoneyFormatter::format(Money::ofMinor($terms->minAmountNgwee, 'ZMW'))]));
                 }
 
-                if ($errors->has('repayment_date')) {
-                    return;
-                }
+                if (! $this->isPayroll() && ! $errors->has('repayment_date')) {
+                    $window = $calculator->repaymentWindow($this->today());
 
-                $window = $calculator->repaymentWindow($this->today());
-
-                if (! $window->contains($this->repaymentDate())) {
-                    $from = LusakaTime::formatForText($window->earliest);
-                    $to = LusakaTime::formatForText($window->latest);
-                    $errors->add('repayment_date', "Choose a repayment date from {$from} to {$to}.");
+                    if (! $window->contains($this->repaymentDate())) {
+                        $errors->add('repayment_date', Text::get('estimator.date_window', [
+                            'from' => LusakaTime::formatForText($window->earliest),
+                            'to' => LusakaTime::formatForText($window->latest),
+                        ]));
+                    }
                 }
             },
         ];
+    }
+
+    public function isPayroll(): bool
+    {
+        return $this->string('repayment_type')->toString() === 'payroll';
     }
 
     public function amount(): Money

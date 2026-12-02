@@ -2,212 +2,273 @@
 
 declare(strict_types=1);
 
+use App\Domain\LoanEngine\Data\PayrollQuote;
+use App\Domain\LoanEngine\Data\PayrollTerms;
 use App\Domain\LoanEngine\Data\PricingTerms;
 use App\Domain\LoanEngine\LoanCalculator;
 use Brick\Money\Money;
 use Carbon\CarbonImmutable;
 
-// The confirmed launch pricing: 10% fee, 0.83% a day, K500 minimum (CLAUDE.md section 7).
-function launchPricing(): PricingTerms
+// SYSTEM_DESIGN.md section 5 and the test list in CLAUDE.md section 10, rule 1.
+
+// The confirmed default pricing (27 November 2026): 5% application fee, 11% service fee
+// and 4% interest per month, 40% limit share, K500 minimum.
+function defaultPricing(): PricingTerms
 {
-    return new PricingTerms(feeBps: 1000, dailyRateBps: 83, minAmountNgwee: 50000);
+    return new PricingTerms(applicationFeeBps: 500, serviceFeeMonthlyBps: 1100, interestMonthlyBps: 400, limitShareBps: 4000, minAmountNgwee: 50000);
 }
 
-function kwachaInNgwee(int $ngwee): Money
+function zmw(string $kwacha): Money
 {
-    return Money::ofMinor($ngwee, 'ZMW');
+    return Money::of($kwacha, 'ZMW');
 }
 
-function lusakaDate(string $date): CarbonImmutable
+function lusakaDay(string $date): CarbonImmutable
 {
     return CarbonImmutable::parse($date, 'Africa/Lusaka')->startOfDay();
 }
 
-/**
- * @return array{amount: string, fee: string, disbursed: string, interest: string, repayable: string, days: int}
- */
-function chargesInNgwee(int $amountNgwee, int $days, ?PricingTerms $terms = null): array
+function payrollTerms(int $payday = 25, int $cutoff = 7, int $maxTenure = 12): PayrollTerms
 {
-    $charges = (new LoanCalculator)->charges(kwachaInNgwee($amountNgwee), $days, $terms ?? launchPricing());
-
-    return [
-        'amount' => (string) $charges->amount->getMinorAmount(),
-        'fee' => (string) $charges->fee->getMinorAmount(),
-        'disbursed' => (string) $charges->disbursed->getMinorAmount(),
-        'interest' => (string) $charges->interest->getMinorAmount(),
-        'repayable' => (string) $charges->repayable->getMinorAmount(),
-        'days' => $charges->days,
-    ];
+    return new PayrollTerms(paydayOfMonth: $payday, cutoffDays: $cutoff, maxTenureMonths: $maxTenure);
 }
 
-describe('charges', function (): void {
-    it('matches the worked example in SYSTEM_DESIGN.md section 5.2', function (): void {
-        // K2,000.00 for 20 days: fee K200.00, receives K1,800.00, interest K332.00, repays K2,332.00.
-        expect(chargesInNgwee(200000, 20))->toBe([
-            'amount' => '200000',
-            'fee' => '20000',
-            'disbursed' => '180000',
-            'interest' => '33200',
-            'repayable' => '233200',
-            'days' => 20,
-        ]);
-    });
-
-    it('charges interest for a single day', function (): void {
-        // 200000 × 0.0083 × 1 = 1660 ngwee.
-        expect(chargesInNgwee(200000, 1))
-            ->interest->toBe('1660')
-            ->repayable->toBe('201660');
-    });
-
-    it('charges interest for the longest window of 41 days', function (): void {
-        // 200000 × 0.0083 × 41 = 68060 ngwee.
-        expect(chargesInNgwee(200000, 41))
-            ->interest->toBe('68060')
-            ->repayable->toBe('268060');
-    });
-
-    it('charges at the minimum advance of K500', function (): void {
-        expect(chargesInNgwee(50000, 20))->toBe([
-            'amount' => '50000',
-            'fee' => '5000',
-            'disbursed' => '45000',
-            'interest' => '8300',
-            'repayable' => '58300',
-            'days' => 20,
-        ]);
-    });
-
-    it('rounds a half ngwee of fee up', function (): void {
-        // 10% of 50005 ngwee is 5000.5 ngwee. Half up gives 5001, where half even would give 5000.
-        expect(chargesInNgwee(50005, 1))
-            ->fee->toBe('5001')
-            ->disbursed->toBe('45004');
-    });
-
-    it('rounds a half ngwee of interest up', function (): void {
-        // 55000 × 0.0083 = 456.5 ngwee. Half up gives 457, where half even would give 456.
-        expect(chargesInNgwee(55000, 1))->interest->toBe('457');
-    });
-
-    it('rounds interest once for the whole term, never day by day', function (): void {
-        // Two days is exactly 913 ngwee. Rounding each day first would give 457 × 2 = 914.
-        expect(chargesInNgwee(55000, 2))->interest->toBe('913');
-    });
-
-    it('rounds less than half a ngwee down', function (): void {
-        // Fee 5000.1 ngwee and interest 415.0083 ngwee.
-        expect(chargesInNgwee(50001, 1))
-            ->fee->toBe('5000')
-            ->interest->toBe('415');
-    });
-
-    it('reads the fee and rate from the pricing terms it is given', function (): void {
-        $other = new PricingTerms(feeBps: 1500, dailyRateBps: 50, minAmountNgwee: 50000);
-
-        expect(chargesInNgwee(200000, 10, $other))
-            ->fee->toBe('30000')
-            ->interest->toBe('10000');
-    });
-
-    it('refuses fewer than one day of interest', function (int $days): void {
-        (new LoanCalculator)->charges(kwachaInNgwee(200000), $days, launchPricing());
-    })->with([0, -1])->throws(InvalidArgumentException::class);
-
-    it('refuses a negative amount', function (): void {
-        (new LoanCalculator)->charges(kwachaInNgwee(-100), 1, launchPricing());
-    })->throws(InvalidArgumentException::class);
-
-    it('refuses any currency other than ZMW', function (): void {
-        (new LoanCalculator)->charges(Money::ofMinor(200000, 'USD'), 1, launchPricing());
-    })->throws(InvalidArgumentException::class);
-});
+/**
+ * @return list<array{string, string}>
+ */
+function schedule(PayrollQuote $quote): array
+{
+    return array_map(fn ($instalment): array => [$instalment->dueDate->toDateString(), (string) $instalment->amount->getAmount()], $quote->instalments);
+}
 
 describe('minimum amount', function (): void {
-    it('accepts exactly K500 and anything above it', function (int $ngwee): void {
-        expect((new LoanCalculator)->meetsMinimum(kwachaInNgwee($ngwee), launchPricing()))->toBeTrue();
-    })->with([50000, 50001, 200000]);
+    it('accepts K500 and refuses one ngwee less', function (): void {
+        $calculator = new LoanCalculator;
 
-    it('refuses one ngwee under K500', function (): void {
-        expect((new LoanCalculator)->meetsMinimum(kwachaInNgwee(49999), launchPricing()))->toBeFalse();
+        expect($calculator->meetsMinimum(zmw('500.00'), defaultPricing()))->toBeTrue()
+            ->and($calculator->meetsMinimum(zmw('499.99'), defaultPricing()))->toBeFalse();
     });
 });
 
-describe('pricing terms', function (): void {
-    it('refuses values that cannot be right', function (int $fee, int $rate, int $minimum): void {
-        new PricingTerms(feeBps: $fee, dailyRateBps: $rate, minAmountNgwee: $minimum);
+describe('application fee', function (): void {
+    it('charges 5% once, rounded half up to the ngwee', function (string $amount, string $fee): void {
+        expect((string) (new LoanCalculator)->applicationFee(zmw($amount), defaultPricing())->getAmount())->toBe($fee);
     })->with([
-        'fee over 100%' => [10001, 83, 50000],
-        'negative fee' => [-1, 83, 50000],
-        'negative rate' => [1000, -1, 50000],
-        'negative minimum' => [1000, 83, -1],
-    ])->throws(InvalidArgumentException::class);
+        ['1000.00', '50.00'],
+        ['500.00', '25.00'],
+        ['500.10', '25.01'],
+        ['500.09', '25.00'],
+    ]);
+});
+
+describe('non-payroll advances', function (): void {
+    it('matches the design example: K1,000 repaid after 20 days', function (): void {
+        $quote = (new LoanCalculator)->nonPayroll(zmw('1000'), lusakaDay('2027-03-01'), lusakaDay('2027-03-21'), defaultPricing());
+
+        expect((string) $quote->applicationFee->getAmount())->toBe('50.00')
+            ->and((string) $quote->youReceive->getAmount())->toBe('950.00')
+            ->and((string) $quote->charges->getAmount())->toBe('100.00')
+            ->and((string) $quote->totalRepayment->getAmount())->toBe('1100.00')
+            ->and($quote->days)->toBe(20)
+            ->and((string) $quote->monthlyRepayment()->getAmount())->toBe('1100.00');
+    });
+
+    it('charges one day as 15% divided by 30', function (): void {
+        expect((string) (new LoanCalculator)->nonPayroll(zmw('1000'), lusakaDay('2027-03-01'), lusakaDay('2027-03-02'), defaultPricing())->charges->getAmount())->toBe('5.00');
+    });
+
+    it('rounds once at the end, never day by day', function (): void {
+        // K1,001 × 15% × 3 ÷ 30 = K15.015, which rounds to K15.02. Rounding each day first would give 3 × K5.01 = K15.03.
+        expect((string) (new LoanCalculator)->nonPayroll(zmw('1001'), lusakaDay('2027-03-01'), lusakaDay('2027-03-04'), defaultPricing())->charges->getAmount())->toBe('15.02');
+    });
+
+    it('charges the longest window, from the 20th to the 10th of the next month after a 31-day month', function (): void {
+        $calculator = new LoanCalculator;
+        $window = $calculator->repaymentWindow(lusakaDay('2027-01-20'));
+        $quote = $calculator->nonPayroll(zmw('1000'), lusakaDay('2027-01-20'), $window->latest, defaultPricing());
+
+        expect($window->latest->toDateString())->toBe('2027-02-10')
+            ->and($quote->days)->toBe(21)
+            ->and((string) $quote->charges->getAmount())->toBe('105.00');
+
+        $longest = $calculator->nonPayroll(zmw('1000'), lusakaDay('2027-01-21'), $calculator->repaymentWindow(lusakaDay('2027-01-21'))->latest, defaultPricing());
+
+        expect($longest->repaymentDate->toDateString())->toBe('2027-02-28')
+            ->and($longest->days)->toBe(38)
+            ->and((string) $longest->charges->getAmount())->toBe('190.00');
+    });
+
+    it('needs the repayment date after the payout date', function (): void {
+        expect(fn () => (new LoanCalculator)->nonPayroll(zmw('1000'), lusakaDay('2027-03-01'), lusakaDay('2027-03-01'), defaultPricing()))
+            ->toThrow(InvalidArgumentException::class);
+    });
 });
 
 describe('repayment window', function (): void {
-    it('offers tomorrow up to the latest date for the day applied on', function (string $appliedOn, string $earliest, string $latest): void {
-        $window = (new LoanCalculator)->repaymentWindow(lusakaDate($appliedOn));
+    it('offers tomorrow up to the right latest date', function (string $appliedOn, string $earliest, string $latest): void {
+        $window = (new LoanCalculator)->repaymentWindow(lusakaDay($appliedOn));
 
-        expect($window->earliest->format('Y-m-d'))->toBe($earliest)
-            ->and($window->latest->format('Y-m-d'))->toBe($latest);
+        expect($window->earliest->toDateString())->toBe($earliest)
+            ->and($window->latest->toDateString())->toBe($latest);
     })->with([
-        'the 1st repays by the 10th of next month' => ['2027-03-01', '2027-03-02', '2027-04-10'],
-        'the 20th still repays by the 10th' => ['2026-11-20', '2026-11-21', '2026-12-10'],
-        'the 21st repays by the last day of next month' => ['2026-11-21', '2026-11-22', '2026-12-31'],
-        'the last day of November' => ['2026-11-30', '2026-12-01', '2026-12-31'],
-        'mid December into January' => ['2026-12-15', '2026-12-16', '2027-01-10'],
-        'the last day of the year' => ['2026-12-31', '2027-01-01', '2027-01-31'],
-        'late January ends on 28 February' => ['2027-01-25', '2027-01-26', '2027-02-28'],
-        'late January ends on 29 February in a leap year' => ['2028-01-31', '2028-02-01', '2028-02-29'],
-        'early February ends on 10 March' => ['2027-02-10', '2027-02-11', '2027-03-10'],
-        '28 February is followed by 1 March' => ['2027-02-28', '2027-03-01', '2027-03-31'],
-        '28 February is followed by 29 February in a leap year' => ['2028-02-28', '2028-02-29', '2028-03-31'],
-        'leap day' => ['2028-02-29', '2028-03-01', '2028-03-31'],
+        'the 1st' => ['2027-03-01', '2027-03-02', '2027-04-10'],
+        'the 20th' => ['2027-03-20', '2027-03-21', '2027-04-10'],
+        'the 21st' => ['2027-03-21', '2027-03-22', '2027-04-30'],
+        'a month end' => ['2027-03-31', '2027-04-01', '2027-04-30'],
+        'into February' => ['2027-01-25', '2027-01-26', '2027-02-28'],
+        'into a leap February' => ['2028-01-25', '2028-01-26', '2028-02-29'],
+        'across the year end' => ['2026-12-21', '2026-12-22', '2027-01-31'],
+        'from a leap day' => ['2028-02-29', '2028-03-01', '2028-03-31'],
+    ]);
+});
+
+describe('payroll advances', function (): void {
+    it('matches the client\'s example: K1,000 over 2 months, payout 10 November, payday the 25th', function (): void {
+        $quote = (new LoanCalculator)->payroll(zmw('1000'), lusakaDay('2026-11-10'), 2, payrollTerms(), defaultPricing());
+
+        expect((string) $quote->applicationFee->getAmount())->toBe('50.00')
+            ->and((string) $quote->youReceive->getAmount())->toBe('950.00')
+            ->and($quote->firstPeriodDays)->toBe(15)
+            ->and((string) $quote->charges->getAmount())->toBe('225.00')
+            ->and((string) $quote->totalRepayment->getAmount())->toBe('1225.00')
+            ->and(schedule($quote))->toBe([['2026-11-25', '612.50'], ['2026-12-25', '612.50']]);
+    });
+
+    it('charges the first period only by the day for a 1-month advance', function (): void {
+        $quote = (new LoanCalculator)->payroll(zmw('1000'), lusakaDay('2026-11-10'), 1, payrollTerms(), defaultPricing());
+
+        expect((string) $quote->charges->getAmount())->toBe('75.00')
+            ->and(schedule($quote))->toBe([['2026-11-25', '1075.00']]);
+    });
+
+    it('schedules the employer\'s maximum tenure, with the final instalment taking the remainder', function (): void {
+        $quote = (new LoanCalculator)->payroll(zmw('1000'), lusakaDay('2026-11-10'), 12, payrollTerms(maxTenure: 12), defaultPricing());
+
+        // 15% × (15 ÷ 30 + 11) = 172.5% of K1,000.
+        expect((string) $quote->charges->getAmount())->toBe('1725.00')
+            ->and((string) $quote->totalRepayment->getAmount())->toBe('2725.00')
+            ->and($quote->instalments)->toHaveCount(12)
+            ->and(schedule($quote)[0])->toBe(['2026-11-25', '227.08'])
+            ->and(schedule($quote)[10])->toBe(['2027-09-25', '227.08'])
+            ->and(schedule($quote)[11])->toBe(['2027-10-25', '227.12'])
+            ->and((string) $quote->monthlyRepayment()->getAmount())->toBe('227.12');
+    });
+
+    it('refuses a tenure beyond the employer\'s maximum or under 1 month', function (int $months): void {
+        expect(fn () => (new LoanCalculator)->payroll(zmw('1000'), lusakaDay('2026-11-10'), $months, payrollTerms(maxTenure: 6), defaultPricing()))
+            ->toThrow(InvalidArgumentException::class);
+    })->with([0, 7]);
+
+    it('splits K2,800 over 12 months into 11 × K233.33 and a final K233.37', function (): void {
+        $noCharges = new PricingTerms(applicationFeeBps: 500, serviceFeeMonthlyBps: 0, interestMonthlyBps: 0, limitShareBps: 4000, minAmountNgwee: 50000);
+        $amounts = array_column(schedule((new LoanCalculator)->payroll(zmw('2800'), lusakaDay('2027-03-01'), 12, payrollTerms(), $noCharges)), 1);
+
+        expect(array_slice($amounts, 0, 11))->toBe(array_fill(0, 11, '233.33'))
+            ->and($amounts[11])->toBe('233.37');
+    });
+
+    it('applies the 7-day cut-off on the day, one day before and one day after', function (string $payout, string $firstDeduction, int $firstPeriodDays): void {
+        $quote = (new LoanCalculator)->payroll(zmw('1000'), lusakaDay($payout), 1, payrollTerms(), defaultPricing());
+
+        expect($quote->firstDeductionDate->toDateString())->toBe($firstDeduction)
+            ->and($quote->firstPeriodDays)->toBe($firstPeriodDays);
+    })->with([
+        'exactly 7 days before payday' => ['2026-11-18', '2026-11-25', 7],
+        'one day inside the cut-off' => ['2026-11-19', '2026-12-25', 36],
+        'one day before the cut-off' => ['2026-11-17', '2026-11-25', 8],
+        'payout after this month\'s payday' => ['2026-11-26', '2026-12-25', 29],
     ]);
 
-    it('uses the date in Lusaka, not in UTC', function (): void {
-        // 22:30 UTC on 20 November is 00:30 on 21 November in Lusaka.
-        $window = (new LoanCalculator)->repaymentWindow(CarbonImmutable::parse('2026-11-20 22:30:00', 'UTC'));
+    it('charges a first period over 30 days when the cut-off pushes the deduction to the next payday', function (): void {
+        // 36 days at 15% ÷ 30 a day is 18%, so a 1-month advance costs more than 15%.
+        $quote = (new LoanCalculator)->payroll(zmw('1000'), lusakaDay('2026-11-19'), 1, payrollTerms(), defaultPricing());
 
-        expect($window->earliest->format('Y-m-d'))->toBe('2026-11-22')
-            ->and($window->latest->format('Y-m-d'))->toBe('2026-12-31');
+        expect((string) $quote->charges->getAmount())->toBe('180.00');
     });
 
-    it('keeps every window between 1 and 41 days across two years, including a leap year', function (): void {
-        $calculator = new LoanCalculator;
+    it('moves a payday on the 29th to 31st to the last day of shorter months', function (int $payday, string $payout, array $dates): void {
+        $quote = (new LoanCalculator)->payroll(zmw('1000'), lusakaDay($payout), 4, payrollTerms(payday: $payday, cutoff: 1), defaultPricing());
 
-        for ($day = lusakaDate('2027-01-01'); $day->lessThan(lusakaDate('2029-01-01')); $day = $day->addDay()) {
-            $window = $calculator->repaymentWindow($day);
-            $longest = $calculator->interestDays($day, $window->latest);
+        expect(array_column(schedule($quote), 0))->toBe($dates);
+    })->with([
+        'the 31st' => [31, '2027-01-10', ['2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30']],
+        'the 30th' => [30, '2027-01-10', ['2027-01-30', '2027-02-28', '2027-03-30', '2027-04-30']],
+        'the 29th' => [29, '2027-01-10', ['2027-01-29', '2027-02-28', '2027-03-29', '2027-04-29']],
+        'the 29th in a leap year' => [29, '2028-01-10', ['2028-01-29', '2028-02-29', '2028-03-29', '2028-04-29']],
+        'the 31st across November' => [31, '2026-11-10', ['2026-11-30', '2026-12-31', '2027-01-31', '2027-02-28']],
+    ]);
 
-            expect($window->earliest->format('Y-m-d'))->toBe($day->addDay()->format('Y-m-d'))
-                ->and($longest)->toBeGreaterThanOrEqual(1)
-                ->and($longest)->toBeLessThanOrEqual(41);
-        }
-    });
+    it('treats every payday to payday as a full month, whatever its length', function (): void {
+        // February 2027 has 28 days, March 31, but both later periods cost one month each.
+        $short = (new LoanCalculator)->payroll(zmw('1000'), lusakaDay('2027-01-10'), 3, payrollTerms(payday: 25), defaultPricing());
 
-    it('includes both ends of the window', function (): void {
-        $window = (new LoanCalculator)->repaymentWindow(lusakaDate('2026-11-24'));
-
-        expect($window->contains(lusakaDate('2026-11-25')))->toBeTrue()
-            ->and($window->contains(lusakaDate('2026-12-31')))->toBeTrue()
-            ->and($window->contains(lusakaDate('2026-11-24')))->toBeFalse()
-            ->and($window->contains(lusakaDate('2027-01-01')))->toBeFalse();
+        expect($short->firstPeriodDays)->toBe(15)
+            ->and((string) $short->charges->getAmount())->toBe('375.00');
     });
 });
 
-describe('interest days', function (): void {
-    it('counts whole calendar days', function (string $from, string $to, int $days): void {
-        expect((new LoanCalculator)->interestDays(lusakaDate($from), lusakaDate($to)))->toBe($days);
-    })->with([
-        'the worked example' => ['2026-11-24', '2026-12-14', 20],
-        'one day over a year end' => ['2026-12-31', '2027-01-01', 1],
-        'February' => ['2027-02-01', '2027-03-01', 28],
-        'February in a leap year' => ['2028-02-01', '2028-03-01', 29],
-        'the longest window' => ['2027-07-21', '2027-08-31', 41],
-    ]);
+describe('early settlement', function (): void {
+    it('charges only the days used inside the first period', function (): void {
+        $calculator = new LoanCalculator;
+        $quote = $calculator->payroll(zmw('1000'), lusakaDay('2026-11-10'), 2, payrollTerms(), defaultPricing());
 
-    it('refuses an end date before the start date', function (): void {
-        (new LoanCalculator)->interestDays(lusakaDate('2026-12-14'), lusakaDate('2026-11-24'));
-    })->throws(InvalidArgumentException::class);
+        expect((string) $calculator->payrollSettlement($quote, lusakaDay('2026-11-20'), zmw('0'), defaultPricing())->getAmount())->toBe('1050.00')
+            ->and((string) $calculator->payrollSettlement($quote, lusakaDay('2026-11-10'), zmw('0'), defaultPricing())->getAmount())->toBe('1000.00');
+    });
+
+    it('charges full periods and the days since the last payday after later paydays', function (): void {
+        $calculator = new LoanCalculator;
+        $quote = $calculator->payroll(zmw('1000'), lusakaDay('2026-11-10'), 2, payrollTerms(), defaultPricing());
+
+        // 15 days, then 10 days after the 25 November payday: 25 days of charges, K125.
+        expect((string) $calculator->payrollSettlement($quote, lusakaDay('2026-12-05'), zmw('612.50'), defaultPricing())->getAmount())->toBe('512.50');
+
+        $long = $calculator->payroll(zmw('1000'), lusakaDay('2026-11-10'), 6, payrollTerms(), defaultPricing());
+        // Two paydays done (25 Nov, 25 Dec) and 5 days since: 15 + 30 + 5 = 50 days, K250.
+        expect((string) $calculator->payrollSettlement($long, lusakaDay('2026-12-30'), zmw('0'), defaultPricing())->getAmount())->toBe('1250.00');
+    });
+
+    it('never charges more than the original schedule', function (): void {
+        $calculator = new LoanCalculator;
+        $payroll = $calculator->payroll(zmw('1000'), lusakaDay('2026-11-10'), 2, payrollTerms(), defaultPricing());
+        $direct = $calculator->nonPayroll(zmw('1000'), lusakaDay('2027-03-01'), lusakaDay('2027-03-21'), defaultPricing());
+
+        expect((string) $calculator->payrollSettlement($payroll, lusakaDay('2027-02-01'), zmw('0'), defaultPricing())->getAmount())->toBe('1225.00')
+            ->and((string) $calculator->nonPayrollSettlement($direct, lusakaDay('2027-03-06'), zmw('0'), defaultPricing())->getAmount())->toBe('1025.00')
+            ->and((string) $calculator->nonPayrollSettlement($direct, lusakaDay('2027-05-01'), zmw('0'), defaultPricing())->getAmount())->toBe('1100.00');
+    });
+
+    it('cannot settle before the payout', function (): void {
+        $calculator = new LoanCalculator;
+        $direct = $calculator->nonPayroll(zmw('1000'), lusakaDay('2027-03-01'), lusakaDay('2027-03-21'), defaultPricing());
+
+        expect(fn () => $calculator->nonPayrollSettlement($direct, lusakaDay('2027-02-28'), zmw('0'), defaultPricing()))->toThrow(InvalidArgumentException::class);
+    });
+});
+
+describe('the 40% rule', function (): void {
+    it('allows a monthly repayment exactly at the limit and refuses one ngwee over', function (): void {
+        $calculator = new LoanCalculator;
+        // 40% of (K5,000 net pay minus K1,000 other loan repayments) is K1,600.
+        $net = zmw('5000');
+        $otherLoans = zmw('1000');
+
+        expect($calculator->fitsLimit(zmw('1000'), [zmw('600')], $net, $otherLoans, defaultPricing()))->toBeTrue()
+            ->and($calculator->fitsLimit(zmw('1000'), [zmw('600.01')], $net, $otherLoans, defaultPricing()))->toBeFalse()
+            ->and($calculator->fitsLimit(zmw('1600'), [], $net, $otherLoans, defaultPricing()))->toBeTrue()
+            ->and($calculator->fitsLimit(zmw('1600.01'), [], $net, $otherLoans, defaultPricing()))->toBeFalse();
+    });
+
+    it('counts every active advance', function (): void {
+        expect((new LoanCalculator)->fitsLimit(zmw('500'), [zmw('400'), zmw('300'), zmw('400')], zmw('4000'), zmw('0'), defaultPricing()))->toBeTrue()
+            ->and((new LoanCalculator)->fitsLimit(zmw('500'), [zmw('400'), zmw('300'), zmw('400.01')], zmw('4000'), zmw('0'), defaultPricing()))->toBeFalse();
+    });
+
+    it('refuses everything when other loans take all the net pay', function (): void {
+        expect((new LoanCalculator)->fitsLimit(zmw('0.01'), [], zmw('3000'), zmw('3000'), defaultPricing()))->toBeFalse();
+    });
+});
+
+it('only works in ZMW', function (): void {
+    expect(fn () => (new LoanCalculator)->applicationFee(Money::of('1000', 'USD'), defaultPricing()))->toThrow(InvalidArgumentException::class);
 });

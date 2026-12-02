@@ -35,3 +35,11 @@ it('keeps nothing but the logo masters in public/brand', function (): void {
 
     expect($files)->toBe($expected);
 });
+
+// Temporary (Innocent, 2 December 2026): resources/js/components/logo-lockup.tsx builds the
+// primary lockup into the page because the SVG master stores its lettering as live text. When
+// this fails, the master has been re-exported with outlined text: switch the headers back to
+// /brand/dynamik-logo-primary.svg and delete the component.
+it('keeps the built-in logo only while the SVG master has live text', function (): void {
+    expect((string) file_get_contents(siteRoot('dynamik-logo-primary.svg')))->toContain('<text');
+});

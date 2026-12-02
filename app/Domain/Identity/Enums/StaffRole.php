@@ -17,14 +17,14 @@ enum StaffRole: string
     case Viewer = 'viewer';
 
     /**
-     * Must match the roles migration. A test checks the database against this list.
+     * Must match the roles migrations. A test checks the database against this list.
      *
      * @return list<StaffPermission>
      */
     public function permissions(): array
     {
         return match ($this) {
-            self::Admin => [StaffPermission::ManageStaff, StaffPermission::ViewBorrowers, StaffPermission::ViewActivityLog],
+            self::Admin => [StaffPermission::ManageStaff, StaffPermission::ViewBorrowers, StaffPermission::ViewActivityLog, StaffPermission::ManageEmployers, StaffPermission::ManagePricing, StaffPermission::SuspendAccounts],
             self::LoanOfficer => [StaffPermission::ViewBorrowers, StaffPermission::ReviewKyc],
             self::Accounts, self::Viewer => [],
         };

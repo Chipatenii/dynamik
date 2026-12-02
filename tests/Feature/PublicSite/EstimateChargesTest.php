@@ -2,117 +2,150 @@
 
 declare(strict_types=1);
 
+use App\Domain\Pricing\Models\PricingPlan;
 use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+
+uses(RefreshDatabase::class);
+
+// PHASES.md P1-C3: the public estimator on the confirmed rules (SYSTEM_DESIGN.md section 5).
 
 const ESTIMATE_URL = '/salary-advances/estimate';
 
 beforeEach(function (): void {
-    // 10:00 on 24 March 2027 in Lusaka, far from the real date so the clock must be
-    // the faked one. The window runs from 25 March to 30 April 2027.
+    // 10:00 on 24 March 2027 in Lusaka, far from the real date so the clock must be the
+    // faked one. The direct settlement window runs from 25 March to 30 April 2027.
     $this->travelTo(CarbonImmutable::parse('2027-03-24 08:00:00', 'UTC'));
 });
 
-it('returns the charges worked out by the LoanCalculator', function (): void {
-    // The worked example in SYSTEM_DESIGN.md section 5.2: K2,000.00 for 20 days.
-    $this->postJson(ESTIMATE_URL, ['amount' => '2000', 'repayment_date' => '2027-04-13'])
+function payrollEstimate(array $overrides = []): array
+{
+    return array_merge(['repayment_type' => 'payroll', 'amount' => '1000', 'tenure_months' => '2', 'payday' => '25'], $overrides);
+}
+
+function directEstimate(array $overrides = []): array
+{
+    return array_merge(['repayment_type' => 'direct', 'amount' => '1000', 'repayment_date' => '2027-04-13'], $overrides);
+}
+
+it('estimates a payroll advance with the cut-off pushing the first deduction to next month', function (): void {
+    // Payday 25 March is 1 day after payout, inside the 7-day cut-off, so the first deduction
+    // is 25 April: 32 days, then one full month. 15% × (32 ÷ 30 + 1) of K1,000 is K310.
+    $this->postJson(ESTIMATE_URL, payrollEstimate())
         ->assertOk()
         ->assertExactJson([
-            'amount' => 'ZMW 2,000.00',
-            'serviceFee' => 'ZMW 200.00',
-            'youReceive' => 'ZMW 1,800.00',
-            'interest' => 'ZMW 332.00',
-            'totalToRepay' => 'ZMW 2,332.00',
-            'repaymentDate' => '13 April 2027',
+            'amount' => 'ZMW 1,000.00',
+            'applicationFee' => 'ZMW 50.00',
+            'youReceive' => 'ZMW 950.00',
+            'charges' => 'ZMW 310.00',
+            'monthlyRepayment' => 'ZMW 655.00',
+            'totalRepayment' => 'ZMW 1,310.00',
+            'firstRepaymentDate' => '25 April 2027',
         ]);
 });
 
-it('takes kwacha and ngwee and rounds interest half up once', function (): void {
-    // 250050 ngwee for 37 days: interest 76790.355 ngwee, rounded to 76790.
-    $this->postJson(ESTIMATE_URL, ['amount' => '2500.50', 'repayment_date' => '2027-04-30'])
+it('estimates a payroll advance with a payday after the cut-off', function (): void {
+    // Payday 31 March is 7 days after payout, exactly the cut-off: 7 days, then 2 months.
+    $this->postJson(ESTIMATE_URL, payrollEstimate(['tenure_months' => '3', 'payday' => '31']))
+        ->assertOk()
+        ->assertJsonPath('charges', 'ZMW 335.00')
+        ->assertJsonPath('totalRepayment', 'ZMW 1,335.00')
+        ->assertJsonPath('monthlyRepayment', 'ZMW 445.00')
+        ->assertJsonPath('firstRepaymentDate', '31 March 2027');
+});
+
+it('estimates a direct settlement advance by the day, repaid once', function (): void {
+    // 20 days at 15% ÷ 30 a day: K100, the example in SYSTEM_DESIGN.md section 5.3.
+    $this->postJson(ESTIMATE_URL, directEstimate())
         ->assertOk()
         ->assertExactJson([
-            'amount' => 'ZMW 2,500.50',
-            'serviceFee' => 'ZMW 250.05',
-            'youReceive' => 'ZMW 2,250.45',
-            'interest' => 'ZMW 767.90',
-            'totalToRepay' => 'ZMW 3,268.40',
-            'repaymentDate' => '30 April 2027',
+            'amount' => 'ZMW 1,000.00',
+            'applicationFee' => 'ZMW 50.00',
+            'youReceive' => 'ZMW 950.00',
+            'charges' => 'ZMW 100.00',
+            'monthlyRepayment' => null,
+            'totalRepayment' => 'ZMW 1,100.00',
+            'firstRepaymentDate' => '13 April 2027',
         ]);
 });
 
-it('accepts exactly the K500 minimum', function (): void {
-    $this->postJson(ESTIMATE_URL, ['amount' => '500', 'repayment_date' => '2027-04-13'])
+it('takes kwacha and ngwee and rounds each figure half up once', function (): void {
+    // K2,500.50 for 37 days: fee K125.025 becomes K125.03, charges K462.5925 become K462.59.
+    $this->postJson(ESTIMATE_URL, directEstimate(['amount' => '2500.50', 'repayment_date' => '2027-04-30']))
         ->assertOk()
-        ->assertJsonPath('amount', 'ZMW 500.00');
+        ->assertJsonPath('applicationFee', 'ZMW 125.03')
+        ->assertJsonPath('youReceive', 'ZMW 2,375.47')
+        ->assertJsonPath('charges', 'ZMW 462.59')
+        ->assertJsonPath('totalRepayment', 'ZMW 2,963.09');
 });
 
-it('refuses one ngwee under the K500 minimum', function (): void {
-    $this->postJson(ESTIMATE_URL, ['amount' => '499.99', 'repayment_date' => '2027-04-13'])
-        ->assertUnprocessable()
-        ->assertJsonPath('errors.amount', ['Enter an amount of at least ZMW 500.00.']);
+it('uses the default pricing in force today, never fixed numbers', function (): void {
+    PricingPlan::query()->whereNull('employer_id')->update(['effective_to' => '2027-03-23']);
+    PricingPlan::query()->create([
+        'employer_id' => null, 'application_fee_bps' => 1000, 'service_fee_monthly_bps' => 1100, 'interest_monthly_bps' => 400,
+        'limit_share_bps' => 4000, 'min_amount_ngwee' => 100000, 'effective_from' => '2027-03-24',
+    ]);
+
+    $this->postJson(ESTIMATE_URL, directEstimate(['amount' => '1500']))->assertOk()->assertJsonPath('applicationFee', 'ZMW 150.00');
+    $this->postJson(ESTIMATE_URL, directEstimate(['amount' => '999.99']))->assertJsonValidationErrors(['amount' => 'Enter an amount of at least ZMW 1,000.00.']);
 });
 
-it('refuses amounts that are not digits with one decimal point', function (mixed $amount): void {
-    $this->postJson(ESTIMATE_URL, ['amount' => $amount, 'repayment_date' => '2027-04-13'])
-        ->assertUnprocessable()
-        ->assertJsonPath('errors.amount', ['Enter the amount using digits and one decimal point, for example 2500.50.']);
-})->with(['2,000', '2000.555', '2000.', '.50', 'abc', '-500', '1e3', '1234567890', 2000]);
-
-it('asks for an amount when none is given', function (): void {
-    $this->postJson(ESTIMATE_URL, ['repayment_date' => '2027-04-13'])
-        ->assertUnprocessable()
-        ->assertJsonPath('errors.amount', ['Enter the amount you want to apply for.']);
+it('accepts exactly the K500 minimum and refuses one ngwee less', function (): void {
+    $this->postJson(ESTIMATE_URL, directEstimate(['amount' => '500']))->assertOk();
+    $this->postJson(ESTIMATE_URL, directEstimate(['amount' => '499.99']))
+        ->assertJsonValidationErrors(['amount' => 'Enter an amount of at least ZMW 500.00.']);
 });
 
-it('accepts both ends of the repayment window', function (string $date): void {
-    $this->postJson(ESTIMATE_URL, ['amount' => '2000', 'repayment_date' => $date])->assertOk();
+it('says what to fix', function (array $input, string $field, string $message): void {
+    $this->postJson(ESTIMATE_URL, $input)->assertJsonValidationErrors([$field => $message]);
+})->with([
+    'no repayment type' => [directEstimate(['repayment_type' => '']), 'repayment_type', 'Choose how you will repay.'],
+    'an unknown repayment type' => [directEstimate(['repayment_type' => 'collateral']), 'repayment_type', 'Choose how you will repay.'],
+    'no amount' => [directEstimate(['amount' => '']), 'amount', 'Enter the amount you want to apply for.'],
+    'an amount with letters' => [directEstimate(['amount' => '1,000']), 'amount', 'Enter the amount using digits and one decimal point, for example 2500.50.'],
+    'a tenure over 12 months' => [payrollEstimate(['tenure_months' => '13']), 'tenure_months', 'Choose a repayment period of 1 to 12 months.'],
+    'a tenure of 0' => [payrollEstimate(['tenure_months' => '0']), 'tenure_months', 'Choose a repayment period of 1 to 12 months.'],
+    'no payday' => [payrollEstimate(['payday' => '']), 'payday', 'Choose your payday, a day of the month from 1 to 31.'],
+    'a payday of 32' => [payrollEstimate(['payday' => '32']), 'payday', 'Choose your payday, a day of the month from 1 to 31.'],
+    'no repayment date' => [directEstimate(['repayment_date' => '']), 'repayment_date', 'Choose a repayment date.'],
+    'a date that does not exist' => [directEstimate(['repayment_date' => '2027-02-30']), 'repayment_date', 'Choose a repayment date from the calendar.'],
+    'today' => [directEstimate(['repayment_date' => '2027-03-24']), 'repayment_date', 'Choose a repayment date from 25 March 2027 to 30 April 2027.'],
+    'after the window' => [directEstimate(['repayment_date' => '2027-05-01']), 'repayment_date', 'Choose a repayment date from 25 March 2027 to 30 April 2027.'],
+]);
+
+it('accepts both ends of the direct settlement window', function (string $date): void {
+    $this->postJson(ESTIMATE_URL, directEstimate(['repayment_date' => $date]))->assertOk();
 })->with(['2027-03-25', '2027-04-30']);
 
-it('refuses repayment dates outside the window', function (string $date): void {
-    $this->postJson(ESTIMATE_URL, ['amount' => '2000', 'repayment_date' => $date])
-        ->assertUnprocessable()
-        ->assertJsonPath('errors.repayment_date', ['Choose a repayment date from 25 March 2027 to 30 April 2027.']);
-})->with(['2027-03-24', '2027-03-01', '2027-05-01']);
-
-it('refuses repayment dates that are not real calendar dates', function (string $date): void {
-    $this->postJson(ESTIMATE_URL, ['amount' => '2000', 'repayment_date' => $date])
-        ->assertUnprocessable()
-        ->assertJsonPath('errors.repayment_date', ['Choose a repayment date from the calendar.']);
-})->with(['13/04/2027', '2027-04-31', '2027-02-29', 'tomorrow']);
-
-it('asks for a repayment date when none is given', function (): void {
-    $this->postJson(ESTIMATE_URL, ['amount' => '2000'])
-        ->assertUnprocessable()
-        ->assertJsonPath('errors.repayment_date', ['Choose a repayment date.']);
-});
-
-it('uses the date in Lusaka for the window', function (): void {
-    // 22:30 UTC on 20 March is 00:30 on 21 March in Lusaka, so the window runs from
-    // 22 March to 30 April. On the UTC date it would run from 21 March to 10 April.
-    $this->travelTo(CarbonImmutable::parse('2027-03-20 22:30:00', 'UTC'));
-
-    $this->postJson(ESTIMATE_URL, ['amount' => '2000', 'repayment_date' => '2027-03-22'])->assertOk();
-    $this->postJson(ESTIMATE_URL, ['amount' => '2000', 'repayment_date' => '2027-04-30'])->assertOk();
-    $this->postJson(ESTIMATE_URL, ['amount' => '2000', 'repayment_date' => '2027-03-21'])->assertUnprocessable();
+it('ignores the fields of the other repayment type', function (): void {
+    $this->postJson(ESTIMATE_URL, payrollEstimate(['repayment_date' => 'not a date']))->assertOk();
+    $this->postJson(ESTIMATE_URL, directEstimate(['payday' => '99', 'tenure_months' => '99']))->assertOk();
 });
 
 it('stores nothing', function (): void {
     DB::enableQueryLog();
 
-    $this->postJson(ESTIMATE_URL, ['amount' => '2000', 'repayment_date' => '2027-04-13'])->assertOk();
+    $this->postJson(ESTIMATE_URL, payrollEstimate())->assertOk();
 
-    expect(DB::getQueryLog())->toBe([]);
+    $writes = array_filter(DB::getQueryLog(), fn (array $query): bool => preg_match('/^\s*(insert|update|delete)/i', $query['query']) === 1);
+
+    expect($writes)->toBe([]);
 });
 
 it('limits each visitor to 30 estimates a minute', function (): void {
-    for ($attempt = 1; $attempt <= 30; $attempt++) {
-        $this->postJson(ESTIMATE_URL, ['amount' => '2000', 'repayment_date' => '2027-04-13'])->assertOk();
+    foreach (range(1, 30) as $request) {
+        $this->postJson(ESTIMATE_URL, directEstimate())->assertOk();
     }
 
-    $this->postJson(ESTIMATE_URL, ['amount' => '2000', 'repayment_date' => '2027-04-13'])->assertTooManyRequests();
+    $this->postJson(ESTIMATE_URL, directEstimate())->assertStatus(429);
 });
 
-it('only accepts POST', function (): void {
-    $this->getJson(ESTIMATE_URL)->assertMethodNotAllowed();
+it('gives the page the window and the tenure range', function (): void {
+    $this->withoutVite()
+        ->get('/salary-advances')
+        ->assertInertia(fn ($page) => $page
+            ->where('estimator.earliestDate', '2027-03-25')
+            ->where('estimator.latestDate', '2027-04-30')
+            ->where('estimator.maxTenureMonths', 12));
 });

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domain\Employers\Models\EmployerUser;
+use App\Domain\Identity\Enums\Portal;
 use App\Domain\Identity\Enums\UserType;
 use App\Domain\Identity\Models\Borrower;
 use App\Domain\Identity\Models\User;
@@ -18,7 +20,7 @@ use App\Domain\Notifications\Gateways\LocalScreenSmsGateway;
 use App\Domain\Notifications\Gateways\UnconfiguredSmsGateway;
 use App\Http\Support\BorrowerFlows\PasswordResetFlow;
 use App\Http\Support\FlowState;
-use App\Http\Support\StaffFlows\StaffLoginFlow;
+use App\Http\Support\PortalFlows\PortalLoginFlow;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -77,12 +79,22 @@ class AppServiceProvider extends ServiceProvider
         Auth::provider('staff', fn (Application $app): EloquentUserProvider => (new EloquentUserProvider($app->make(Hasher::class), User::class))
             ->withQuery(fn (Builder $query) => $query->where('type', UserType::Staff->value)));
 
+        // The employer guard only ever finds employer portal users.
+        Auth::provider('employers', fn (Application $app): EloquentUserProvider => (new EloquentUserProvider($app->make(Hasher::class), User::class))
+            ->withQuery(fn (Builder $query) => $query->where('type', UserType::Employer->value)));
+
         Gate::policy(Borrower::class, BorrowerPolicy::class);
         Gate::policy(KycDocument::class, KycDocumentPolicy::class);
 
         // Any active staff member may open the staff portal's own pages, such as their
         // sessions. Everything else needs a role's permission (SECURITY.md item 5).
         Gate::define('use-staff-portal', static fn (User $user): bool => $user->type === UserType::Staff && $user->is_active);
+
+        // An active employer user linked to an employer may use the employer portal. What
+        // they see is limited to that employer's staff by the employer scope.
+        Gate::define('use-employer-portal', static fn (User $user): bool => $user->type === UserType::Employer
+            && $user->is_active
+            && EmployerUser::query()->where('user_id', $user->id)->exists());
 
         // Staff pages name a staff member by ID. Only staff accounts are ever found.
         Route::bind('member', static fn (string $value): User => StaffAccounts::find((int) $value) ?? abort(404));
@@ -109,7 +121,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Every web request, per user or visitor.
         RateLimiter::for('web', static fn (Request $request): Limit => Limit::perMinute(120)
-            ->by('web:'.(string) ($request->user('borrower')?->getAuthIdentifier() ?? $request->user('staff')?->getAuthIdentifier() ?? $request->ip())));
+            ->by('web:'.(string) ($request->user('borrower')?->getAuthIdentifier() ?? $request->user('staff')?->getAuthIdentifier() ?? $request->user('employer')?->getAuthIdentifier() ?? $request->ip())));
 
         RateLimiter::for('login', static fn (Request $request): Limit => Limit::perMinute(5)
             ->by('login:'.self::phoneKey($request->string('phone')->toString()).'|'.$request->ip()));
@@ -123,15 +135,18 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perHour(3)->by('password-reset:'.self::phoneKey($phone));
         });
 
-        // Staff logins: 5 a minute per email address and visitor, 3 reset emails an hour per
-        // address, and 5 2FA codes a minute per pending login.
-        RateLimiter::for('staff-login', static fn (Request $request): Limit => Limit::perMinute(5)
-            ->by('staff-login:'.hash('sha256', strtolower(trim($request->string('email')->toString()))).'|'.$request->ip()));
-        RateLimiter::for('staff-password-reset', static fn (Request $request): Limit => Limit::perHour(3)
-            ->by('staff-password-reset:'.hash('sha256', strtolower(trim($request->string('email')->toString())))));
-        RateLimiter::for('staff-reset-submit', static fn (Request $request): Limit => Limit::perMinute(10)->by((string) $request->ip()));
-        RateLimiter::for('staff-two-factor', static fn (Request $request): Limit => Limit::perMinute(5)
-            ->by('staff-two-factor:'.(string) (FlowState::get($request->session(), StaffLoginFlow::KEY, StaffLoginFlow::class)->userId ?? $request->ip())));
+        // Staff and employer logins: 5 a minute per email address and visitor, 3 reset emails
+        // an hour per address, and 5 2FA codes a minute per pending login.
+        foreach (Portal::cases() as $portal) {
+            $name = $portal->value;
+            $email = static fn (Request $request): string => hash('sha256', strtolower(trim($request->string('email')->toString())));
+
+            RateLimiter::for("{$name}-login", static fn (Request $request): Limit => Limit::perMinute(5)->by("{$name}-login:".$email($request).'|'.$request->ip()));
+            RateLimiter::for("{$name}-password-reset", static fn (Request $request): Limit => Limit::perHour(3)->by("{$name}-password-reset:".$email($request)));
+            RateLimiter::for("{$name}-reset-submit", static fn (Request $request): Limit => Limit::perMinute(10)->by("{$name}-reset-submit:".$request->ip()));
+            RateLimiter::for("{$name}-two-factor", static fn (Request $request): Limit => Limit::perMinute(5)
+                ->by("{$name}-two-factor:".(string) (FlowState::get($request->session(), PortalLoginFlow::key($portal), PortalLoginFlow::class)->userId ?? $request->ip())));
+        }
 
         RateLimiter::for('uploads', static fn (Request $request): Limit => Limit::perHour(Config::integer('kyc.uploads_per_hour'))
             ->by('uploads:'.(string) $request->user('borrower')?->getAuthIdentifier()));

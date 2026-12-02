@@ -8,7 +8,7 @@ type Props = {
     onChange: (value: string) => void;
     error?: string | undefined;
     helper?: string | undefined;
-    type?: 'text' | 'tel' | 'password' | 'email';
+    type?: 'text' | 'tel' | 'password' | 'email' | 'date';
     autoComplete?: string;
     inputMode?: HTMLAttributes<HTMLInputElement>['inputMode'];
     maxLength?: number;

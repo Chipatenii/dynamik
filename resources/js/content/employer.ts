@@ -1,0 +1,45 @@
+// Wording for the employer portal (PHASES.md P1-X2 and P1-C1). Not in CONTENT.md, so it
+// awaits Innocent's approval. tests/Unit/PortalCopyTest.php lists every string here.
+
+export const employerNavText = {
+    label: 'Employer pages',
+    home: 'Home',
+    employees: 'Employees',
+    logout: 'Log out',
+};
+
+export const employerHomeText = {
+    heading: 'Employer portal',
+    waitingHeading: 'New employees waiting for you',
+    waitingButton: 'Confirm new employees',
+    employeesHeading: 'Your staff registered with Dynamik',
+};
+
+export const employeesText = {
+    heading: 'Employees',
+    intro: 'Staff who registered with Dynamik and named you as their employer. Confirm only people who work for you.',
+    showWaiting: 'Waiting for you',
+    showAll: 'All employees',
+    empty: 'Nobody is waiting for your confirmation.',
+    emptyAll: 'None of your staff have registered yet.',
+    nameColumn: 'Name',
+    numberColumn: 'Employee number',
+    registeredColumn: 'Registered on',
+    statusColumn: 'Status',
+    actionColumn: 'Action',
+    confirm: 'Confirm employee',
+    reject: 'Not our employee',
+    reasonLabel: 'Reason Dynamik and the borrower will see',
+    reasonHelper: 'For example, no one with this name or employee number works here.',
+    saveReason: 'Save reason',
+    cancel: 'Cancel',
+    previous: 'Previous page',
+    next: 'Next page',
+    status: {
+        pending_employer: 'Waiting for you',
+        pending_lender: 'Confirmed by you',
+        active: 'Active',
+        rejected: 'Not confirmed',
+        suspended: 'Paused',
+    },
+};

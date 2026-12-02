@@ -53,7 +53,7 @@ it('puts every staff page behind the staff guard, an active account and 2FA', fu
         $name = (string) $route->getName();
         $required = in_array($name, STAFF_GUEST_ROUTES, true)
             ? ['App\Http\Middleware\NoIndex', 'guest:staff']
-            : ['App\Http\Middleware\NoIndex', 'auth:staff', 'active:staff', 'staff.2fa'];
+            : ['App\Http\Middleware\NoIndex', 'auth:staff', 'active:staff', 'portal.2fa:staff'];
 
         expect(array_values(array_diff($required, $middleware)))->toBe([], "{$name} is missing middleware");
     }

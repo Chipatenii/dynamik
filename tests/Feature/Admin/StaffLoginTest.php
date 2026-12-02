@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Identity\Enums\StaffRole;
-use App\Domain\Identity\Mail\StaffAccountLocked;
+use App\Domain\Identity\Mail\PortalAccountLocked;
 use App\Domain\Identity\Models\Borrower;
 use App\Domain\Identity\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -27,7 +27,7 @@ it('shows the staff login page and keeps it out of search engines', function ():
     $this->get('/admin/login')
         ->assertOk()
         ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('admin/login'));
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('portal/login'));
 });
 
 it('logs staff in only after the password and an authenticator code', function (): void {
@@ -36,7 +36,7 @@ it('logs staff in only after the password and an authenticator code', function (
     $this->post('/admin/login', ['email' => $user->email, 'password' => STAFF_PASSWORD])->assertRedirect('/admin/two-factor');
     $this->assertGuest('staff');
 
-    $this->get('/admin/two-factor')->assertInertia(fn (AssertableInertia $page) => $page->component('admin/two-factor-challenge'));
+    $this->get('/admin/two-factor')->assertInertia(fn (AssertableInertia $page) => $page->component('portal/two-factor-challenge'));
     $this->post('/admin/two-factor', ['code' => currentTwoFactorCode((string) $user->two_factor_secret)])->assertRedirect('/admin');
 
     $this->assertAuthenticatedAs($user, 'staff');
@@ -79,7 +79,7 @@ it('sets up the authenticator app at the first login and shows recovery codes on
 
     $secret = '';
     $this->get('/admin/two-factor/setup')->assertInertia(function (AssertableInertia $page) use (&$secret): void {
-        $page->component('admin/two-factor-setup')
+        $page->component('portal/two-factor-setup')
             ->where('qrCode', fn (string $qr): bool => str_starts_with($qr, 'data:image/svg+xml;base64,'));
         $secret = $page->toArray()['props']['secret'];
     });
@@ -92,7 +92,7 @@ it('sets up the authenticator app at the first login and shows recovery codes on
 
     $codes = [];
     $this->get('/admin/two-factor/recovery-codes')->assertInertia(function (AssertableInertia $page) use (&$codes): void {
-        $page->component('admin/recovery-codes')->has('codes', 8);
+        $page->component('portal/recovery-codes')->has('codes', 8);
         $codes = $page->toArray()['props']['codes'];
     });
 
@@ -122,7 +122,7 @@ it('locks the account for 15 minutes after 5 wrong passwords and emails the hold
     $this->post('/admin/login', ['email' => $user->email, 'password' => 'wrong-password1'])
         ->assertSessionHasErrors(['email' => 'Too many failed logins. Try again in 15 minutes.']);
 
-    Mail::assertSent(StaffAccountLocked::class, fn (StaffAccountLocked $mail): bool => $mail->hasTo($user->email) && $mail->minutes === 15);
+    Mail::assertSent(PortalAccountLocked::class, fn (PortalAccountLocked $mail): bool => $mail->hasTo($user->email) && $mail->minutes === 15);
 
     $this->travel(1)->minutes();
     $this->post('/admin/login', ['email' => $user->email, 'password' => STAFF_PASSWORD])

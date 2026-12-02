@@ -11,22 +11,40 @@ use App\Support\LusakaTime;
 use App\Support\MoneyFormatter;
 use Illuminate\Http\JsonResponse;
 
+/**
+ * Works out an estimate for the public estimator (PHASES.md P1-C3). The page only
+ * displays these strings and never works out an amount itself (CLAUDE.md section 4,
+ * rule 6).
+ */
 final class EstimateChargesController extends Controller
 {
-    public function __invoke(EstimateChargesRequest $request, EstimateCharges $estimateCharges): JsonResponse
+    public function __invoke(EstimateChargesRequest $request, EstimateCharges $estimate): JsonResponse
     {
-        $repaymentDate = $request->repaymentDate();
-        $charges = $estimateCharges->handle($request->amount(), $repaymentDate, $request->today());
+        if ($request->isPayroll()) {
+            $quote = $estimate->payroll($request->amount(), $request->integer('tenure_months'), $request->integer('payday'), $request->today());
 
-        // The page only displays these strings. It never works out an amount itself
-        // (CLAUDE.md section 4, rule 6).
+            return response()->json([
+                'amount' => MoneyFormatter::format($quote->amount),
+                'applicationFee' => MoneyFormatter::format($quote->applicationFee),
+                'youReceive' => MoneyFormatter::format($quote->youReceive),
+                'charges' => MoneyFormatter::format($quote->charges),
+                // The usual instalment. After rounding the last one can differ by a few ngwee.
+                'monthlyRepayment' => MoneyFormatter::format($quote->instalments[0]->amount),
+                'totalRepayment' => MoneyFormatter::format($quote->totalRepayment),
+                'firstRepaymentDate' => LusakaTime::formatForText($quote->firstDeductionDate),
+            ]);
+        }
+
+        $quote = $estimate->direct($request->amount(), $request->repaymentDate(), $request->today());
+
         return response()->json([
-            'amount' => MoneyFormatter::format($charges->amount),
-            'serviceFee' => MoneyFormatter::format($charges->fee),
-            'youReceive' => MoneyFormatter::format($charges->disbursed),
-            'interest' => MoneyFormatter::format($charges->interest),
-            'totalToRepay' => MoneyFormatter::format($charges->repayable),
-            'repaymentDate' => LusakaTime::formatForText($repaymentDate),
+            'amount' => MoneyFormatter::format($quote->amount),
+            'applicationFee' => MoneyFormatter::format($quote->applicationFee),
+            'youReceive' => MoneyFormatter::format($quote->youReceive),
+            'charges' => MoneyFormatter::format($quote->charges),
+            'monthlyRepayment' => null,
+            'totalRepayment' => MoneyFormatter::format($quote->totalRepayment),
+            'firstRepaymentDate' => LusakaTime::formatForText($quote->repaymentDate),
         ]);
     }
 }

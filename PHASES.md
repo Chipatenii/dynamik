@@ -23,7 +23,7 @@ Innocent updates this table as the project moves. Claude reads it before every t
 | Company profile and brand identity | Delivered. Not part of the app build. |
 | Phase 2 core | **Locked.** Starts after Phase 1 approval and payment of K10,000. |
 | Phase 2 extras (employer verification, loan extensions) | **Locked.** Payable with Phase 2 (K4,000). |
-| Change request DYN-CR-001: Phase 1 additions (K5,500) | Approved 27 Nov 2026. **Payment pending.** Items C1 to C4 and C7 unlock when paid. Items C5 and C6 also need the advance model (P2-08); Innocent decides when they start. See section 1C. |
+| Change request DYN-CR-001: Phase 1 additions (K5,500) | Approved 27 Nov 2026. Paid (confirmed by Innocent on 2 Dec 2026). **Items C1 to C4 and C7 unlocked.** Items C5 and C6 also need the advance model (P2-08); Innocent decides when they start. See section 1C. |
 | Phase 3 (collateral-backed loans) | **Not quoted.** Do not build. |
 | Loan rules (`SYSTEM_DESIGN.md` section 5) | Confirmed 27 Nov 2026. Five minor rules still open (`SYSTEM_DESIGN.md` section 10). |
 
@@ -72,7 +72,7 @@ Innocent updates this table as the project moves. Claude reads it before every t
 
 ### 1C. Change request DYN-CR-001 (approved 27 Nov 2026, K5,500)
 
-Locked until Innocent marks the payment as received in section 0. Rules: `SYSTEM_DESIGN.md` sections 5 and 6.
+Paid (2 Dec 2026). C1 to C4 and C7 are unlocked; C5 and C6 start when Innocent says so. Rules: `SYSTEM_DESIGN.md` sections 5 and 6.
 
 | ID | Item | Design reference |
 | --- | --- | --- |

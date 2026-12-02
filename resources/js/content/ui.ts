@@ -8,6 +8,13 @@ export const estimatorText = {
     amountLabel: 'Amount',
     currency: 'ZMW',
     dateLabel: 'Repayment date',
+    // P1-C3. Awaiting Innocent's approval.
+    tenureLabel: 'Repayment period',
+    month: 'month',
+    months: 'months',
+    paydayLabel: 'Your payday',
+    paydayChoose: 'Choose a day',
+    paydayHelper: 'The day of the month your salary is paid',
     button: 'Calculate charges',
     indicative: 'Indicative only',
     failed: 'We could not work out the charges. Try again in a minute.',
@@ -16,8 +23,12 @@ export const estimatorText = {
 // Navigation and accessibility labels for the site layout. Approved by Innocent on 24 November 2026.
 export const layoutText = {
     skipLink: 'Skip to main content',
+    // Approved by Innocent on 24 November 2026.
     openMenu: 'Open menu',
     closeMenu: 'Close menu',
+    // The header's loans group and button, from Innocent on 2 December 2026.
+    loanTypes: 'Our loans',
+    apply: 'Apply',
     mainNavigation: 'Main',
     footerNavigation: 'Footer',
 };

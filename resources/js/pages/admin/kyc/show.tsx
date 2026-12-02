@@ -4,10 +4,18 @@ import { type SubmitEvent, useId, useState } from 'react';
 import { StatusMessage } from '@/components/form/status-message';
 import { SubmitButton } from '@/components/form/submit-button';
 import { StatusBadge } from '@/components/status-badge';
-import { kycReviewText } from '@/content/admin';
+import { accountsText, kycReviewText } from '@/content/admin';
 import { documentsText, kycStatusText } from '@/content/kyc';
 import AdminLayout from '@/layouts/admin-layout';
-import { type DocumentType, type KycStatus, kycStatusTone, type ReviewStatus, reviewStatusTone } from '@/types/kyc';
+import {
+    type AccountStatus,
+    accountStatusTone,
+    type DocumentType,
+    type KycStatus,
+    kycStatusTone,
+    type ReviewStatus,
+    reviewStatusTone,
+} from '@/types/kyc';
 
 type ReviewDocument = {
     id: number;
@@ -24,10 +32,17 @@ type Props = {
         phone: string | null;
         nrc: string | null;
         kycStatus: KycStatus;
+        accountStatus: AccountStatus;
+        accountReason: string | null;
+        employer: string | null;
+        employeeNumber: string | null;
     };
     canReview: boolean;
     canApprove: boolean;
     canReturn: boolean;
+    canRejectAccount: boolean;
+    canSuspend: boolean;
+    canReinstate: boolean;
     types: { type: DocumentType; documents: ReviewDocument[] }[];
 };
 
@@ -150,8 +165,108 @@ function FinishButton({
     );
 }
 
+// An account action that needs a reason the borrower will see (SYSTEM_DESIGN.md section 6.1).
+function ReasonAction({
+    label,
+    intro,
+    saveLabel,
+    action,
+}: {
+    label: string;
+    intro?: string;
+    saveLabel: string;
+    action: string;
+}) {
+    const id = useId();
+    const [open, setOpen] = useState(false);
+    const form = useForm({ reason: '' });
+
+    if (!open) {
+        return (
+            <div className="space-y-2">
+                {intro !== undefined && <p className="text-body text-ink">{intro}</p>}
+                <button
+                    type="button"
+                    onClick={() => {
+                        setOpen(true);
+                    }}
+                    className={dangerButton}
+                >
+                    {label}
+                </button>
+            </div>
+        );
+    }
+
+    return (
+        <form
+            onSubmit={(event) => {
+                event.preventDefault();
+                form.post(action, { preserveScroll: true });
+            }}
+            noValidate
+            className="space-y-3"
+        >
+            <label htmlFor={`${id}-reason`} className="block text-body text-ink">
+                {accountsText.reasonFieldLabel}
+            </label>
+            <textarea
+                id={`${id}-reason`}
+                name="reason"
+                rows={3}
+                maxLength={500}
+                value={form.data.reason}
+                onChange={(event) => {
+                    form.setData('reason', event.target.value);
+                }}
+                aria-invalid={form.errors.reason !== undefined}
+                className={`block w-full rounded-sm border bg-white p-3 text-body text-ink ${focusRing} ${form.errors.reason === undefined ? 'border-border' : 'border-danger'}`}
+            />
+            {form.errors.reason !== undefined && <p className="text-caption text-danger">{form.errors.reason}</p>}
+            <div className="flex flex-wrap gap-3">
+                <SubmitButton processing={form.processing} variant="danger">
+                    {saveLabel}
+                </SubmitButton>
+                <button
+                    type="button"
+                    onClick={() => {
+                        setOpen(false);
+                    }}
+                    className={secondaryButton}
+                >
+                    {accountsText.cancel}
+                </button>
+            </div>
+        </form>
+    );
+}
+
+function ReinstateButton({ borrowerId }: { borrowerId: number }) {
+    const form = useForm({});
+
+    return (
+        <form
+            onSubmit={(event) => {
+                event.preventDefault();
+                form.post(route('admin.accounts.reinstate', borrowerId), { preserveScroll: true });
+            }}
+        >
+            <SubmitButton processing={form.processing}>{accountsText.reinstate}</SubmitButton>
+        </form>
+    );
+}
+
 // KYC review of one borrower (PHASES.md P1-08).
-export default function KycReview({ borrower, canReview, canApprove, canReturn, types }: Props) {
+export default function KycReview({
+    borrower,
+    canReview,
+    canApprove,
+    canReturn,
+    canRejectAccount,
+    canSuspend,
+    canReinstate,
+    types,
+}: Props) {
     const { errors } = usePage().props;
 
     return (
@@ -188,6 +303,28 @@ export default function KycReview({ borrower, canReview, canApprove, canReturn, 
                             </StatusBadge>
                         </dd>
                     </div>
+                    <div>
+                        <dt className="text-caption text-ink-muted">{accountsText.employerLabel}</dt>
+                        <dd className="text-body text-ink">{borrower.employer}</dd>
+                    </div>
+                    <div>
+                        <dt className="text-caption text-ink-muted">{accountsText.employeeNumberLabel}</dt>
+                        <dd className="text-body text-ink">{borrower.employeeNumber}</dd>
+                    </div>
+                    <div>
+                        <dt className="text-caption text-ink-muted">{accountsText.accountLabel}</dt>
+                        <dd>
+                            <StatusBadge tone={accountStatusTone[borrower.accountStatus]}>
+                                {accountsText.status[borrower.accountStatus]}
+                            </StatusBadge>
+                        </dd>
+                    </div>
+                    {borrower.accountReason !== null && (
+                        <div className="md:col-span-3">
+                            <dt className="text-caption text-ink-muted">{accountsText.reasonLabel}</dt>
+                            <dd className="text-body text-ink">{borrower.accountReason}</dd>
+                        </div>
+                    )}
                 </dl>
 
                 {types.map((group) => (
@@ -250,6 +387,26 @@ export default function KycReview({ borrower, canReview, canApprove, canReturn, 
                                 variant="danger"
                             />
                         </div>
+                    </section>
+                )}
+                {(canRejectAccount || canSuspend || canReinstate) && (
+                    <section className="space-y-4 rounded-lg border border-border bg-white p-6">
+                        {canRejectAccount && (
+                            <ReasonAction
+                                label={accountsText.rejectAccount}
+                                intro={accountsText.rejectIntro}
+                                saveLabel={accountsText.saveReject}
+                                action={route('admin.accounts.reject', borrower.id)}
+                            />
+                        )}
+                        {canSuspend && (
+                            <ReasonAction
+                                label={accountsText.suspend}
+                                saveLabel={accountsText.saveSuspend}
+                                action={route('admin.accounts.suspend', borrower.id)}
+                            />
+                        )}
+                        {canReinstate && <ReinstateButton borrowerId={borrower.id} />}
                     </section>
                 )}
             </div>

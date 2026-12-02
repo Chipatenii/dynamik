@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Domain\Identity\Actions\CreateStaffMember;
+use App\Domain\Identity\Actions\SendPasswordLink;
+use App\Domain\Identity\Enums\Portal;
 use App\Domain\Identity\Enums\StaffRole;
-use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
 
 /**
@@ -42,15 +42,7 @@ final class CreateStaff extends Command
 
         $member = $create->handle((string) $input['name'], (string) $input['email'], StaffRole::from((string) $input['role']), sendInvitation: false);
 
-        $broker = Password::broker('staff');
-
-        if (! $broker instanceof PasswordBroker) {
-            $this->error('The staff password broker is not configured.');
-
-            return self::FAILURE;
-        }
-
-        $url = route('admin.password.reset', ['token' => $broker->createToken($member), 'email' => $member->email]);
+        $url = SendPasswordLink::url($member, Portal::Staff);
 
         $this->info('Staff account created. Open this link to set the password. It works once and expires in '.(string) config('auth.passwords.staff.expire').' minutes.');
         $this->line($url);

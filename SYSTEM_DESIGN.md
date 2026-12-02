@@ -103,7 +103,7 @@ The advance row describes the agreement; the ledger records what actually happen
 | Table | Holds | Key columns |
 | --- | --- | --- |
 | `users` | Every login, with a `type` of borrower, staff or employer | email or phone, password, active flag, 2FA secret (encrypted), 2FA recovery codes (hashed) |
-| `borrowers` | Borrower profile | `nrc` (encrypted), `nrc_hash` (unique lookup), phone, employer_id, employee number, account status, KYC status, employer_confirmed_by/at, lender_confirmed_by/at |
+| `borrowers` | Borrower profile | `nrc` (encrypted), `nrc_hash` (unique lookup), phone, employer_id, employee number (unique per employer), account status, account status reason (shown to the borrower when rejected or suspended), KYC status, employer_confirmed_by/at, lender_confirmed_by/at |
 | `payout_accounts` | Where advances are paid | borrower_id, provider (MTN or Airtel), number (encrypted), registered name from the provider, name-match result, verified_at |
 | `kyc_documents` | Uploaded identity files | type, private path, SHA-256 hash, review status, rejection reason shown to the borrower, reviewed_by, reviewed_at |
 | `employers` | MOU partners | MOU reference and dates, payday day-of-month, repayment method, `max_tenure_months`, `payroll_cutoff_days` (default 7), contract-expiry rule, status |
@@ -154,6 +154,8 @@ Stored in `pricing_plans` (default row, plus optional per-employer rows). All ra
 | Minimum advance | `min_amount_ngwee` | `50000` (K500) |
 | Maximum payroll tenure | `max_tenure_months` (on `employers`) | Set per employer |
 | Payroll cut-off before payday | `payroll_cutoff_days` (on `employers`) | `7`, editable per employer |
+
+The public estimator has no employer, so it asks for the borrower's payday and uses the default pricing in force, a 7-day cut-off and tenures of 1 to 12 months (Innocent, 2 December 2026).
 
 The monthly charge rate is `r = service fee + interest = 15%` by default. **Daily charges are `r ÷ 30` per day, worked out as an exact fraction from the monthly rates.** Daily rates are never stored, because 11% ÷ 30 is not a whole number of basis points.
 
@@ -284,6 +286,11 @@ stateDiagram-v2
 | Rejected | Employer or loan officer, with a reason | Borrower, Dynamik staff |
 | Suspended | Admin | Borrower |
 
+- Dynamik staff are told by email: every active staff member who can review KYC (Innocent, 2 December 2026). Employer users are told by email, and by SMS when their mobile number is on file. Borrowers are told by SMS and on their dashboard.
+- Loan officers review documents only once the employer has confirmed the employee. Approving the documents is what moves the account to Active.
+- Each move checks the status it starts from, so a loan officer cannot reject an account still waiting for its employer, and an employer cannot reject someone they already confirmed.
+- Borrowers choose their employer from the list of active MOU employers at sign-up (Innocent, 2 December 2026).
+
 ### 6.2 Advance
 
 ```mermaid
@@ -396,7 +403,7 @@ OTP codes go out on a separate high-priority queue so a batch of reminders never
 
 - Three login surfaces on separate route groups and guards: `/app` for borrowers, `/employer` for employer users, `/admin` for staff.
 - Borrowers log in with phone and password, with OTP on sign-up, password reset and new devices. Staff and employer users must use 2FA.
-- Staff roles: Admin, Loan officer, Accounts, Viewer. Approving and disbursing are separate permissions, so one person can't do both on the same advance.
+- Staff roles: Admin, Loan officer, Accounts, Viewer. Approving and disbursing are separate permissions, so one person can't do both on the same advance. Admins also manage employers and pricing and suspend accounts; loan officers review documents and confirm or reject accounts.
 - Employer users are scoped by a global query scope on `employer_id`, with a test that tries to read another employer's staff and must fail.
 - Rate limits on login, OTP and application endpoints.
 

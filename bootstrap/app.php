@@ -43,13 +43,20 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'active' => EnsureUserIsActive::class,
-            'staff.2fa' => EnsureTwoFactorConfirmed::class,
+            'portal.2fa' => EnsureTwoFactorConfirmed::class,
         ]);
 
-        // Each portal sends people to its own login and home page. The employer portal
-        // adds its own in P1-X2.
-        $middleware->redirectGuestsTo(fn (Request $request): string => $request->is('admin', 'admin/*') ? route('admin.login') : route('borrower.login'));
-        $middleware->redirectUsersTo(fn (Request $request): string => $request->is('admin', 'admin/*') ? route('admin.home') : route('borrower.dashboard'));
+        // Each portal sends people to its own login and home page.
+        $middleware->redirectGuestsTo(fn (Request $request): string => match (true) {
+            $request->is('admin', 'admin/*') => route('admin.login'),
+            $request->is('employer', 'employer/*') => route('employer.login'),
+            default => route('borrower.login'),
+        });
+        $middleware->redirectUsersTo(fn (Request $request): string => match (true) {
+            $request->is('admin', 'admin/*') => route('admin.home'),
+            $request->is('employer', 'employer/*') => route('employer.home'),
+            default => route('borrower.dashboard'),
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Never put these back into the session after a failed form (CLAUDE.md section 6, rule 13).

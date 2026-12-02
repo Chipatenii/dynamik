@@ -19,6 +19,8 @@ it('keeps only a keyed hash of each SMS code', function (): void {
         'phone' => '0970000777',
         'password' => 'a-long-test-password1',
         'password_confirmation' => 'a-long-test-password1',
+        'employer_id' => (string) signUpEmployerId(),
+        'employee_number' => 'EMP-0777',
     ])->assertRedirect('/app/register/verify');
 
     $code = (string) app(FakeSmsGateway::class)->lastMessageTo('+260970000777');

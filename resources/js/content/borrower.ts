@@ -9,6 +9,12 @@ export const registerText = {
     nrcHelper: 'In the format 123456/78/9',
     phoneLabel: 'Mobile number',
     phoneHelper: 'We send a code to this number to confirm it',
+    // P1-C1. Awaiting Innocent's approval.
+    employerLabel: 'Employer',
+    employerChoose: 'Choose your employer',
+    employerHelper: 'Your employer confirms that you work for them before we open your account',
+    employeeNumberLabel: 'Employee number',
+    employeeNumberHelper: 'Your staff number at work',
     passwordLabel: 'Password',
     passwordHelperStart: 'At least',
     passwordHelperEnd: 'characters, with letters and numbers',
@@ -63,11 +69,29 @@ export const dashboardText = {
     logout: 'Log out',
 };
 
-// The account panel on the dashboard (P1-07).
+// The account panel on the dashboard (P1-07). Statuses from SYSTEM_DESIGN.md section 6.1.
+// Awaiting Innocent's approval.
 export const accountText = {
     heading: 'Your account',
     nameLabel: 'Name',
     phoneLabel: 'Mobile number',
+    employerLabel: 'Employer',
+    employeeNumberLabel: 'Employee number',
+    reasonLabel: 'Reason',
+    status: {
+        pending_employer: 'Waiting for your employer',
+        pending_lender: 'Being checked',
+        active: 'Active',
+        rejected: 'Not approved',
+        suspended: 'Paused',
+    },
+    message: {
+        pending_employer: 'We are waiting for your employer to confirm that you work there.',
+        pending_lender: 'Your employer confirmed you. We are checking your documents.',
+        active: 'Your account is active.',
+        rejected: 'We could not open your account.',
+        suspended: 'Your account is paused. Call us on +260 962 663 638 for help.',
+    },
 };
 
 // The links in the borrower portal header.
@@ -76,8 +100,4 @@ export const portalNavText = {
     // CONTENT.md section 11.
     loans: 'Your loans',
     documents: 'Your documents',
-};
-
-export const headerText = {
-    login: 'Log in',
 };

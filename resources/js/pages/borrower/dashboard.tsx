@@ -4,12 +4,16 @@ import { StatusBadge } from '@/components/status-badge';
 import { accountText, dashboardText } from '@/content/borrower';
 import { kycPanelText, kycStatusText } from '@/content/kyc';
 import BorrowerLayout from '@/layouts/borrower-layout';
-import { type KycStatus, kycStatusTone } from '@/types/kyc';
+import { type AccountStatus, accountStatusTone, type KycStatus, kycStatusTone } from '@/types/kyc';
 
 type Props = {
     account: {
         name: string;
         phone: string | null;
+        employer: string | null;
+        employeeNumber: string | null;
+        status: AccountStatus;
+        reason: string | null;
     };
     kycStatus: KycStatus;
 };
@@ -45,14 +49,38 @@ export default function Dashboard({ account, kycStatus }: Props) {
                     </section>
 
                     <section aria-labelledby="account-heading" className={panel}>
-                        <h2 id="account-heading" className="text-card-heading text-ink">
-                            {accountText.heading}
-                        </h2>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <h2 id="account-heading" className="text-card-heading text-ink">
+                                {accountText.heading}
+                            </h2>
+                            <StatusBadge tone={accountStatusTone[account.status]}>
+                                {accountText.status[account.status]}
+                            </StatusBadge>
+                        </div>
+                        <p className="mt-4 text-body text-ink">{accountText.message[account.status]}</p>
+                        {account.reason !== null &&
+                            (account.status === 'rejected' || account.status === 'suspended') && (
+                                <p className="mt-2 text-body text-ink">
+                                    <span className="font-semibold">{accountText.reasonLabel}</span> {account.reason}
+                                </p>
+                            )}
                         <dl className="mt-4 space-y-4">
                             <div>
                                 <dt className="text-caption text-ink-muted">{accountText.nameLabel}</dt>
                                 <dd className="text-body wrap-anywhere text-ink">{account.name}</dd>
                             </div>
+                            {account.employer !== null && (
+                                <div>
+                                    <dt className="text-caption text-ink-muted">{accountText.employerLabel}</dt>
+                                    <dd className="text-body text-ink">{account.employer}</dd>
+                                </div>
+                            )}
+                            {account.employeeNumber !== null && (
+                                <div>
+                                    <dt className="text-caption text-ink-muted">{accountText.employeeNumberLabel}</dt>
+                                    <dd className="text-body text-ink">{account.employeeNumber}</dd>
+                                </div>
+                            )}
                             {account.phone !== null && (
                                 <div>
                                     <dt className="text-caption text-ink-muted">{accountText.phoneLabel}</dt>

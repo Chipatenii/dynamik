@@ -7,27 +7,31 @@ namespace App\Domain\LoanEngine\Data;
 use InvalidArgumentException;
 
 /**
- * The pricing numbers a calculation reads, never constants in code
- * (SYSTEM_DESIGN.md section 5). A real advance takes them from its pricing
- * snapshot; the public estimator takes the defaults in config/pricing.php.
+ * The rates an advance is priced with (SYSTEM_DESIGN.md section 5.1). All rates are
+ * integer basis points per month. Daily charges are never stored: they are worked out
+ * from the monthly rate as exact fractions.
  */
 final readonly class PricingTerms
 {
     public function __construct(
-        public int $feeBps,
-        public int $dailyRateBps,
+        public int $applicationFeeBps,
+        public int $serviceFeeMonthlyBps,
+        public int $interestMonthlyBps,
+        public int $limitShareBps,
         public int $minAmountNgwee,
     ) {
-        if ($feeBps < 0 || $feeBps > 10_000) {
-            throw new InvalidArgumentException('The fee must be between 0 and 10000 basis points.');
+        foreach ([$applicationFeeBps, $serviceFeeMonthlyBps, $interestMonthlyBps, $limitShareBps, $minAmountNgwee] as $value) {
+            if ($value < 0) {
+                throw new InvalidArgumentException('Rates and amounts cannot be negative.');
+            }
         }
+    }
 
-        if ($dailyRateBps < 0) {
-            throw new InvalidArgumentException('The daily rate cannot be negative.');
-        }
-
-        if ($minAmountNgwee < 0) {
-            throw new InvalidArgumentException('The minimum amount cannot be negative.');
-        }
+    /**
+     * `r` in section 5: service fee plus interest per month.
+     */
+    public function monthlyChargeBps(): int
+    {
+        return $this->serviceFeeMonthlyBps + $this->interestMonthlyBps;
     }
 }

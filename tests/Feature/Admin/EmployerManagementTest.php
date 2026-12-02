@@ -1,0 +1,199 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domain\Employers\Enums\RepaymentMethod;
+use App\Domain\Employers\Models\Employer;
+use App\Domain\Employers\Models\EmployerUser;
+use App\Domain\Identity\Enums\StaffRole;
+use App\Domain\Identity\Enums\UserType;
+use App\Domain\Identity\Mail\PortalPasswordLink;
+use App\Domain\Identity\Models\User;
+use App\Domain\Pricing\Models\PricingPlan;
+use App\Domain\Pricing\Support\PricingPlans;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Spatie\Activitylog\Models\Activity;
+
+uses(RefreshDatabase::class);
+
+// PHASES.md P1-X1, P1-X2, P1-X3 and P1-C4.
+
+beforeEach(function (): void {
+    $this->withoutVite();
+    Mail::fake();
+    // 10:00 on 24 March 2027 in Lusaka.
+    $this->travelTo(CarbonImmutable::parse('2027-03-24 08:00:00', 'UTC'));
+});
+
+function employerDetails(array $overrides = []): array
+{
+    return array_merge([
+        'name' => 'Test Mining Limited',
+        'mou_reference' => 'TEST-MOU-001',
+        'mou_start_date' => '2027-01-01',
+        'mou_end_date' => '',
+        'payday_day' => '25',
+        'repayment_method' => 'payroll_deduction',
+        'max_tenure_months' => '6',
+        'payroll_cutoff_days' => '7',
+        'contract_expiry_rule' => 'not_applicable',
+        'status' => 'active',
+    ], $overrides);
+}
+
+function pricingDetails(array $overrides = []): array
+{
+    return array_merge([
+        'application_fee_percent' => '5',
+        'service_fee_percent' => '11',
+        'interest_percent' => '4',
+        'limit_share_percent' => '40',
+        'min_amount' => '500',
+        'effective_from' => '2027-03-24',
+    ], $overrides);
+}
+
+it('lets an admin add an employer with its payroll settings, recorded in the activity log', function (): void {
+    $admin = staffMember();
+
+    $this->actingAs($admin, 'staff')->post('/admin/employers', employerDetails())->assertRedirect();
+
+    $employer = Employer::query()->sole();
+
+    expect($employer->repayment_method)->toBe(RepaymentMethod::PayrollDeduction)
+        ->and($employer->max_tenure_months)->toBe(6)
+        ->and($employer->payroll_cutoff_days)->toBe(7)
+        ->and($employer->payrollTerms()->paydayOfMonth)->toBe(25)
+        ->and(Activity::query()->where('subject_type', $employer->getMorphClass())->where('event', 'created')->sole()->causer_id)->toBe($admin->id);
+});
+
+it('keeps a direct settlement employer to one repayment', function (): void {
+    $this->actingAs(staffMember(), 'staff')->post('/admin/employers', employerDetails(['repayment_method' => 'direct_settlement', 'max_tenure_months' => '6']));
+
+    expect(Employer::query()->sole()->max_tenure_months)->toBe(1);
+});
+
+it('checks employer details', function (array $details, string $field, string $message): void {
+    Employer::factory()->create(['mou_reference' => 'TEST-MOU-TAKEN']);
+
+    $this->actingAs(staffMember(), 'staff')->post('/admin/employers', employerDetails($details))->assertSessionHasErrors([$field => $message]);
+})->with([
+    'no name' => [['name' => ''], 'name', 'Enter the employer\'s name.'],
+    'a used MOU reference' => [['mou_reference' => 'TEST-MOU-TAKEN'], 'mou_reference', 'Another employer already uses this MOU reference.'],
+    'an end before the start' => [['mou_end_date' => '2026-12-31'], 'mou_end_date', 'The MOU end date cannot be before its start date.'],
+    'a payday of 32' => [['payday_day' => '32'], 'payday_day', 'Enter the payday as a day of the month from 1 to 31.'],
+    'a tenure over 12 months' => [['max_tenure_months' => '13'], 'max_tenure_months', 'Enter a maximum tenure of 1 to 12 months.'],
+    'a cut-off of 0' => [['payroll_cutoff_days' => '0'], 'payroll_cutoff_days', 'Enter a payroll cut-off of 1 to 30 days.'],
+]);
+
+it('lets only admins manage employers and pricing', function (StaffRole $role): void {
+    $employer = Employer::factory()->create();
+    $this->actingAs(staffMember($role), 'staff');
+
+    $this->get('/admin/employers')->assertForbidden();
+    $this->post('/admin/employers', employerDetails())->assertForbidden();
+    $this->put("/admin/employers/{$employer->id}", employerDetails())->assertForbidden();
+    $this->post('/admin/pricing', pricingDetails())->assertForbidden();
+
+    expect(Employer::query()->count())->toBe(1);
+})->with([StaffRole::LoanOfficer, StaffRole::Accounts, StaffRole::Viewer]);
+
+it('adds employer portal users with an emailed link, at most two active', function (): void {
+    $employer = Employer::factory()->create();
+    $this->actingAs(staffMember(), 'staff');
+
+    foreach (['first@example.com' => '0970000950', 'second@example.com' => '0970000951'] as $email => $phone) {
+        $this->post("/admin/employers/{$employer->id}/users", ['name' => 'Test HR', 'email' => $email, 'phone' => $phone])
+            ->assertSessionHas('status', 'The employer user was added. We emailed them a link to set their password.');
+    }
+
+    $this->post("/admin/employers/{$employer->id}/users", ['name' => 'Test HR', 'email' => 'third@example.com', 'phone' => '0970000950'])
+        ->assertSessionHasErrors(['phone' => 'Another Dynamik account already uses this mobile number. Leave it empty or use another number.']);
+    $this->post("/admin/employers/{$employer->id}/users", ['name' => 'Test HR', 'email' => 'third@example.com'])
+        ->assertSessionHasErrors(['users' => 'An employer can have at most two active users. Turn one off first.']);
+
+    $user = User::query()->where('email', 'first@example.com')->sole();
+
+    expect($user->type)->toBe(UserType::Employer)
+        ->and($user->phone)->toBe('+260970000950')
+        ->and(EmployerUser::query()->where('employer_id', $employer->id)->count())->toBe(2);
+
+    Mail::assertSent(PortalPasswordLink::class, fn (PortalPasswordLink $mail): bool => $mail->hasTo('first@example.com')
+        && $mail->invitation
+        && str_contains($mail->url, '/employer/reset-password/'));
+});
+
+it('turns an employer user off, ending their sessions, and on again within the limit', function (): void {
+    $employer = Employer::factory()->create();
+    $first = employerPortalUser($employer);
+    employerPortalUser($employer);
+    DB::table('sessions')->insert(['id' => str_repeat('a', 40), 'user_id' => $first->id, 'payload' => '', 'last_activity' => now()->getTimestamp()]);
+    $link = EmployerUser::query()->where('user_id', $first->id)->sole();
+
+    $this->actingAs(staffMember(), 'staff');
+    $this->put("/admin/employer-users/{$link->id}", ['active' => false])->assertSessionHas('status');
+
+    expect($first->refresh()->is_active)->toBeFalse()
+        ->and(DB::table('sessions')->where('user_id', $first->id)->count())->toBe(0);
+
+    employerPortalUser($employer);
+
+    $this->put("/admin/employer-users/{$link->id}", ['active' => true])
+        ->assertSessionHasErrors(['users' => 'An employer can have at most two active users. Turn one off first.']);
+});
+
+it('adds a pricing version that ends the one in force, as exact basis points', function (): void {
+    $this->actingAs(staffMember(), 'staff')
+        ->post('/admin/pricing', pricingDetails(['application_fee_percent' => '4.5', 'service_fee_percent' => '10.75', 'effective_from' => '2027-04-01']))
+        ->assertSessionHas('status', 'The new pricing was saved.');
+
+    $old = PricingPlan::query()->whereNull('employer_id')->orderBy('effective_from')->first();
+    $new = PricingPlan::query()->whereNull('employer_id')->orderByDesc('effective_from')->first();
+
+    expect($old?->effective_to?->toDateString())->toBe('2027-03-31')
+        ->and($new?->application_fee_bps)->toBe(450)
+        ->and($new?->service_fee_monthly_bps)->toBe(1075)
+        ->and($new?->min_amount_ngwee)->toBe(50000)
+        ->and(PricingPlans::inForce(null, CarbonImmutable::parse('2027-03-31'))->application_fee_bps)->toBe(500)
+        ->and(PricingPlans::inForce(null, CarbonImmutable::parse('2027-04-01'))->application_fee_bps)->toBe(450);
+});
+
+it('never rewrites past pricing or clashes with a version already scheduled', function (): void {
+    $this->actingAs(staffMember(), 'staff');
+
+    $this->post('/admin/pricing', pricingDetails(['effective_from' => '2027-03-23']))
+        ->assertSessionHasErrors(['effective_from' => 'Choose a start date from today on, after any pricing already scheduled.']);
+
+    $this->post('/admin/pricing', pricingDetails(['effective_from' => '2027-05-01']))->assertSessionHasNoErrors();
+    $this->post('/admin/pricing', pricingDetails(['effective_from' => '2027-04-15']))->assertSessionHasErrors('effective_from');
+
+    expect(PricingPlan::query()->whereNull('employer_id')->count())->toBe(2);
+});
+
+it('checks pricing figures', function (array $details): void {
+    $this->actingAs(staffMember(), 'staff')->post('/admin/pricing', pricingDetails($details))->assertSessionHasErrors(array_keys($details)[0]);
+})->with([
+    'over 100%' => [['interest_percent' => '101']],
+    'three decimals' => [['service_fee_percent' => '11.005']],
+    'a negative rate' => [['application_fee_percent' => '-5']],
+    'an amount with letters' => [['min_amount' => 'K500']],
+]);
+
+it('uses an employer\'s own pricing, falling back to the default', function (): void {
+    $employer = Employer::factory()->create();
+
+    expect(PricingPlans::inForce($employer->id, CarbonImmutable::parse('2027-03-24'))->employer_id)->toBeNull();
+
+    $this->actingAs(staffMember(), 'staff')
+        ->post("/admin/employers/{$employer->id}/pricing", pricingDetails(['service_fee_percent' => '9']))
+        ->assertSessionHas('status', 'The new pricing was saved.');
+
+    $plan = PricingPlans::inForce($employer->id, CarbonImmutable::parse('2027-03-24'));
+
+    expect($plan->employer_id)->toBe($employer->id)
+        ->and($plan->terms()->monthlyChargeBps())->toBe(1300)
+        ->and(PricingPlans::inForce(null, CarbonImmutable::parse('2027-03-24'))->service_fee_monthly_bps)->toBe(1100);
+});

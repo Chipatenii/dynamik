@@ -115,6 +115,8 @@ it('shows the code on screen only in local development', function (): void {
         'phone' => '0970000666',
         'password' => 'a-long-test-password1',
         'password_confirmation' => 'a-long-test-password1',
+        'employer_id' => (string) signUpEmployerId(),
+        'employee_number' => 'EMP-0777',
     ]);
 
     $code = app(LocalScreenSmsGateway::class)->latestFor(SMS_PHONE);

@@ -60,4 +60,47 @@ return [
     'mail_locked_subject' => 'Logins to your Dynamik staff account are paused',
     'mail_locked_text' => 'There were :attempts failed attempts to log in to your Dynamik staff account, so logins are paused for :minutes minutes. If this was not you, tell an admin straight away.',
 
+    // Account updates for loan officers (SYSTEM_DESIGN.md section 6.1).
+    'mail_account_button' => 'Open the staff portal',
+    'mail_account_registered_subject' => 'A new borrower registered',
+    'mail_account_registered_text' => ':name registered as an employee of :employer. Their employer has been asked to confirm them.',
+    'mail_account_employer_confirmed_subject' => 'An account is waiting for your review',
+    'mail_account_employer_confirmed_text' => ':employer confirmed that :name is their employee. Their documents are waiting for your review.',
+    'mail_account_employer_rejected_subject' => 'An employer did not confirm a borrower',
+    'mail_account_employer_rejected_text' => ':employer said :name is not their employee. The account was closed.',
+    'mail_account_lender_rejected_subject' => 'A borrower account was rejected',
+    'mail_account_lender_rejected_text' => 'The account of :name, an employee of :employer, was rejected.',
+
+    // Employers, employer users and pricing (PHASES.md P1-X1 to P1-X3 and P1-C4).
+    'employer_name_required' => 'Enter the employer\'s name.',
+    'mou_reference_required' => 'Enter the MOU reference.',
+    'mou_reference_too_long' => 'Use at most 64 characters for the MOU reference.',
+    'mou_reference_taken' => 'Another employer already uses this MOU reference.',
+    'mou_start_required' => 'Enter the date the MOU starts.',
+    'date_format' => 'Enter a date from the calendar.',
+    'mou_end_before_start' => 'The MOU end date cannot be before its start date.',
+    'payday_range' => 'Enter the payday as a day of the month from 1 to 31.',
+    'repayment_method_required' => 'Choose how this employer\'s staff repay.',
+    'max_tenure_range' => 'Enter a maximum tenure of 1 to 12 months.',
+    'cutoff_range' => 'Enter a payroll cut-off of 1 to 30 days.',
+    'contract_rule_required' => 'Choose whether contract end dates apply.',
+    'employer_status_required' => 'Choose whether the employer is active.',
+    'employer_created' => 'The employer was added. It uses the default pricing until you add its own.',
+    'employer_updated' => 'The employer was saved.',
+    'employer_user_added' => 'The employer user was added. We emailed them a link to set their password.',
+    'employer_user_added_no_email' => 'The employer user was added, but we could not send the email. Use Send a new link.',
+    'phone_taken' => 'Another Dynamik account already uses this mobile number. Leave it empty or use another number.',
+    'employer_user_limit' => 'An employer can have at most two active users. Turn one off first.',
+    'employer_user_updated' => 'The employer user was saved.',
+    'percent_format' => 'Enter a percentage from 0 to 100 with at most two decimals, for example 11 or 0.5.',
+    'amount_format' => 'Enter an amount in kwacha using digits and one decimal point, for example 500.00.',
+    'pricing_added' => 'The new pricing was saved.',
+    'pricing_refused' => 'Choose a start date from today on, after any pricing already scheduled.',
+
+    // Borrower accounts (SYSTEM_DESIGN.md section 6.1).
+    'account_rejected' => 'The account was rejected. The borrower was told.',
+    'account_suspended' => 'The account was paused. The borrower was told.',
+    'account_reinstated' => 'The account is active again. The borrower was told.',
+    'account_move_refused' => 'This account cannot make that change from its current status.',
+
 ];

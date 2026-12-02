@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Domain\Employers\Models\Employer;
+use App\Domain\Identity\Enums\AccountStatus;
 use App\Domain\Identity\Enums\StaffRole;
 use App\Domain\Identity\Models\Borrower;
 use App\Domain\Identity\Models\User;
@@ -32,7 +34,12 @@ beforeEach(function (): void {
  */
 function submittedBorrower(string $nrc = '000999/00/0'): array
 {
+    // The employer has confirmed the employee, so the documents wait for Dynamik (SYSTEM_DESIGN.md section 6.1).
     $borrower = Borrower::factory()->for(User::factory()->state(['name' => 'Test Borrower']))->create(['nrc' => $nrc, 'kyc_status' => KycStatus::Submitted]);
+    $borrower->employer_id = Employer::factory()->create()->id;
+    $borrower->employee_number = 'EMP-'.$nrc;
+    $borrower->account_status = AccountStatus::PendingLender;
+    $borrower->save();
     $counts = ['nrc' => 1, 'payslip' => 3, 'bank_statement' => 1, 'proof_of_residence' => 1];
     $documents = [];
 
@@ -133,8 +140,14 @@ it('approves the documents once every file is accepted', function (): void {
         ->and($document->reviewed_at)->not->toBeNull();
 
     $decision = Activity::query()->where('subject_type', $borrower->getMorphClass())->where('subject_id', $borrower->id)->latest('id')->first();
+    $changes = $decision?->getExtraProperty('attributes');
+
+    // SYSTEM_DESIGN.md section 6.1: approving the documents makes the account Active.
     expect($decision?->causer_id)->toBe($officer->id)
-        ->and($decision?->getExtraProperty('attributes'))->toBe(['kyc_status' => 'approved']);
+        ->and($changes['kyc_status'] ?? null)->toBe('approved')
+        ->and($changes['account_status'] ?? null)->toBe('active')
+        ->and($changes['lender_confirmed_by'] ?? null)->toBe($officer->id)
+        ->and($borrower->account_status)->toBe(AccountStatus::Active);
 });
 
 it('sends the documents back with a reason the borrower sees', function (): void {

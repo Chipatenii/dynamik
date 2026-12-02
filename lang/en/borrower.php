@@ -41,6 +41,14 @@ return [
     'login_failed' => 'The mobile number or password is not right. Check them and try again.',
     // SECURITY.md item 2, added on 24 November 2026. Awaiting approval. The same message
     // shows for numbers with and without an account.
+    'employer_required' => 'Choose your employer from the list.',
+    'employee_number_required' => 'Enter your employee number.',
+    'employee_number_too_long' => 'Use at most 50 characters for your employee number.',
+    'employee_number_taken' => 'This employee number is already registered with your employer. Log in or call us on +260 962 663 638.',
+    'sms_account_pending_lender' => 'Your employer confirmed you. Dynamik is now checking your documents.',
+    'sms_account_active' => 'Your Dynamik account is now active.',
+    'sms_account_rejected' => 'We could not open your Dynamik account. Log in to see why, or call us on +260 962 663 638.',
+    'sms_account_suspended' => 'Your Dynamik account is paused. Call us on +260 962 663 638 for help.',
     'account_disabled' => 'This account cannot be used. Call us on +260 962 663 638 for help.',
     'login_locked' => 'Too many failed logins. Try again in :minutes minute.|Too many failed logins. Try again in :minutes minutes.',
     // The SMS to the account holder. Plain sentences, no links (BRAND_UI.md section 7).

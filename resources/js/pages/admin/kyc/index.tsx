@@ -9,6 +9,7 @@ type QueueRow = {
     id: number;
     name: string;
     phone: string | null;
+    employer: string | null;
     waitingSince: string | null;
     pendingCount: number;
 };
@@ -51,7 +52,10 @@ export default function KycQueue({ borrowers }: { borrowers: Paginated<QueueRow>
                             <tbody>
                                 {borrowers.data.map((row) => (
                                     <tr key={row.id}>
-                                        <td className={cell}>{row.name}</td>
+                                        <td className={cell}>
+                                            <p>{row.name}</p>
+                                            <p className="text-caption text-ink-muted">{row.employer}</p>
+                                        </td>
                                         <td className={`${cell} tabular-nums`}>{row.phone}</td>
                                         <td className={`${cell} tabular-nums`}>{row.waitingSince}</td>
                                         <td className={`${cell} text-right tabular-nums`}>{row.pendingCount}</td>

@@ -1,3 +1,4 @@
+import { BrandLogo } from '@/components/brand-logo';
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { dashboardText, portalNavText } from '@/content/borrower';
@@ -17,6 +18,7 @@ export default function BorrowerLayout({ title, children }: { title: string; chi
             <Head title={title} />
             <header className="border-b border-border bg-white">
                 <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 md:px-6">
+                    <BrandLogo href={route('borrower.dashboard')} />
                     <nav aria-label={portalNavText.label}>
                         <ul className="flex flex-wrap gap-2">
                             {navigation.map((item) => {

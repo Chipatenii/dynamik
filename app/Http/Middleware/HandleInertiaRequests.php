@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Domain\Employers\Models\Employer;
+use App\Domain\Employers\Support\CurrentEmployer;
 use App\Domain\Identity\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -54,6 +56,21 @@ class HandleInertiaRequests extends Middleware
                 return [
                     'name' => $user->name,
                     'permissions' => $user->getAllPermissions()->pluck('name')->values()->all(),
+                ];
+            },
+            // The logged-in employer user and their employer, for the employer portal menu.
+            'employerUser' => function () use ($request): ?array {
+                $user = $request->user('employer');
+
+                if (! $user instanceof User || ! $request->routeIs('employer.*')) {
+                    return null;
+                }
+
+                $employerId = CurrentEmployer::id();
+
+                return [
+                    'name' => $user->name,
+                    'employer' => $employerId === null ? null : Employer::query()->whereKey($employerId)->value('name'),
                 ];
             },
         ];

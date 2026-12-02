@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Borrower;
 
+use App\Domain\Employers\Enums\EmployerStatus;
 use App\Domain\Identity\Data\PendingRegistration;
 use App\Domain\Identity\Models\Borrower;
 use App\Domain\Identity\Models\User;
@@ -16,6 +17,7 @@ use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use LogicException;
 
@@ -36,6 +38,9 @@ final class RegisterRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'nrc' => ['required', 'string', 'max:20'],
             'phone' => ['required', 'string', 'max:20'],
+            // Only active MOU employers can be chosen (PHASES.md P1-C1).
+            'employer_id' => ['required', 'integer', Rule::exists('employers', 'id')->where('status', EmployerStatus::Active->value)],
+            'employee_number' => ['required', 'string', 'max:50'],
             'password' => ['required', 'string', 'min:'.Config::integer('identity.password_min_length'), 'max:255', 'confirmed', new StrongPassword],
         ];
     }
@@ -55,6 +60,12 @@ final class RegisterRequest extends FormRequest
             'phone.required' => Text::get('borrower.phone_required'),
             'phone.string' => Text::get('borrower.phone_format'),
             'phone.max' => Text::get('borrower.phone_format'),
+            'employer_id.required' => Text::get('borrower.employer_required'),
+            'employer_id.integer' => Text::get('borrower.employer_required'),
+            'employer_id.exists' => Text::get('borrower.employer_required'),
+            'employee_number.required' => Text::get('borrower.employee_number_required'),
+            'employee_number.string' => Text::get('borrower.employee_number_required'),
+            'employee_number.max' => Text::get('borrower.employee_number_too_long'),
             'password.required' => Text::get('borrower.password_required'),
             'password.string' => Text::get('borrower.password_required'),
             'password.min' => Text::get('borrower.password_too_short', ['min' => Config::integer('identity.password_min_length')]),
@@ -85,6 +96,12 @@ final class RegisterRequest extends FormRequest
                     }
                 }
 
+                // One account per employee number at each employer.
+                if (! $errors->has('employer_id') && ! $errors->has('employee_number')
+                    && Borrower::query()->where('employer_id', $this->integer('employer_id'))->where('employee_number', $this->employeeNumber())->exists()) {
+                    $errors->add('employee_number', Text::get('borrower.employee_number_taken'));
+                }
+
                 if (! $errors->has('phone')) {
                     $phone = ZambianMobile::normalise($this->string('phone')->toString());
 
@@ -113,6 +130,13 @@ final class RegisterRequest extends FormRequest
             nrcHash: $hasher->hash($nrc),
             phone: $phone,
             passwordHash: Hash::make($this->string('password')->toString()),
+            employerId: $this->integer('employer_id'),
+            employeeNumber: $this->employeeNumber(),
         );
+    }
+
+    private function employeeNumber(): string
+    {
+        return trim($this->string('employee_number')->toString());
     }
 }

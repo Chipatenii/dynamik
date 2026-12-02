@@ -34,6 +34,11 @@ final class DashboardController extends Controller
             'account' => [
                 'name' => $user->name,
                 'phone' => $user->phone === null ? null : ZambianMobile::format($user->phone),
+                'employer' => $borrower->employer?->name,
+                'employeeNumber' => $borrower->employee_number,
+                // SYSTEM_DESIGN.md section 6.1. The reason is shown when an account is not approved or paused.
+                'status' => $borrower->account_status->value,
+                'reason' => $borrower->account_status_reason,
             ],
             'kycStatus' => $borrower->kyc_status->value,
         ]);

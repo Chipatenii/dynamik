@@ -3,15 +3,24 @@ import type { SubmitEvent } from 'react';
 import { AuthCard } from '@/components/auth-card';
 import { StatusMessage } from '@/components/form/status-message';
 import { SubmitButton } from '@/components/form/submit-button';
+import { SelectField } from '@/components/form/select-field';
 import { TextField } from '@/components/form/text-field';
 import { registerText } from '@/content/borrower';
 import PublicLayout from '@/layouts/public-layout';
 
-export default function Register({ passwordMinLength }: { passwordMinLength: number }) {
+export default function Register({
+    passwordMinLength,
+    employers,
+}: {
+    passwordMinLength: number;
+    employers: { id: number; name: string }[];
+}) {
     const form = useForm({
         name: '',
         nrc: '',
         phone: '',
+        employer_id: '',
+        employee_number: '',
         password: '',
         password_confirmation: '',
     });
@@ -68,6 +77,32 @@ export default function Register({ passwordMinLength }: { passwordMinLength: num
                         autoComplete="tel"
                         inputMode="tel"
                         maxLength={20}
+                    />
+                    <SelectField
+                        id="employer_id"
+                        name="employer_id"
+                        label={registerText.employerLabel}
+                        value={form.data.employer_id}
+                        options={employers.map((employer) => ({ value: String(employer.id), label: employer.name }))}
+                        placeholder={registerText.employerChoose}
+                        onChange={(value) => {
+                            form.setData('employer_id', value);
+                        }}
+                        error={form.errors.employer_id}
+                        helper={registerText.employerHelper}
+                    />
+                    <TextField
+                        id="employee_number"
+                        name="employee_number"
+                        label={registerText.employeeNumberLabel}
+                        value={form.data.employee_number}
+                        onChange={(value) => {
+                            form.setData('employee_number', value);
+                        }}
+                        error={form.errors.employee_number}
+                        helper={registerText.employeeNumberHelper}
+                        autoComplete="off"
+                        maxLength={50}
                     />
                     <TextField
                         id="password"

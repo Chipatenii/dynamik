@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Identity\Enums\StaffRole;
-use App\Domain\Identity\Mail\StaffPasswordLink;
+use App\Domain\Identity\Mail\PortalPasswordLink;
 use App\Domain\Identity\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +25,7 @@ beforeEach(function (): void {
 function sentLink(): string
 {
     $url = '';
-    Mail::assertSent(StaffPasswordLink::class, function (StaffPasswordLink $mail) use (&$url): bool {
+    Mail::assertSent(PortalPasswordLink::class, function (PortalPasswordLink $mail) use (&$url): bool {
         $url = $mail->url;
 
         return true;
@@ -56,7 +56,7 @@ it('emails a reset link, and says the same for an unknown address', function ():
 
     $this->post('/admin/forgot-password', ['email' => $user->email])
         ->assertSessionHas('status', 'If this email address belongs to a staff account, we sent a link to set a new password.');
-    Mail::assertSent(StaffPasswordLink::class, fn (StaffPasswordLink $mail): bool => $mail->hasTo((string) $user->email) && ! $mail->invitation);
+    Mail::assertSent(PortalPasswordLink::class, fn (PortalPasswordLink $mail): bool => $mail->hasTo((string) $user->email) && ! $mail->invitation);
 });
 
 it('sets a new password once, and ends the old sessions', function (): void {
@@ -67,7 +67,7 @@ it('sets a new password once, and ends the old sessions', function (): void {
 
     $this->get(parse_url($url, PHP_URL_PATH).'?'.parse_url($url, PHP_URL_QUERY))
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->component('admin/reset-password')->where('email', $user->email));
+        ->assertInertia(fn ($page) => $page->component('portal/reset-password')->where('email', $user->email));
 
     resetWith($url)->assertRedirect('/admin/login')->assertSessionHas('status', 'Your password has been saved. Log in with your new password.');
 

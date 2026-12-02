@@ -12,6 +12,7 @@ type Props = {
     estimator: {
         earliestDate: string;
         latestDate: string;
+        maxTenureMonths: number;
     };
 };
 
@@ -50,7 +51,11 @@ export default function SalaryAdvances({ estimator }: Props) {
                     {estimatorText.heading}
                 </h2>
                 <div className="mt-6 max-w-3xl">
-                    <LoanEstimator earliestDate={estimator.earliestDate} latestDate={estimator.latestDate} />
+                    <LoanEstimator
+                        earliestDate={estimator.earliestDate}
+                        latestDate={estimator.latestDate}
+                        maxTenureMonths={estimator.maxTenureMonths}
+                    />
                 </div>
             </PageSection>
         </PublicLayout>

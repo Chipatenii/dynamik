@@ -8,6 +8,8 @@ use App\Http\Controllers\Borrower\KycDocumentController;
 use App\Http\Controllers\Borrower\LoginController;
 use App\Http\Controllers\Borrower\PasswordResetController;
 use App\Http\Controllers\Borrower\RegistrationController;
+use App\Http\Controllers\Employer as EmployerPortal;
+use App\Http\Controllers\Portal;
 use App\Http\Controllers\PublicSite\EstimateChargesController;
 use App\Http\Controllers\PublicSite\SalaryAdvancesController;
 use App\Http\Middleware\NoIndex;
@@ -70,22 +72,22 @@ Route::prefix('app')->name('borrower.')->group(function (): void {
 // permission where the page holds borrower data or changes anything (SECURITY.md item 13).
 Route::prefix('admin')->name('admin.')->middleware(NoIndex::class)->group(function (): void {
     Route::middleware('guest:staff')->group(function (): void {
-        Route::get('login', [Admin\LoginController::class, 'create'])->name('login');
-        Route::post('login', [Admin\LoginController::class, 'store'])->middleware('throttle:staff-login')->name('login.store');
-        Route::get('two-factor', [Admin\TwoFactorController::class, 'challenge'])->name('two-factor.challenge');
-        Route::post('two-factor', [Admin\TwoFactorController::class, 'verify'])->middleware('throttle:staff-two-factor')->name('two-factor.verify');
-        Route::get('two-factor/setup', [Admin\TwoFactorController::class, 'setup'])->name('two-factor.setup');
-        Route::post('two-factor/setup', [Admin\TwoFactorController::class, 'confirm'])->middleware('throttle:staff-two-factor')->name('two-factor.confirm');
-        Route::get('forgot-password', [Admin\PasswordResetController::class, 'create'])->name('password.request');
-        Route::post('forgot-password', [Admin\PasswordResetController::class, 'store'])->middleware('throttle:staff-password-reset')->name('password.email');
-        Route::get('reset-password/{token}', [Admin\PasswordResetController::class, 'edit'])->name('password.reset');
-        Route::post('reset-password', [Admin\PasswordResetController::class, 'update'])->middleware('throttle:staff-reset-submit')->name('password.update');
+        Route::get('login', [Portal\LoginController::class, 'create'])->name('login');
+        Route::post('login', [Portal\LoginController::class, 'store'])->middleware('throttle:staff-login')->name('login.store');
+        Route::get('two-factor', [Portal\TwoFactorController::class, 'challenge'])->name('two-factor.challenge');
+        Route::post('two-factor', [Portal\TwoFactorController::class, 'verify'])->middleware('throttle:staff-two-factor')->name('two-factor.verify');
+        Route::get('two-factor/setup', [Portal\TwoFactorController::class, 'setup'])->name('two-factor.setup');
+        Route::post('two-factor/setup', [Portal\TwoFactorController::class, 'confirm'])->middleware('throttle:staff-two-factor')->name('two-factor.confirm');
+        Route::get('forgot-password', [Portal\PasswordResetController::class, 'create'])->name('password.request');
+        Route::post('forgot-password', [Portal\PasswordResetController::class, 'store'])->middleware('throttle:staff-password-reset')->name('password.email');
+        Route::get('reset-password/{token}', [Portal\PasswordResetController::class, 'edit'])->name('password.reset');
+        Route::post('reset-password', [Portal\PasswordResetController::class, 'update'])->middleware('throttle:staff-reset-submit')->name('password.update');
     });
 
-    Route::middleware(['auth:staff', 'active:staff', 'staff.2fa'])->group(function (): void {
+    Route::middleware(['auth:staff', 'active:staff', 'portal.2fa:staff'])->group(function (): void {
         Route::get('/', Admin\DashboardController::class)->name('home');
-        Route::post('logout', [Admin\LoginController::class, 'destroy'])->name('logout');
-        Route::get('two-factor/recovery-codes', [Admin\TwoFactorController::class, 'recoveryCodes'])->name('two-factor.recovery-codes');
+        Route::post('logout', [Portal\LoginController::class, 'destroy'])->name('logout');
+        Route::get('two-factor/recovery-codes', [Portal\TwoFactorController::class, 'recoveryCodes'])->name('two-factor.recovery-codes');
         Route::get('sessions', [Admin\SessionController::class, 'index'])->name('sessions.index');
         Route::delete('sessions/{session}', [Admin\SessionController::class, 'destroy'])->name('sessions.destroy');
 
@@ -111,8 +113,61 @@ Route::prefix('admin')->name('admin.')->middleware(NoIndex::class)->group(functi
             Route::post('staff/{member}/reset-two-factor', [Admin\StaffController::class, 'resetTwoFactor'])->name('staff.reset-two-factor');
         });
 
+        Route::middleware(PermissionMiddleware::using('view borrowers', 'staff'))->get('accounts', [Admin\AccountController::class, 'index'])->name('accounts.index');
+        Route::middleware(PermissionMiddleware::using('review kyc', 'staff'))->post('accounts/{borrower}/reject', [Admin\AccountController::class, 'reject'])->name('accounts.reject');
+
+        Route::middleware(PermissionMiddleware::using('suspend accounts', 'staff'))->group(function (): void {
+            Route::post('accounts/{borrower}/suspend', [Admin\AccountController::class, 'suspend'])->name('accounts.suspend');
+            Route::post('accounts/{borrower}/reinstate', [Admin\AccountController::class, 'reinstate'])->name('accounts.reinstate');
+        });
+
+        Route::middleware(PermissionMiddleware::using('manage employers', 'staff'))->group(function (): void {
+            Route::get('employers', [Admin\EmployerController::class, 'index'])->name('employers.index');
+            Route::get('employers/create', [Admin\EmployerController::class, 'create'])->name('employers.create');
+            Route::post('employers', [Admin\EmployerController::class, 'store'])->name('employers.store');
+            Route::get('employers/{employer}', [Admin\EmployerController::class, 'show'])->name('employers.show');
+            Route::get('employers/{employer}/edit', [Admin\EmployerController::class, 'edit'])->name('employers.edit');
+            Route::put('employers/{employer}', [Admin\EmployerController::class, 'update'])->name('employers.update');
+            Route::post('employers/{employer}/users', [Admin\EmployerUserController::class, 'store'])->name('employers.users.store');
+            Route::put('employer-users/{employerUser}', [Admin\EmployerUserController::class, 'update'])->name('employer-users.update');
+            Route::post('employer-users/{employerUser}/link', [Admin\EmployerUserController::class, 'sendLink'])->name('employer-users.link');
+        });
+
+        Route::middleware(PermissionMiddleware::using('manage pricing', 'staff'))->group(function (): void {
+            Route::get('pricing', [Admin\PricingController::class, 'index'])->name('pricing.index');
+            Route::post('pricing', [Admin\PricingController::class, 'storeDefault'])->name('pricing.store');
+            Route::post('employers/{employer}/pricing', [Admin\PricingController::class, 'storeForEmployer'])->name('employers.pricing.store');
+        });
+
         Route::get('activity', [Admin\ActivityController::class, 'index'])
             ->middleware(PermissionMiddleware::using('view activity log', 'staff'))
             ->name('activity.index');
+    });
+});
+
+// Employer portal (PHASES.md P1-X2). The same protections as the staff portal: kept out
+// of search engines, and after login the employer guard, an active account and 2FA
+// (SECURITY.md item 13). The employer scope limits every query to the employer's own staff.
+Route::prefix('employer')->name('employer.')->middleware(NoIndex::class)->group(function (): void {
+    Route::middleware('guest:employer')->group(function (): void {
+        Route::get('login', [Portal\LoginController::class, 'create'])->name('login');
+        Route::post('login', [Portal\LoginController::class, 'store'])->middleware('throttle:employer-login')->name('login.store');
+        Route::get('two-factor', [Portal\TwoFactorController::class, 'challenge'])->name('two-factor.challenge');
+        Route::post('two-factor', [Portal\TwoFactorController::class, 'verify'])->middleware('throttle:employer-two-factor')->name('two-factor.verify');
+        Route::get('two-factor/setup', [Portal\TwoFactorController::class, 'setup'])->name('two-factor.setup');
+        Route::post('two-factor/setup', [Portal\TwoFactorController::class, 'confirm'])->middleware('throttle:employer-two-factor')->name('two-factor.confirm');
+        Route::get('forgot-password', [Portal\PasswordResetController::class, 'create'])->name('password.request');
+        Route::post('forgot-password', [Portal\PasswordResetController::class, 'store'])->middleware('throttle:employer-password-reset')->name('password.email');
+        Route::get('reset-password/{token}', [Portal\PasswordResetController::class, 'edit'])->name('password.reset');
+        Route::post('reset-password', [Portal\PasswordResetController::class, 'update'])->middleware('throttle:employer-reset-submit')->name('password.update');
+    });
+
+    Route::middleware(['auth:employer', 'active:employer', 'portal.2fa:employer'])->group(function (): void {
+        Route::get('/', EmployerPortal\HomeController::class)->name('home');
+        Route::post('logout', [Portal\LoginController::class, 'destroy'])->name('logout');
+        Route::get('two-factor/recovery-codes', [Portal\TwoFactorController::class, 'recoveryCodes'])->name('two-factor.recovery-codes');
+        Route::get('employees', [EmployerPortal\EmployeeController::class, 'index'])->name('employees.index');
+        Route::post('employees/{borrower}/confirm', [EmployerPortal\EmployeeController::class, 'confirm'])->name('employees.confirm');
+        Route::post('employees/{borrower}/reject', [EmployerPortal\EmployeeController::class, 'reject'])->name('employees.reject');
     });
 });

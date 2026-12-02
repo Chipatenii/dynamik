@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Identity\Enums\StaffRole;
 use App\Domain\Identity\Enums\UserType;
-use App\Domain\Identity\Mail\StaffPasswordLink;
+use App\Domain\Identity\Mail\PortalPasswordLink;
 use App\Domain\Identity\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -41,7 +41,7 @@ it('lets an admin add a staff member, who gets a link to set their own password'
         ->and($member->email_verified_at)->toBeNull()
         ->and($member->two_factor_confirmed_at)->toBeNull();
 
-    Mail::assertSent(StaffPasswordLink::class, fn (StaffPasswordLink $mail): bool => $mail->hasTo('officer@example.com')
+    Mail::assertSent(PortalPasswordLink::class, fn (PortalPasswordLink $mail): bool => $mail->hasTo('officer@example.com')
         && $mail->invitation
         && str_contains($mail->url, '/admin/reset-password/'));
 
@@ -112,7 +112,7 @@ it('sends a new link and resets a lost authenticator app', function (): void {
     $admin = staffMember();
 
     $this->actingAs($admin, 'staff')->post("/admin/staff/{$member->id}/link")->assertSessionHas('status', 'We emailed a new link.');
-    Mail::assertSent(StaffPasswordLink::class, fn (StaffPasswordLink $mail): bool => $mail->hasTo((string) $member->email) && ! $mail->invitation);
+    Mail::assertSent(PortalPasswordLink::class, fn (PortalPasswordLink $mail): bool => $mail->hasTo((string) $member->email) && ! $mail->invitation);
 
     $this->actingAs($admin, 'staff')->post("/admin/staff/{$member->id}/reset-two-factor")->assertSessionHasNoErrors();
 

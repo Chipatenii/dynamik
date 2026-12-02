@@ -7,6 +7,7 @@ namespace App\Http\Controllers\PublicSite;
 use App\Domain\LoanEngine\LoanCalculator;
 use App\Http\Controllers\Controller;
 use App\Support\LusakaTime;
+use Illuminate\Support\Facades\Config;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,6 +22,7 @@ final class SalaryAdvancesController extends Controller
             'estimator' => [
                 'earliestDate' => $window->earliest->format('Y-m-d'),
                 'latestDate' => $window->latest->format('Y-m-d'),
+                'maxTenureMonths' => Config::integer('pricing.estimator.max_tenure_months'),
             ],
         ]);
     }

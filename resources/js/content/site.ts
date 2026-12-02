@@ -171,15 +171,18 @@ export const howToApply = {
             title: 'Register once.',
             text: 'Register online with your NRC and Know Your Customer (KYC) documents.',
         },
-        { title: 'Select your employer.', text: 'Choose your employer and upload your latest payslip.' },
-        { title: 'Credit review.', text: 'Our team verifies your application and confirms your net pay.' },
         {
-            title: 'Receive your funds.',
-            text: 'Approved funds are disbursed to your mobile money wallet or bank account within 24 hours.',
+            title: 'Employer confirmation.',
+            text: 'Your employer confirms you are an employee, then Dynamik confirms your account.',
+        },
+        { title: 'Apply.', text: 'Choose the amount and repayment period, and upload your latest payslip.' },
+        {
+            title: 'Approval and offer.',
+            text: 'Your employer approves the advance and you receive an offer showing every charge. Accept it with the code sent to your phone.',
         },
         {
-            title: 'Repay as agreed.',
-            text: 'Repay on payday through payroll deduction or direct settlement, under the agreed schedule.',
+            title: 'Get paid.',
+            text: 'Receive your money by mobile money, and repay on payday through payroll deduction or direct settlement.',
         },
     ],
     button: 'Create your account',
@@ -235,8 +238,10 @@ export const legalPlaceholder = 'Content to be supplied by Dynamik';
 // CONTENT.md section 11, charges summary labels.
 export const chargeLabels = {
     amount: 'Amount you applied for',
-    serviceFee: 'Service fee',
+    applicationFee: 'Application fee',
     youReceive: 'You receive',
-    interest: 'Interest',
-    totalToRepay: 'Total to repay',
+    charges: 'Service fee and interest',
+    monthlyRepayment: 'Monthly repayment',
+    totalRepayment: 'Total repayment',
+    firstRepaymentDate: 'First repayment date',
 };

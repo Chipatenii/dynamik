@@ -1,3 +1,4 @@
+import { BrandLogo } from '@/components/brand-logo';
 import { Head, Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { PageSection } from '@/components/page-section';
@@ -12,6 +13,9 @@ type NavItem = { label: string; routeName: string; permission: string | null };
 const navigation: NavItem[] = [
     { label: adminNavText.home, routeName: 'admin.home', permission: null },
     { label: adminNavText.kyc, routeName: 'admin.kyc.index', permission: 'view borrowers' },
+    { label: adminNavText.accounts, routeName: 'admin.accounts.index', permission: 'view borrowers' },
+    { label: adminNavText.employers, routeName: 'admin.employers.index', permission: 'manage employers' },
+    { label: adminNavText.pricing, routeName: 'admin.pricing.index', permission: 'manage pricing' },
     { label: adminNavText.staff, routeName: 'admin.staff.index', permission: 'manage staff' },
     { label: adminNavText.activity, routeName: 'admin.activity.index', permission: 'view activity log' },
     { label: adminNavText.sessions, routeName: 'admin.sessions.index', permission: null },
@@ -26,6 +30,7 @@ export default function AdminLayout({ title, children }: { title: string; childr
             <Head title={title} />
             <header className="border-b border-border bg-white">
                 <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 md:px-6 lg:flex-row lg:items-center lg:justify-between">
+                    <BrandLogo href={route('admin.home')} />
                     <nav aria-label={adminNavText.label}>
                         <ul className="flex flex-wrap gap-2">
                             {navigation
@@ -76,6 +81,11 @@ export function AdminGuestLayout({ title, children }: { title: string; children:
     return (
         <div className="flex min-h-screen flex-col bg-surface">
             <Head title={title} />
+            <header className="border-b border-border bg-white">
+                <div className="mx-auto flex max-w-6xl px-4 md:px-6">
+                    <BrandLogo />
+                </div>
+            </header>
             <main id="main" className="flex-1">
                 {children}
             </main>

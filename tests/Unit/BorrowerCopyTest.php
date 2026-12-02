@@ -56,7 +56,25 @@ it('uses only the listed wording on the borrower screens', function (): void {
         // CONTENT.md section 11.
         'Your loans',
         'Your documents',
-        'Log in',
+        // P1-C1 and P1-07. Awaiting Innocent's approval.
+        'Employer',
+        'Choose your employer',
+        'Your employer confirms that you work for them before we open your account',
+        'Employee number',
+        'Your staff number at work',
+        'Employer',
+        'Employee number',
+        'Reason',
+        'Waiting for your employer',
+        'Being checked',
+        'Active',
+        'Not approved',
+        'Paused',
+        'We are waiting for your employer to confirm that you work there.',
+        'Your employer confirmed you. We are checking your documents.',
+        'Your account is active.',
+        'We could not open your account.',
+        'Your account is paused. Call us on +260 962 663 638 for help.',
     ]);
 });
 

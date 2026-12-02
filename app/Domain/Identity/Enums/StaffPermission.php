@@ -14,4 +14,7 @@ enum StaffPermission: string
     case ViewBorrowers = 'view borrowers';
     case ReviewKyc = 'review kyc';
     case ViewActivityLog = 'view activity log';
+    case ManageEmployers = 'manage employers';
+    case ManagePricing = 'manage pricing';
+    case SuspendAccounts = 'suspend accounts';
 }

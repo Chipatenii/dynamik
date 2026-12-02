@@ -7,9 +7,9 @@ namespace App\Domain\Kyc\Actions;
 use App\Domain\Identity\Models\Borrower;
 use App\Domain\Identity\Models\User;
 use App\Domain\Kyc\Enums\DocumentReviewStatus;
-use App\Domain\Kyc\Enums\KycStatus;
 use App\Domain\Kyc\Exceptions\KycReviewRefused;
 use App\Domain\Kyc\Models\KycDocument;
+use App\Domain\Kyc\Support\KycReview;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
@@ -34,11 +34,11 @@ final class ReviewKycDocument
         }
 
         DB::transaction(function () use ($document, $reviewer, $decision, $reason): void {
-            $borrower = Borrower::query()->lockForUpdate()->findOrFail($document->borrower_id);
+            $borrower = Borrower::query()->withoutGlobalScopes()->lockForUpdate()->findOrFail($document->borrower_id);
             $document = KycDocument::query()->lockForUpdate()->findOrFail($document->id);
 
-            if ($borrower->kyc_status !== KycStatus::Submitted) {
-                throw new KycReviewRefused('Files can be reviewed only while KYC is under review.');
+            if (! KycReview::isOpen($borrower)) {
+                throw new KycReviewRefused('Files can be reviewed only while KYC is under review, after the employer confirmed the employee.');
             }
 
             $document->review_status = $decision;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Identity\Actions;
 
+use App\Domain\Identity\Enums\Portal;
 use App\Domain\Identity\Enums\StaffRole;
 use App\Domain\Identity\Enums\UserType;
 use App\Domain\Identity\Models\User;
@@ -17,7 +18,7 @@ use Illuminate\Support\Str;
  */
 final readonly class CreateStaffMember
 {
-    public function __construct(private SendStaffPasswordLink $sendLink) {}
+    public function __construct(private SendPasswordLink $sendLink) {}
 
     public function handle(string $name, string $email, StaffRole $role, bool $sendInvitation = true): User
     {
@@ -39,7 +40,7 @@ final readonly class CreateStaffMember
         });
 
         if ($sendInvitation) {
-            $this->sendLink->handle($user, invitation: true);
+            $this->sendLink->handle($user, Portal::Staff, invitation: true);
         }
 
         return $user;

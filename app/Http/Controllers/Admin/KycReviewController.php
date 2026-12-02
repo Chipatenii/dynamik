@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Identity\Enums\AccountStatus;
 use App\Domain\Identity\Enums\StaffPermission;
 use App\Domain\Identity\Models\Borrower;
 use App\Domain\Identity\Support\ZambianMobile;
@@ -42,9 +43,12 @@ final class KycReviewController extends Controller
     {
         Gate::authorize(StaffPermission::ViewBorrowers->value);
 
+        // Documents wait for review once the employer has confirmed the employee
+        // (SYSTEM_DESIGN.md section 6.1).
         $borrowers = Borrower::query()
             ->where('kyc_status', KycStatus::Submitted->value)
-            ->with('user:id,name,phone')
+            ->where('account_status', AccountStatus::PendingLender->value)
+            ->with(['user:id,name,phone', 'employer:id,name'])
             ->withCount(['kycDocuments as pending_count' => fn ($query) => $query->where('review_status', DocumentReviewStatus::Pending->value)])
             ->withMax('kycDocuments as last_upload_at', 'created_at')
             ->orderBy('last_upload_at')
@@ -55,6 +59,7 @@ final class KycReviewController extends Controller
                 'id' => $borrower->id,
                 'name' => $borrower->user->name,
                 'phone' => $borrower->user->phone === null ? null : ZambianMobile::format($borrower->user->phone),
+                'employer' => $borrower->employer?->name,
                 'waitingSince' => is_string($borrower->getAttribute('last_upload_at'))
                     ? LusakaTime::formatForTable(LusakaTime::parseDatabase($borrower->getAttribute('last_upload_at')))
                     : null,
@@ -68,7 +73,8 @@ final class KycReviewController extends Controller
         Gate::authorize(StaffPermission::ViewBorrowers->value);
 
         $staff = CurrentStaff::user($request);
-        $canReview = $staff->can(StaffPermission::ReviewKyc->value) && $borrower->kyc_status === KycStatus::Submitted;
+        $canReview = $staff->can(StaffPermission::ReviewKyc->value) && KycReview::isOpen($borrower);
+        $canSuspend = $staff->can(StaffPermission::SuspendAccounts->value);
         $documents = $borrower->kycDocuments()->orderBy('id')->get();
         $linkExpires = now()->addMinutes(Config::integer('kyc.link_minutes'));
 
@@ -80,8 +86,16 @@ final class KycReviewController extends Controller
                 // Shown only to loan officers, who compare it with the NRC copy.
                 'nrc' => $staff->can(StaffPermission::ReviewKyc->value) ? $borrower->nrc : null,
                 'kycStatus' => $borrower->kyc_status->value,
+                'accountStatus' => $borrower->account_status->value,
+                'accountReason' => $borrower->account_status_reason,
+                'employer' => $borrower->employer?->name,
+                'employeeNumber' => $borrower->employee_number,
             ],
             'canReview' => $canReview,
+            // A loan officer can reject the account once the employer confirmed it.
+            'canRejectAccount' => $staff->can(StaffPermission::ReviewKyc->value) && $borrower->account_status->canMoveTo(AccountStatus::Rejected) && $borrower->account_status === AccountStatus::PendingLender,
+            'canSuspend' => $canSuspend && $borrower->account_status->canMoveTo(AccountStatus::Suspended),
+            'canReinstate' => $canSuspend && $borrower->account_status === AccountStatus::Suspended,
             'canApprove' => $canReview && KycReview::canApprove($borrower),
             'canReturn' => $canReview && KycReview::canReject($borrower),
             'types' => array_map(fn (KycDocumentType $type): array => [
@@ -132,12 +146,12 @@ final class KycReviewController extends Controller
         return back()->with('status', Text::get($request->decision() === DocumentReviewStatus::Accepted ? 'admin.document_accepted' : 'admin.document_rejected'));
     }
 
-    public function approve(Borrower $borrower, ApproveKyc $approve): RedirectResponse
+    public function approve(Request $request, Borrower $borrower, ApproveKyc $approve): RedirectResponse
     {
         Gate::authorize(StaffPermission::ReviewKyc->value);
 
         try {
-            $approve->handle($borrower);
+            $approve->handle($borrower, CurrentStaff::user($request));
         } catch (KycReviewRefused) {
             return back()->withErrors(['review' => Text::get('admin.cannot_approve')]);
         }

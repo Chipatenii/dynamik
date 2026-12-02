@@ -6,8 +6,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Domain\Identity\Actions\CreateStaffMember;
 use App\Domain\Identity\Actions\ResetStaffTwoFactor;
-use App\Domain\Identity\Actions\SendStaffPasswordLink;
+use App\Domain\Identity\Actions\SendPasswordLink;
 use App\Domain\Identity\Actions\UpdateStaffMember;
+use App\Domain\Identity\Enums\Portal;
 use App\Domain\Identity\Enums\StaffPermission;
 use App\Domain\Identity\Enums\StaffRole;
 use App\Domain\Identity\Enums\UserType;
@@ -55,14 +56,14 @@ final class StaffController extends Controller
         return Inertia::render('admin/staff/form', ['member' => null, 'roles' => $this->roles()]);
     }
 
-    public function store(StaffMemberRequest $request, CreateStaffMember $create, SendStaffPasswordLink $sendLink): RedirectResponse
+    public function store(StaffMemberRequest $request, CreateStaffMember $create, SendPasswordLink $sendLink): RedirectResponse
     {
         Gate::authorize(StaffPermission::ManageStaff->value);
 
         $member = $create->handle($request->string('name')->toString(), $request->string('email')->toString(), $request->role(), sendInvitation: false);
 
         try {
-            $sendLink->handle($member, invitation: true);
+            $sendLink->handle($member, Portal::Staff, invitation: true);
         } catch (Throwable $exception) {
             report($exception);
 
@@ -102,7 +103,7 @@ final class StaffController extends Controller
         return redirect()->route('admin.staff.index')->with('status', Text::get('admin.staff_updated'));
     }
 
-    public function sendLink(User $member, SendStaffPasswordLink $sendLink): RedirectResponse
+    public function sendLink(User $member, SendPasswordLink $sendLink): RedirectResponse
     {
         Gate::authorize(StaffPermission::ManageStaff->value);
 
@@ -111,7 +112,7 @@ final class StaffController extends Controller
         }
 
         try {
-            $sendLink->handle($member, invitation: $member->email_verified_at === null);
+            $sendLink->handle($member, Portal::Staff, invitation: $member->email_verified_at === null);
         } catch (Throwable $exception) {
             report($exception);
 

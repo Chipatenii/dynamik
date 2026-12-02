@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domain\Identity\Models;
 
+use App\Domain\Employers\Models\Employer;
+use App\Domain\Employers\Scopes\EmployerScope;
+use App\Domain\Identity\Enums\AccountStatus;
 use App\Domain\Kyc\Enums\KycStatus;
 use App\Domain\Kyc\Models\KycDocument;
 use Carbon\CarbonImmutable;
 use Database\Factories\BorrowerFactory;
+use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,10 +29,19 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property string $nrc
  * @property string $nrc_hash
  * @property KycStatus $kyc_status
+ * @property int|null $employer_id
+ * @property string|null $employee_number
+ * @property AccountStatus $account_status
+ * @property string|null $account_status_reason
+ * @property int|null $employer_confirmed_by
+ * @property CarbonImmutable|null $employer_confirmed_at
+ * @property int|null $lender_confirmed_by
+ * @property CarbonImmutable|null $lender_confirmed_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read User $user The foreign key is required, so every borrower has a user.
  */
+#[ScopedBy([EmployerScope::class])]
 final class Borrower extends Model
 {
     /** @use HasFactory<BorrowerFactory> */
@@ -43,6 +56,8 @@ final class Borrower extends Model
         'user_id',
         'nrc',
         'nrc_hash',
+        'employer_id',
+        'employee_number',
     ];
 
     /**
@@ -58,6 +73,7 @@ final class Borrower extends Model
      */
     protected $attributes = [
         'kyc_status' => 'not_submitted',
+        'account_status' => 'pending_employer',
     ];
 
     /**
@@ -68,6 +84,9 @@ final class Borrower extends Model
         return [
             'nrc' => 'encrypted',
             'kyc_status' => KycStatus::class,
+            'account_status' => AccountStatus::class,
+            'employer_confirmed_at' => 'immutable_datetime',
+            'lender_confirmed_at' => 'immutable_datetime',
         ];
     }
 
@@ -77,6 +96,14 @@ final class Borrower extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<Employer, $this>
+     */
+    public function employer(): BelongsTo
+    {
+        return $this->belongsTo(Employer::class);
     }
 
     /**
@@ -99,7 +126,7 @@ final class Borrower extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['user_id', 'kyc_status'])
+            ->logOnly(['user_id', 'kyc_status', 'employer_id', 'employee_number', 'account_status', 'account_status_reason', 'employer_confirmed_by', 'employer_confirmed_at', 'lender_confirmed_by', 'lender_confirmed_at'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
     }

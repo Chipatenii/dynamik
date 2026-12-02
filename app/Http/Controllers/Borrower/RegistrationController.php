@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Borrower;
 
+use App\Domain\Employers\Enums\EmployerStatus;
+use App\Domain\Employers\Models\Employer;
 use App\Domain\Identity\Actions\RegisterBorrower;
 use App\Domain\Identity\Actions\RequestOtp;
 use App\Domain\Identity\Actions\VerifyOtp;
@@ -39,6 +41,13 @@ final class RegistrationController extends Controller
     {
         return Inertia::render('borrower/register', [
             'passwordMinLength' => Config::integer('identity.password_min_length'),
+            // Active MOU partners, chosen at sign-up (Innocent, 2 December 2026).
+            'employers' => Employer::query()
+                ->where('status', EmployerStatus::Active->value)
+                ->orderBy('name')
+                ->get(['id', 'name'])
+                ->map(fn (Employer $employer): array => ['id' => $employer->id, 'name' => $employer->name])
+                ->all(),
         ]);
     }
 

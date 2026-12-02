@@ -99,8 +99,18 @@ it('uses only the listed interface wording in ui.ts', function (): void {
         'Skip to main content',
         'Open menu',
         'Close menu',
+        // The header's loans group and button, from Innocent on 2 December 2026.
+        'Our loans',
+        'Apply',
         'Main',
         'Footer',
+        // P1-C3 estimator fields. Awaiting Innocent's approval.
+        'Repayment period',
+        'month',
+        'months',
+        'Your payday',
+        'Choose a day',
+        'The day of the month your salary is paid',
     ]);
 });
 

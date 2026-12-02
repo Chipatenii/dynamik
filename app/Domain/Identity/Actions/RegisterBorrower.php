@@ -8,15 +8,19 @@ use App\Domain\Identity\Data\PendingRegistration;
 use App\Domain\Identity\Enums\UserType;
 use App\Domain\Identity\Exceptions\RegistrationConflict;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Notifications\AccountNotifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Creates the borrower's login and profile once their mobile number is confirmed.
+ * Creates the borrower's login and profile once their mobile number is confirmed. The
+ * account starts as Pending employer (SYSTEM_DESIGN.md section 6.1).
  */
-final class RegisterBorrower
+final readonly class RegisterBorrower
 {
+    public function __construct(private AccountNotifier $notifier) {}
+
     /**
      * @throws RegistrationConflict
      */
@@ -32,10 +36,15 @@ final class RegisterBorrower
                     'password' => $registration->passwordHash,
                 ]);
 
-                $user->borrower()->create([
+                $borrower = $user->borrower()->create([
                     'nrc' => $registration->nrc,
                     'nrc_hash' => $registration->nrcHash,
+                    'employer_id' => $registration->employerId,
+                    'employee_number' => $registration->employeeNumber,
                 ]);
+
+                // SYSTEM_DESIGN.md section 6.1: the employer's portal users and Dynamik staff are told.
+                $this->notifier->registered($borrower);
 
                 return $user;
             });

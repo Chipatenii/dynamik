@@ -33,6 +33,8 @@ function signUpDetails(array $overrides = []): array
         'name' => 'Test Borrower',
         'nrc' => '000123/45/6',
         'phone' => '0970000123',
+        'employer_id' => (string) signUpEmployerId(),
+        'employee_number' => 'EMP-0123',
         'password' => 'a-long-test-password1',
         'password_confirmation' => 'a-long-test-password1',
     ], $overrides);

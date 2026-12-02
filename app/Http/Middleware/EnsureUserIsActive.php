@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Domain\Identity\Enums\Portal;
 use App\Domain\Identity\Models\User;
 use App\Support\Text;
 use Closure;
@@ -28,8 +29,12 @@ final class EnsureUserIsActive
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return $guard === 'staff'
-            ? redirect()->route('admin.login')->with('status', Text::get('admin.account_disabled'))
-            : redirect()->route('borrower.login')->with('status', Text::get('borrower.account_disabled'));
+        if ($guard === 'borrower') {
+            return redirect()->route('borrower.login')->with('status', Text::get('borrower.account_disabled'));
+        }
+
+        $portal = Portal::from($guard);
+
+        return redirect($portal->route('login'))->with('status', Text::get($portal->lang('account_disabled')));
     }
 }
