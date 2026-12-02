@@ -19,7 +19,7 @@ type NavGroup = {
 };
 
 // Two groups instead of one link per page (Innocent, 2 December 2026): menus on large
-// screens, and sections under the menu button on phones. The logo links to the home page.
+// screens, and sections in the side bar on phones. The logo links to the home page.
 // How to apply is a link of its own, between the two menus (Innocent, 2 December 2026).
 const howToApply: NavItem = { label: pageNames.howToApply, routeName: 'how-to-apply' };
 
@@ -153,9 +153,12 @@ function NavMenu({
 
 export default function PublicLayout({ title, children }: { title: string; children: ReactNode }) {
     const [openGroup, setOpenGroup] = useState<string | null>(null);
-    const [menuOpen, setMenuOpen] = useState(false);
     const navigation = useRef<HTMLElement>(null);
-    const menuButton = useRef<HTMLButtonElement>(null);
+    const drawer = useRef<HTMLDialogElement>(null);
+
+    function closeMenu() {
+        drawer.current?.close();
+    }
 
     // A tap or click anywhere outside the menus closes them.
     useEffect(() => {
@@ -176,6 +179,24 @@ export default function PublicLayout({ title, children }: { title: string; child
         };
     }, [openGroup]);
 
+    // The side bar is for phones and tablets only, so it closes if the screen grows to the
+    // large layout while it is open. 64rem is Tailwind's lg breakpoint.
+    useEffect(() => {
+        const large = window.matchMedia('(min-width: 64rem)');
+
+        function closeOnLarge(event: MediaQueryListEvent) {
+            if (event.matches) {
+                drawer.current?.close();
+            }
+        }
+
+        large.addEventListener('change', closeOnLarge);
+
+        return () => {
+            large.removeEventListener('change', closeOnLarge);
+        };
+    }, []);
+
     return (
         // A full-height column, so the footer sits at the bottom of short pages.
         <div className="flex min-h-screen flex-col">
@@ -188,16 +209,8 @@ export default function PublicLayout({ title, children }: { title: string; child
                 {layoutText.skipLink}
             </a>
 
-            <header
-                className="relative z-10 border-b border-border bg-white"
-                onKeyDown={(event) => {
-                    if (event.key === 'Escape' && menuOpen) {
-                        setMenuOpen(false);
-                        menuButton.current?.focus();
-                    }
-                }}
-            >
-                <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pb-4 md:px-6 lg:pb-0">
+            <header className="relative z-10 border-b border-border bg-white">
+                <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 md:px-6">
                     <Link href={route('home')} className={`inline-flex shrink-0 rounded-sm py-4 ${focusRing}`}>
                         <LogoLockup title={company.registeredName} />
                     </Link>
@@ -240,57 +253,78 @@ export default function PublicLayout({ title, children }: { title: string; child
                         </ul>
                     </nav>
 
-                    {/* Phones and tablets: every link sits under the menu button (Innocent, 2 December 2026). */}
-                    <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto lg:block">
-                        <button
-                            ref={menuButton}
-                            type="button"
-                            aria-expanded={menuOpen}
-                            aria-controls="site-menu"
-                            onClick={() => {
-                                setMenuOpen((open) => !open);
-                            }}
-                            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border px-4 text-body font-semibold text-ink hover:bg-surface lg:hidden ${focusRing}`}
-                        >
-                            {menuOpen ? (
-                                <X aria-hidden="true" className="size-4 shrink-0" />
-                            ) : (
-                                <Menu aria-hidden="true" className="size-4 shrink-0" />
-                            )}
-                            {menuOpen ? layoutText.closeMenu : layoutText.openMenu}
-                        </button>
-                        {/* Leads to the login page, which links to sign-up for new borrowers (Innocent, 2 December 2026). */}
-                        <Link
-                            href={route('borrower.login')}
-                            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-emerald px-5 text-body font-semibold text-white hover:bg-emerald-dark ${focusRing}`}
-                        >
-                            <LogIn aria-hidden="true" className="size-4 shrink-0" />
-                            {layoutText.apply}
-                        </Link>
-                    </div>
-                </div>
+                    {/* Leads to the login page, which links to sign-up for new borrowers (Innocent, 2 December 2026). */}
+                    <Link
+                        href={route('borrower.login')}
+                        className={`hidden min-h-11 items-center justify-center gap-2 rounded-md bg-emerald px-5 text-body font-semibold text-white hover:bg-emerald-dark lg:inline-flex ${focusRing}`}
+                    >
+                        <LogIn aria-hidden="true" className="size-4 shrink-0" />
+                        {layoutText.apply}
+                    </Link>
 
-                <nav
-                    id="site-menu"
-                    aria-label={layoutText.mainNavigation}
-                    hidden={!menuOpen}
-                    className="border-t border-border bg-surface lg:hidden"
-                >
-                    <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:grid-cols-2 md:px-6">
+                    {/* Phones and tablets: only the logo and this icon show on top. Every link and
+                        the Apply button sit in the side bar it opens (Innocent, 2 December 2026).
+                        The icon has no visible words at Innocent's request, so screen readers get
+                        the approved "Open menu" label instead. */}
+                    <button
+                        type="button"
+                        aria-label={layoutText.openMenu}
+                        aria-haspopup="dialog"
+                        aria-controls="site-menu"
+                        onClick={() => {
+                            drawer.current?.showModal();
+                        }}
+                        className={`inline-flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface lg:hidden ${focusRing}`}
+                    >
+                        <Menu aria-hidden="true" className="size-6" />
+                    </button>
+                </div>
+            </header>
+
+            {/* A modal dialog, so the browser keeps focus inside it, closes it on Escape and
+                hands focus back to the menu icon afterwards. A tap on the dimmed page closes it too. */}
+            <dialog
+                id="site-menu"
+                ref={drawer}
+                aria-label={layoutText.mainNavigation}
+                onClick={(event) => {
+                    if (event.target === event.currentTarget) {
+                        closeMenu();
+                    }
+                }}
+                className="my-0 mr-0 ml-auto h-dvh max-h-none w-80 max-w-[85vw] border-0 bg-white p-0 text-ink shadow-md backdrop:bg-ink/50 motion-safe:transition-transform motion-safe:duration-200 starting:open:translate-x-full"
+            >
+                <div className="flex h-full flex-col">
+                    <div className="flex items-center justify-between gap-3 border-b border-border px-4">
+                        <Link
+                            href={route('home')}
+                            onClick={closeMenu}
+                            className={`inline-flex shrink-0 rounded-sm py-4 ${focusRing}`}
+                        >
+                            <LogoLockup title={company.registeredName} />
+                        </Link>
+                        <button
+                            type="button"
+                            aria-label={layoutText.closeMenu}
+                            onClick={closeMenu}
+                            className={`inline-flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface ${focusRing}`}
+                        >
+                            <X aria-hidden="true" className="size-6" />
+                        </button>
+                    </div>
+
+                    <nav
+                        aria-label={layoutText.mainNavigation}
+                        className="flex-1 divide-y divide-border overflow-y-auto px-4"
+                    >
                         {navigationGroups.map((group, index) => (
                             <Fragment key={group.label}>
                                 {index === 1 && (
-                                    <div>
-                                        <NavLink
-                                            item={howToApply}
-                                            block
-                                            onClick={() => {
-                                                setMenuOpen(false);
-                                            }}
-                                        />
+                                    <div className="py-4">
+                                        <NavLink item={howToApply} block onClick={closeMenu} />
                                     </div>
                                 )}
-                                <div>
+                                <div className="py-4">
                                     <p
                                         id={`menu-${group.align}`}
                                         className="px-3 text-caption font-semibold text-ink-muted"
@@ -300,22 +334,27 @@ export default function PublicLayout({ title, children }: { title: string; child
                                     <ul aria-labelledby={`menu-${group.align}`} className="mt-2 space-y-1">
                                         {group.items.map((item) => (
                                             <li key={item.routeName}>
-                                                <NavLink
-                                                    item={item}
-                                                    block
-                                                    onClick={() => {
-                                                        setMenuOpen(false);
-                                                    }}
-                                                />
+                                                <NavLink item={item} block onClick={closeMenu} />
                                             </li>
                                         ))}
                                     </ul>
                                 </div>
                             </Fragment>
                         ))}
+                    </nav>
+
+                    <div className="border-t border-border p-4">
+                        <Link
+                            href={route('borrower.login')}
+                            onClick={closeMenu}
+                            className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-emerald px-5 text-body font-semibold text-white hover:bg-emerald-dark ${focusRing}`}
+                        >
+                            <LogIn aria-hidden="true" className="size-4 shrink-0" />
+                            {layoutText.apply}
+                        </Link>
                     </div>
-                </nav>
-            </header>
+                </div>
+            </dialog>
 
             <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
                 {children}
