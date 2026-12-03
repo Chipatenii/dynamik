@@ -12,7 +12,7 @@ use App\Domain\Identity\Models\Borrower;
 use App\Domain\Identity\Models\User;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Employer\RejectEmployeeRequest;
-use App\Support\LusakaTime;
+use App\Http\Support\EmployeeView;
 use App\Support\Text;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,14 +44,7 @@ final class EmployeeController extends Controller
 
         return Inertia::render('employer/employees', [
             'show' => $waitingOnly ? 'waiting' : 'all',
-            'employees' => $employees->through(fn (Borrower $borrower): array => [
-                'id' => $borrower->id,
-                'name' => $borrower->user->name,
-                'employeeNumber' => $borrower->employee_number,
-                'registeredOn' => $borrower->created_at === null ? null : LusakaTime::formatForTable($borrower->created_at),
-                'status' => $borrower->account_status->value,
-                'reason' => $borrower->account_status === AccountStatus::Rejected ? $borrower->account_status_reason : null,
-            ]),
+            'employees' => $employees->through(fn (Borrower $borrower): array => EmployeeView::row($borrower)),
         ]);
     }
 

@@ -75,6 +75,18 @@ it('uses only the listed wording on the borrower screens', function (): void {
         'Your account is active.',
         'We could not open your account.',
         'Your account is paused. Call us on +260 962 663 638 for help.',
+        'Opening your account',
+        'Create your account',
+        'Upload your documents',
+        'Your employer confirms you',
+        'Dynamik checks your documents',
+        'Done',
+        'To do',
+        'Waiting',
+        'Not started',
+        'Done on',
+        'Need help',
+        'Call or email us.',
     ]);
 });
 

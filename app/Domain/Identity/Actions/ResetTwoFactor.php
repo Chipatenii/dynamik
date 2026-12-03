@@ -9,10 +9,11 @@ use App\Domain\Identity\Support\StaffAccounts;
 use Illuminate\Support\Facades\DB;
 
 /**
- * For a staff member who lost their phone: removes their 2FA and ends their sessions,
- * so they set up a new authenticator app at their next login. Admin only.
+ * For a staff member or an employer portal user who lost their phone: removes their 2FA
+ * and ends their sessions, so they set up a new authenticator app at their next login.
+ * Admin only. The activity log records the change to two_factor_confirmed_at.
  */
-final class ResetStaffTwoFactor
+final class ResetTwoFactor
 {
     public function handle(User $member): void
     {

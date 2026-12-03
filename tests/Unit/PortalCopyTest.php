@@ -34,7 +34,7 @@ it('uses only the listed wording', function (): void {
         'Enter one of the recovery codes you saved when you set up your app. Each code works once.',
         'Use a recovery code',
         'Use your authenticator app',
-        'Continue',
+        'Log in',
         'Set up your authenticator app',
         'If you cannot scan the code, enter this key in the app instead',
         'Turn on two-step login',

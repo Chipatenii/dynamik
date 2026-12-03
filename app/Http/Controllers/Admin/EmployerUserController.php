@@ -9,6 +9,7 @@ use App\Domain\Employers\Actions\SetEmployerUserActive;
 use App\Domain\Employers\Exceptions\EmployerUserLimitReached;
 use App\Domain\Employers\Models\Employer;
 use App\Domain\Employers\Models\EmployerUser;
+use App\Domain\Identity\Actions\ResetTwoFactor;
 use App\Domain\Identity\Actions\SendPasswordLink;
 use App\Domain\Identity\Enums\Portal;
 use App\Domain\Identity\Enums\StaffPermission;
@@ -78,5 +79,18 @@ final class EmployerUserController extends Controller
         }
 
         return back()->with('status', Text::get('admin.link_sent'));
+    }
+
+    /**
+     * For an employer user who lost their phone. Staff can never be reached through this
+     * route, because the binding only finds users linked to an employer.
+     */
+    public function resetTwoFactor(EmployerUser $employerUser, ResetTwoFactor $reset): RedirectResponse
+    {
+        Gate::authorize(StaffPermission::ManageEmployers->value);
+
+        $reset->handle($employerUser->user);
+
+        return back()->with('status', Text::get('admin.two_factor_reset'));
     }
 }

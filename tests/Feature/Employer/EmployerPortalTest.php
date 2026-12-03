@@ -181,3 +181,44 @@ it('does not let an employer reject someone they already confirmed', function ()
 
     expect($employee->refresh()->account_status)->toBe(AccountStatus::PendingLender);
 });
+
+it('shows an employer their waiting staff and their staff by status, never another employer\'s', function (): void {
+    $mine = Employer::factory()->create();
+    $theirs = Employer::factory()->create();
+    foreach (range(1, 6) as $number) {
+        employeeOf($mine, name: "Waiting {$number}");
+    }
+    $active = employeeOf($mine, AccountStatus::Active, 'Active Employee');
+    employeeOf($theirs, name: 'Their Employee');
+    employeeOf($theirs, AccountStatus::Active);
+
+    $response = $this->actingAs(employerPortalUser($mine), 'employer')
+        ->get('/employer')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('employer/home')
+            ->where('waiting', 6)
+            ->where('employees', 7)
+            ->where('statusCounts', ['pending_employer' => 6, 'pending_lender' => 0, 'active' => 1, 'rejected' => 0, 'suspended' => 0])
+            // The oldest five, to confirm from the home page.
+            ->has('waitingList', 5)
+            ->where('waitingList.0.name', 'Waiting 1')
+            ->where('waitingList.4.name', 'Waiting 5'));
+
+    expect($response->getContent())->not->toContain('Their Employee')
+        ->not->toContain((string) $active->nrc)
+        ->not->toContain((string) $active->user->phone);
+});
+
+it('confirms an employee from the home page and comes back to it', function (): void {
+    $employer = Employer::factory()->create();
+    $employee = employeeOf($employer);
+
+    $this->actingAs(employerPortalUser($employer), 'employer')
+        ->from('/employer')
+        ->post("/employer/employees/{$employee->id}/confirm")
+        ->assertRedirect('/employer')
+        ->assertSessionHas('status', 'You confirmed this employee. Dynamik will now check their documents.');
+
+    expect($employee->refresh()->account_status)->toBe(AccountStatus::PendingLender);
+});

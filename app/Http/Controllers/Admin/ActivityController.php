@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Domain\Identity\Enums\StaffPermission;
-use App\Domain\Identity\Models\User;
 use App\Http\Controllers\Controller;
-use App\Support\LusakaTime;
-use Carbon\CarbonImmutable;
+use App\Http\Support\ActivityView;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -28,11 +26,7 @@ final class ActivityController extends Controller
 
         return Inertia::render('admin/activity', [
             'activities' => $activities->through(fn (Activity $activity): array => [
-                'id' => $activity->id,
-                'when' => $activity->created_at === null ? null : LusakaTime::formatDateTimeForTable(CarbonImmutable::instance($activity->created_at)),
-                'who' => $activity->causer instanceof User ? $activity->causer->name : null,
-                'event' => $activity->event ?? $activity->description,
-                'subject' => $activity->subject_type === null ? null : class_basename($activity->subject_type).' '.(string) $activity->subject_id,
+                ...ActivityView::summary($activity),
                 'old' => $activity->getExtraProperty('old'),
                 'new' => $activity->getExtraProperty('attributes'),
                 'ipAddress' => $activity->getExtraProperty('ip'),

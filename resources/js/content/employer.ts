@@ -13,6 +13,11 @@ export const employerHomeText = {
     waitingHeading: 'New employees waiting for you',
     waitingButton: 'Confirm new employees',
     employeesHeading: 'Your staff registered with Dynamik',
+    // Added with the fuller home page on 3 December 2026. Awaiting Innocent's approval.
+    seeAllWaiting: 'See all waiting employees',
+    total: 'Total',
+    contactHeading: 'Contact Dynamik',
+    contactText: 'For help with the portal, call or email us.',
 };
 
 export const employeesText = {
@@ -28,7 +33,8 @@ export const employeesText = {
     statusColumn: 'Status',
     actionColumn: 'Action',
     confirm: 'Confirm employee',
-    reject: 'Not our employee',
+    // Starts with a verb, like the Confirm employee button beside it (BRAND_UI.md section 8).
+    reject: 'Reject employee',
     reasonLabel: 'Reason Dynamik and the borrower will see',
     reasonHelper: 'For example, no one with this name or employee number works here.',
     saveReason: 'Save reason',

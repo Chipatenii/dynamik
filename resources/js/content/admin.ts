@@ -20,6 +20,18 @@ export const adminHomeText = {
     kycHeading: 'Documents waiting for review',
     kycButton: 'Review documents',
     noAccess: 'Your role has no pages here yet.',
+    // Added with the fuller home page on 3 December 2026. Awaiting Innocent's approval.
+    accountsHeading: 'Borrower accounts',
+    employersHeading: 'Employers',
+    activeEmployers: 'Active employers',
+    employersWithoutUsers: 'Active employers with no portal user',
+    twoFactorHeading: 'Two-step login',
+    staffWithoutTwoFactor: 'Staff without 2FA',
+    employerUsersWithoutTwoFactor: 'Employer users without 2FA',
+    pricingHeading: 'Default pricing in force',
+    pricingLink: 'View pricing',
+    activityHeading: 'Recent activity',
+    activityLink: 'View the activity log',
 };
 
 export const kycReviewText = {
@@ -207,6 +219,9 @@ export const employersText = {
     turnOff: 'Turn off',
     turnOn: 'Turn on',
     sendLink: 'Send a new link',
+    // The same wording as the staff pages, for an employer user who lost their phone.
+    resetTwoFactor: 'Reset 2FA',
+    noTwoFactor: '2FA not set up',
     userActive: 'Active',
     userOff: 'Off',
     userInvited: 'Password not set',

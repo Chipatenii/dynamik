@@ -56,7 +56,8 @@ export const twoFactorText = {
     recoveryIntro: 'Enter one of the recovery codes you saved when you set up your app. Each code works once.',
     useRecovery: 'Use a recovery code',
     useApp: 'Use your authenticator app',
-    challengeButton: 'Continue',
+    // Says what happens, not only Continue (BRAND_UI.md section 4, Buttons).
+    challengeButton: 'Log in',
     setupHeading: 'Set up your authenticator app',
     secretLabel: 'If you cannot scan the code, enter this key in the app instead',
     setupButton: 'Turn on two-step login',

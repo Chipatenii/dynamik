@@ -84,7 +84,7 @@ export default function EmployerForm({ employer, repaymentMethods, contractRules
             <div className="max-w-2xl space-y-6">
                 <Link
                     href={route('admin.employers.index')}
-                    className="inline-flex min-h-11 items-center text-body text-emerald underline underline-offset-4 hover:text-emerald-dark"
+                    className="inline-flex min-h-11 items-center text-body text-emerald-dark underline underline-offset-4 hover:text-ink"
                 >
                     {employersText.backToList}
                 </Link>

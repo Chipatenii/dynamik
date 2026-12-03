@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Domain\Identity\Actions\CreateStaffMember;
-use App\Domain\Identity\Actions\ResetStaffTwoFactor;
+use App\Domain\Identity\Actions\ResetTwoFactor;
 use App\Domain\Identity\Actions\SendPasswordLink;
 use App\Domain\Identity\Actions\UpdateStaffMember;
 use App\Domain\Identity\Enums\Portal;
@@ -122,7 +122,7 @@ final class StaffController extends Controller
         return back()->with('status', Text::get('admin.link_sent'));
     }
 
-    public function resetTwoFactor(Request $request, User $member, ResetStaffTwoFactor $reset): RedirectResponse
+    public function resetTwoFactor(Request $request, User $member, ResetTwoFactor $reset): RedirectResponse
     {
         Gate::authorize(StaffPermission::ManageStaff->value);
 

@@ -131,6 +131,7 @@ Route::prefix('admin')->name('admin.')->middleware(NoIndex::class)->group(functi
             Route::post('employers/{employer}/users', [Admin\EmployerUserController::class, 'store'])->name('employers.users.store');
             Route::put('employer-users/{employerUser}', [Admin\EmployerUserController::class, 'update'])->name('employer-users.update');
             Route::post('employer-users/{employerUser}/link', [Admin\EmployerUserController::class, 'sendLink'])->name('employer-users.link');
+            Route::post('employer-users/{employerUser}/reset-two-factor', [Admin\EmployerUserController::class, 'resetTwoFactor'])->name('employer-users.reset-two-factor');
         });
 
         Route::middleware(PermissionMiddleware::using('manage pricing', 'staff'))->group(function (): void {

@@ -53,6 +53,7 @@ function Detail({ label, value }: { label: string; value: string }) {
 function UserRow({ user }: { user: PortalUser }) {
     const toggle = useForm({ active: !user.active });
     const link = useForm({});
+    const reset = useForm({});
 
     return (
         <li className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-4">
@@ -64,6 +65,9 @@ function UserRow({ user }: { user: PortalUser }) {
                         {user.active ? employersText.userActive : employersText.userOff}
                     </StatusBadge>
                     {!user.passwordSet && <StatusBadge tone="neutral">{employersText.userInvited}</StatusBadge>}
+                    {user.passwordSet && !user.twoFactor && (
+                        <StatusBadge tone="info">{employersText.noTwoFactor}</StatusBadge>
+                    )}
                 </div>
             </div>
             <div className="flex flex-wrap gap-3">
@@ -77,6 +81,20 @@ function UserRow({ user }: { user: PortalUser }) {
                         {employersText.sendLink}
                     </SubmitButton>
                 </form>
+                {user.twoFactor && (
+                    <form
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            reset.post(route('admin.employer-users.reset-two-factor', user.id), {
+                                preserveScroll: true,
+                            });
+                        }}
+                    >
+                        <SubmitButton processing={reset.processing} variant="danger">
+                            {employersText.resetTwoFactor}
+                        </SubmitButton>
+                    </form>
+                )}
                 <form
                     onSubmit={(event) => {
                         event.preventDefault();
@@ -161,7 +179,7 @@ export default function EmployerShow({ employer, users, pricing, today }: Props)
             <div className="max-w-5xl space-y-6">
                 <Link
                     href={route('admin.employers.index')}
-                    className="inline-flex min-h-11 items-center text-body text-emerald underline underline-offset-4 hover:text-emerald-dark"
+                    className="inline-flex min-h-11 items-center text-body text-emerald-dark underline underline-offset-4 hover:text-ink"
                 >
                     {employersText.backToList}
                 </Link>

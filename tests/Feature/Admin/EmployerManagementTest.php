@@ -13,8 +13,10 @@ use App\Domain\Pricing\Models\PricingPlan;
 use App\Domain\Pricing\Support\PricingPlans;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Inertia\Testing\AssertableInertia;
 use Spatie\Activitylog\Models\Activity;
 
 uses(RefreshDatabase::class);
@@ -91,14 +93,18 @@ it('checks employer details', function (array $details, string $field, string $m
 
 it('lets only admins manage employers and pricing', function (StaffRole $role): void {
     $employer = Employer::factory()->create();
+    $employerUser = employerPortalUser($employer);
+    $link = EmployerUser::query()->where('user_id', $employerUser->id)->sole();
     $this->actingAs(staffMember($role), 'staff');
 
     $this->get('/admin/employers')->assertForbidden();
     $this->post('/admin/employers', employerDetails())->assertForbidden();
     $this->put("/admin/employers/{$employer->id}", employerDetails())->assertForbidden();
     $this->post('/admin/pricing', pricingDetails())->assertForbidden();
+    $this->post("/admin/employer-users/{$link->id}/reset-two-factor")->assertForbidden();
 
-    expect(Employer::query()->count())->toBe(1);
+    expect(Employer::query()->count())->toBe(1)
+        ->and($employerUser->refresh()->two_factor_confirmed_at)->not->toBeNull();
 })->with([StaffRole::LoanOfficer, StaffRole::Accounts, StaffRole::Viewer]);
 
 it('adds employer portal users with an emailed link, at most two active', function (): void {
@@ -143,6 +149,38 @@ it('turns an employer user off, ending their sessions, and on again within the l
 
     $this->put("/admin/employer-users/{$link->id}", ['active' => true])
         ->assertSessionHasErrors(['users' => 'An employer can have at most two active users. Turn one off first.']);
+});
+
+it('resets a lost authenticator app for an employer user, so they set up 2FA again at their next login', function (): void {
+    $employer = Employer::factory()->create();
+    $employerUser = employerPortalUser($employer);
+    DB::table('sessions')->insert(['id' => str_repeat('b', 40), 'user_id' => $employerUser->id, 'payload' => '', 'last_activity' => now()->getTimestamp()]);
+    $link = EmployerUser::query()->where('user_id', $employerUser->id)->sole();
+    $admin = staffMember();
+
+    $this->actingAs($admin, 'staff')
+        ->post("/admin/employer-users/{$link->id}/reset-two-factor")
+        ->assertSessionHas('status', 'Their 2FA was reset. They will set up their authenticator app again at their next login.');
+
+    $employerUser->refresh();
+    expect($employerUser->two_factor_secret)->toBeNull()
+        ->and($employerUser->two_factor_recovery_codes)->toBeNull()
+        ->and($employerUser->two_factor_confirmed_at)->toBeNull()
+        ->and(DB::table('sessions')->where('user_id', $employerUser->id)->count())->toBe(0)
+        ->and(Activity::query()->where('subject_type', $employerUser->getMorphClass())->where('subject_id', $employerUser->id)->where('event', 'updated')->latest('id')->first()?->causer_id)->toBe($admin->id);
+
+    // A retry does no harm.
+    $this->post("/admin/employer-users/{$link->id}/reset-two-factor")->assertSessionHasNoErrors();
+
+    $this->get("/admin/employers/{$employer->id}")->assertInertia(fn (AssertableInertia $page) => $page->where('users.0.twoFactor', false));
+
+    // Their next login goes to the authenticator setup, not straight in.
+    Auth::forgetGuards();
+    $this->post('/employer/login', ['email' => $employerUser->email, 'password' => STAFF_PASSWORD])->assertRedirect('/employer/two-factor/setup');
+});
+
+it('only finds employer users through the employer user reset', function (): void {
+    $this->actingAs(staffMember(), 'staff')->post('/admin/employer-users/999999/reset-two-factor')->assertNotFound();
 });
 
 it('adds a pricing version that ends the one in force, as exact basis points', function (): void {

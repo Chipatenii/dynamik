@@ -94,6 +94,32 @@ export const accountText = {
     },
 };
 
+// The steps to open an account, on the dashboard (P1-07 and P1-C1), in the order of
+// SYSTEM_DESIGN.md section 6.1. Awaiting Innocent's approval.
+export const setupText = {
+    heading: 'Opening your account',
+    steps: {
+        account: 'Create your account',
+        documents: 'Upload your documents',
+        employer: 'Your employer confirms you',
+        lender: 'Dynamik checks your documents',
+    },
+    state: {
+        done: 'Done',
+        todo: 'To do',
+        waiting: 'Waiting',
+        later: 'Not started',
+    },
+    doneOn: 'Done on',
+};
+
+// The contact panel on the dashboard. The numbers and email come from CONTENT.md section 10.
+// Awaiting Innocent's approval.
+export const helpText = {
+    heading: 'Need help',
+    text: 'Call or email us.',
+};
+
 // The links in the borrower portal header.
 export const portalNavText = {
     label: 'Your account pages',

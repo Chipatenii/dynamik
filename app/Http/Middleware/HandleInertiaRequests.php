@@ -73,6 +73,17 @@ class HandleInertiaRequests extends Middleware
                     'employer' => $employerId === null ? null : Employer::query()->whereKey($employerId)->value('name'),
                 ];
             },
+            // The logged-in borrower's name, for the borrower portal menu. Nothing else: the
+            // phone, NRC and money figures stay on the pages that need them.
+            'borrowerUser' => function () use ($request): ?array {
+                $user = $request->user('borrower');
+
+                if (! $user instanceof User || ! $request->routeIs('borrower.*')) {
+                    return null;
+                }
+
+                return ['name' => $user->name];
+            },
         ];
     }
 }

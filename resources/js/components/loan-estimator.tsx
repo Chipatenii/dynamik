@@ -130,14 +130,14 @@ export function LoanEstimator({ earliestDate, latestDate, maxTenureMonths }: Pro
                     <label htmlFor={`${id}-amount`} className="block text-body text-ink">
                         {estimatorText.amountLabel}
                     </label>
-                    <div
-                        className={`mt-2 flex h-11 rounded-sm border bg-white focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-emerald ${
-                            errors.amount === undefined ? 'border-border' : 'border-danger'
-                        }`}
-                    >
+                    {/* The border sits on the input itself, so the input is the full 44 px touch target
+                        (BRAND_UI.md section 5) and lines up with the selects beside it. */}
+                    <div className="mt-2 flex rounded-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-emerald">
                         <span
                             id={`${id}-currency`}
-                            className="flex items-center border-r border-border px-3 text-body text-ink-muted"
+                            className={`flex h-11 items-center rounded-l-sm border border-r-0 bg-white px-3 text-body text-ink-muted ${
+                                errors.amount === undefined ? 'border-border' : 'border-danger'
+                            }`}
                         >
                             {estimatorText.currency}
                         </span>
@@ -152,7 +152,9 @@ export function LoanEstimator({ earliestDate, latestDate, maxTenureMonths }: Pro
                             }}
                             aria-invalid={errors.amount !== undefined}
                             aria-describedby={`${id}-currency${errors.amount === undefined ? '' : ` ${id}-amount-error`}`}
-                            className="w-full min-w-0 rounded-r-sm px-3 text-body text-ink tabular-nums focus:outline-none"
+                            className={`h-11 w-full min-w-0 rounded-r-sm border bg-white px-3 text-body text-ink tabular-nums focus:outline-none ${
+                                errors.amount === undefined ? 'border-border' : 'border-danger'
+                            }`}
                         />
                     </div>
                     <FieldError id={`${id}-amount-error`} error={errors.amount} />

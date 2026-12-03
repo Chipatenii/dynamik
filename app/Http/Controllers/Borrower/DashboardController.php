@@ -6,7 +6,9 @@ namespace App\Http\Controllers\Borrower;
 
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Support\ZambianMobile;
+use App\Domain\Kyc\Support\DocumentRequirements;
 use App\Http\Controllers\Controller;
+use App\Support\LusakaTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -41,6 +43,13 @@ final class DashboardController extends Controller
                 'reason' => $borrower->account_status_reason,
             ],
             'kycStatus' => $borrower->kyc_status->value,
+            // The dates of each step to open the account (SYSTEM_DESIGN.md section 6.1).
+            'setup' => [
+                'registeredOn' => $borrower->created_at === null ? null : LusakaTime::formatForText($borrower->created_at),
+                'employerConfirmedOn' => $borrower->employer_confirmed_at === null ? null : LusakaTime::formatForText($borrower->employer_confirmed_at),
+                'lenderConfirmedOn' => $borrower->lender_confirmed_at === null ? null : LusakaTime::formatForText($borrower->lender_confirmed_at),
+            ],
+            'documents' => DocumentRequirements::checklist($borrower),
         ]);
     }
 }
