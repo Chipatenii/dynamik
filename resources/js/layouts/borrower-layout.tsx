@@ -6,6 +6,7 @@ import { dashboardText, portalNavText } from '@/content/borrower';
 const navigation: PortalPage[] = [
     { label: portalNavText.loans, routeName: 'borrower.dashboard' },
     { label: portalNavText.documents, routeName: 'borrower.documents.index' },
+    { label: portalNavText.payoutAccount, routeName: 'borrower.payout-account.edit' },
 ];
 
 // The logged-in borrower portal, with the same header as the staff and employer portals.

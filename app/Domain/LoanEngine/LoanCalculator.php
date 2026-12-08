@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\LoanEngine;
 
+use App\Domain\LoanEngine\Data\ChargeSplit;
 use App\Domain\LoanEngine\Data\Instalment;
 use App\Domain\LoanEngine\Data\NonPayrollQuote;
 use App\Domain\LoanEngine\Data\PayrollQuote;
@@ -146,6 +147,43 @@ final class LoanCalculator
             firstPeriodDays: $firstPeriodDays,
             instalments: $instalments,
         );
+    }
+
+    /**
+     * Adds amounts up exactly, such as the service fee and interest shown as one line, or a
+     * deduction list's total, so every sum of money happens in this class (CLAUDE.md
+     * section 4, rule 4).
+     */
+    public function sum(Money ...$amounts): Money
+    {
+        $total = Money::zero('ZMW');
+
+        foreach ($amounts as $amount) {
+            $this->assertKwacha($amount);
+            $total = $total->plus($amount);
+        }
+
+        return $total;
+    }
+
+    /**
+     * The charges split into the service fee and interest, posted as separate ledger
+     * entries at payout (Innocent, 8 December 2026). The service fee is its own share of
+     * the same days, rounded once half up, and interest is what remains, so the two
+     * always add up to the quote's charges exactly, as the final instalment does in 5.5.
+     */
+    public function chargeSplit(NonPayrollQuote|PayrollQuote $quote, PricingTerms $terms): ChargeSplit
+    {
+        $days = $quote instanceof NonPayrollQuote
+            ? $quote->days
+            : $quote->firstPeriodDays + self::DAYS_PER_MONTH * ($quote->tenureMonths - 1);
+
+        $serviceFee = $quote->amount->multipliedBy(
+            BigRational::ofFraction($terms->serviceFeeMonthlyBps * $days, self::BASIS_POINTS * self::DAYS_PER_MONTH),
+            RoundingMode::HalfUp,
+        );
+
+        return new ChargeSplit(serviceFee: $serviceFee, interest: $quote->charges->minus($serviceFee));
     }
 
     /**

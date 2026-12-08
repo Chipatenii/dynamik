@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domain\Identity\Enums;
 
 /**
- * What a staff member may do in Phase 1 (SECURITY.md item 5). Phase 2 adds the advance,
- * disbursement, repayment and report permissions.
+ * What a staff member may do (SECURITY.md item 5). The advance permissions came with
+ * PHASES.md P1-C6. Phase 2 adds the repayment and report permissions.
  */
 enum StaffPermission: string
 {
@@ -17,4 +17,8 @@ enum StaffPermission: string
     case ManageEmployers = 'manage employers';
     case ManagePricing = 'manage pricing';
     case SuspendAccounts = 'suspend accounts';
+    case ViewAdvances = 'view advances';
+    // Approving and paying out are separate, so one person can't do both (SYSTEM_DESIGN.md section 8).
+    case ReviewAdvances = 'review advances';
+    case RecordPayouts = 'record payouts';
 }

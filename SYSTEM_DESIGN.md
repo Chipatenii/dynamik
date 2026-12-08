@@ -129,6 +129,7 @@ The advance row describes the agreement; the ledger records what actually happen
 - Rates are integers in basis points (1 bp = 0.01%), stored as **monthly** rates: 5% = `500`, 11% = `1100`, 4% = `400`, 40% = `4000`. Daily charges are worked out from them as exact fractions (section 5.1).
 - An advance copies its pricing at approval (rate snapshot), so a later price change never alters an existing advance.
 - Ledger entry types: `principal_disbursed`, `application_fee_charged`, `service_fee_charged`, `interest_charged`, `penalty_charged`, `repayment_received`, `settlement_adjustment`, `waiver`, `reversal`.
+- When a payout is confirmed, the whole advance is posted at once (Innocent, 8 December 2026): `principal_disbursed` for the cash sent (the amount applied for less the application fee), `application_fee_charged` for the fee, and `service_fee_charged` and `interest_charged` for the full schedule's charges. A positive amount adds to what the borrower owes, so the balance after payout equals the total repayment. An early settlement later posts a `settlement_adjustment` for the charges not used.
 - The ledger is never edited. A mistake is fixed with a `reversal` entry pointing at the original, and each entry can be reversed only once. PostgreSQL triggers reject `UPDATE`, `DELETE` and `TRUNCATE` on the table, and the app's database user has no rights to run them.
 - `ledger_entries` is created in Phase 1 (P1-10) before the `advances` table exists, so its foreign key to `advances` is added in Phase 2 (P2-08).
 - Money-moving actions run inside `DB::transaction` with the advance row locked (`lockForUpdate`), so two staff can't disburse the same advance twice.
@@ -345,9 +346,9 @@ Runs after employer approval. Every rule reads its numbers from config or `prici
 | Employer | Employer MOU is active and the employer is not suspended |
 | Limit | The monthly repayment is within the 40% rule (section 5.7), using the employer-confirmed net pay |
 | Arrears | Borrower has no Overdue advance |
-| Contract | The final repayment date falls before the employment contract end date |
+| Contract | The final repayment date falls before the employment contract end date. Until the rule is confirmed (section 10, question 4) and contract end dates are collected, it fails for every employer on the contract rule, so a loan officer checks it; employers not on the rule pass (Innocent, 8 December 2026) |
 | Tenure | Payroll tenure is within the employer's `max_tenure_months` |
-| Payout account | The mobile money number is registered in the borrower's own name |
+| Payout account | The mobile money number is registered in the borrower's own name. Until the ZynlePay adapter is live, Accounts look up the registered name and type it in, and the system compares it with the borrower's name; the rule fails until that is done (Innocent, 8 December 2026) |
 
 Every rule result (pass or fail, with values) is stored on the advance for audit. First-advance, per-employer and daily payout caps are **not** used (client: "no limits", 27 November 2026).
 
@@ -365,7 +366,7 @@ Every rule result (pass or fail, with values) is stored on the advance for audit
 
 | Stage | How "Get paid" works |
 | --- | --- |
-| Until the mobile money integration is live | The request goes to the accounts queue. Accounts send the money from Dynamik's mobile money account and record the reference. 24-hour target applies. |
+| Until the mobile money integration is live | The request goes to the accounts queue. Accounts send the money from Dynamik's mobile money account and record the reference. 24-hour target applies. Accounts also check each new payout number by typing in the name it is registered to (Innocent, 8 December 2026). |
 | After the integration (separate quotation, `PHASES.md`) | The `ProcessPayout` job sends the money through the provider's disbursement API and confirms it by callback. Accounts handle failures only. |
 
 The `PayoutGateway` interface is the same in both stages, so the integration replaces the manual adapter without changing advance code.
@@ -502,4 +503,8 @@ Build behind config. The default applies only if Innocent confirms it.
 | Offer expiry | 24 hours | 26 Nov 2026 |
 | Employer verification | The employer approves every advance | 25 Nov 2026 |
 | Payout provider | Zynle Technologies (ZynlePay); manual payouts until Dynamik's account is approved | 25 Nov 2026 |
+| Ledger at payout | The cash sent, the application fee, the service fee and the interest are all posted when the payout is confirmed, so the balance equals the total repayment | 8 Dec 2026 |
+| Payout name check before ZynlePay | Accounts type in the registered name and the system compares it with the borrower's name | 8 Dec 2026 |
+| Contract rule before question 4 is answered | Fails for employers on the contract rule, so a loan officer checks each advance (question 4 stays open) | 8 Dec 2026 |
+| C5 and C6 before Phase 2 | Built with the advance model and state machine they need (P2-07, P2-08). Advances are made only by tests and a local demo command until applying (P2-04) and employer approval (P2-X1) are built | 8 Dec 2026 |
 | Multi-month payroll advances | In scope, tenure set per employer | 25 Nov 2026 |

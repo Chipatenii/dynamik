@@ -5,6 +5,8 @@ export const employerNavText = {
     label: 'Employer pages',
     home: 'Home',
     employees: 'Employees',
+    // PHASES.md P1-X2 and P1-C5. Awaiting Innocent's approval.
+    deductions: 'Deductions',
     logout: 'Log out',
 };
 
@@ -48,4 +50,24 @@ export const employeesText = {
         rejected: 'Not confirmed',
         suspended: 'Paused',
     },
+};
+
+// Advance schedules (PHASES.md P1-X2 and P1-C5). Awaiting Innocent's approval.
+export const deductionsText = {
+    heading: 'Deductions',
+    intro: "What to deduct from your staff's pay for their Dynamik advances.",
+    listsHeading: 'Deduction lists',
+    listsIntro: "A payday's list is ready once its cut-off has passed. Deduct these amounts on that payday.",
+    listsEmpty: 'No deduction lists yet.',
+    payday: 'Payday',
+    total: 'Total',
+    upcomingHeading: 'Coming up',
+    upcomingIntro: 'Deductions on later paydays. They join the list for their payday once its cut-off has passed.',
+    upcomingEmpty: 'No deductions are coming up.',
+    nameColumn: 'Name',
+    numberColumn: 'Employee number',
+    instalmentColumn: 'Instalment',
+    dueColumn: 'Payday',
+    amountColumn: 'Amount',
+    of: 'of',
 };

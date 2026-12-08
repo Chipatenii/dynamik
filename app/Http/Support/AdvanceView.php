@@ -1,0 +1,129 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Support;
+
+use App\Domain\Applications\Models\Advance;
+use App\Domain\Collections\Models\Instalment;
+use App\Domain\LoanEngine\LoanCalculator;
+use App\Domain\Offers\Models\Offer;
+use App\Support\LusakaTime;
+use App\Support\MoneyFormatter;
+use Brick\Money\Money;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\App;
+
+/**
+ * An advance as the portals show it: amounts through the one money formatter, dates in
+ * Lusaka. Never an NRC, account number or salary figure.
+ */
+final class AdvanceView
+{
+    /**
+     * @return array<string, string|int|bool|null>
+     */
+    public static function summary(Advance $advance): array
+    {
+        return [
+            'id' => $advance->id,
+            'status' => $advance->status->value,
+            'payroll' => $advance->isPayroll(),
+            'amount' => self::money($advance->principal_ngwee),
+            'months' => $advance->tenure_months,
+            'repaymentDate' => self::date($advance->repayment_date),
+            'appliedOn' => LusakaTime::formatForTable($advance->applied_on),
+        ];
+    }
+
+    /**
+     * The charges summary in CONTENT.md section 11, from the advance's current figures.
+     *
+     * @return array<string, string|int|bool|null>
+     */
+    public static function figures(Advance $advance): array
+    {
+        return self::labelled(
+            $advance->principal_ngwee,
+            $advance->application_fee_ngwee,
+            $advance->payout_amount_ngwee,
+            $advance->service_fee_ngwee,
+            $advance->interest_ngwee,
+            $advance->monthly_repayment_ngwee,
+            $advance->total_repayment_ngwee,
+            $advance->first_repayment_date,
+            $advance->final_repayment_date,
+        ) + ['payroll' => $advance->isPayroll(), 'months' => $advance->tenure_months, 'payoutDate' => self::date($advance->payout_date)];
+    }
+
+    /**
+     * The figures as the offer showed them.
+     *
+     * @return array<string, string|int|bool|null>
+     */
+    public static function offer(Offer $offer, Advance $advance): array
+    {
+        return self::labelled(
+            $offer->principal_ngwee,
+            $offer->application_fee_ngwee,
+            $offer->payout_amount_ngwee,
+            $offer->service_fee_ngwee,
+            $offer->interest_ngwee,
+            $offer->monthly_repayment_ngwee,
+            $offer->total_repayment_ngwee,
+            $offer->first_repayment_date,
+            $offer->final_repayment_date,
+        ) + [
+            'payroll' => $advance->isPayroll(),
+            'months' => $advance->tenure_months,
+            'payoutDate' => self::date($offer->payout_date),
+            'expiresAt' => LusakaTime::formatDateTimeForTable($offer->expires_at),
+        ];
+    }
+
+    /**
+     * @param  iterable<Instalment>  $instalments
+     * @return list<array{number: int, dueDate: string|null, amount: string|null}>
+     */
+    public static function instalments(iterable $instalments): array
+    {
+        $rows = [];
+
+        foreach ($instalments as $instalment) {
+            $rows[] = ['number' => $instalment->number, 'dueDate' => self::date($instalment->due_date), 'amount' => self::money($instalment->amount_ngwee)];
+        }
+
+        return $rows;
+    }
+
+    public static function money(?int $ngwee): ?string
+    {
+        return $ngwee === null ? null : MoneyFormatter::format(Money::ofMinor($ngwee, 'ZMW'));
+    }
+
+    public static function date(?CarbonImmutable $date): ?string
+    {
+        return $date === null ? null : LusakaTime::formatForText($date);
+    }
+
+    /**
+     * @return array<string, string|null>
+     */
+    private static function labelled(int $amount, ?int $fee, ?int $receive, ?int $serviceFee, ?int $interest, ?int $monthly, ?int $total, ?CarbonImmutable $first, ?CarbonImmutable $final): array
+    {
+        $charges = $serviceFee === null || $interest === null
+            ? null
+            : App::make(LoanCalculator::class)->sum(Money::ofMinor($serviceFee, 'ZMW'), Money::ofMinor($interest, 'ZMW'))->getMinorAmount()->toInt();
+
+        return [
+            'amount' => self::money($amount),
+            'applicationFee' => self::money($fee),
+            'youReceive' => self::money($receive),
+            'charges' => self::money($charges),
+            'monthlyRepayment' => self::money($monthly),
+            'totalRepayment' => self::money($total),
+            'firstRepaymentDate' => self::date($first),
+            'finalRepaymentDate' => self::date($final),
+        ];
+    }
+}

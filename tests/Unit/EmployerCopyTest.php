@@ -43,6 +43,24 @@ it('uses only the listed wording', function (): void {
         'Active',
         'Not confirmed',
         'Paused',
+        // PHASES.md P1-C5 and P1-C6 (8 December 2026). Awaiting Innocent's approval.
+        'Deductions',
+        'Deductions',
+        "What to deduct from your staff's pay for their Dynamik advances.",
+        'Deduction lists',
+        "A payday's list is ready once its cut-off has passed. Deduct these amounts on that payday.",
+        'No deduction lists yet.',
+        'Payday',
+        'Total',
+        'Coming up',
+        'Deductions on later paydays. They join the list for their payday once its cut-off has passed.',
+        'No deductions are coming up.',
+        'Name',
+        'Employee number',
+        'Instalment',
+        'Payday',
+        'Amount',
+        'of',
     ]);
 });
 

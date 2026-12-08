@@ -47,4 +47,10 @@ return [
     'mail_account_activated_subject' => 'Your employee\'s Dynamik account is active',
     'mail_account_activated_text' => 'The Dynamik account of :name, employee number :number, is now active.',
 
+    // Advance updates for the employer's portal users (PHASES.md P1-C6). Awaiting Innocent's approval.
+    'mail_advance_withdrawn_subject' => 'An employee turned down their offer',
+    'mail_advance_withdrawn_text' => ':name, employee number :number, turned down their Dynamik offer.',
+    'mail_advance_paid_subject' => 'An employee\'s advance was paid out',
+    'mail_advance_paid_text' => 'The Dynamik advance of :name, employee number :number, was paid out.',
+
 ];

@@ -6,5 +6,6 @@ use Tests\TestCase;
 
 require_once __DIR__.'/Helpers.php';
 require_once __DIR__.'/StaffHelpers.php';
+require_once __DIR__.'/AdvanceHelpers.php';
 
 pest()->extend(TestCase::class)->in('Feature');

@@ -269,6 +269,44 @@ describe('the 40% rule', function (): void {
     });
 });
 
+describe('charges in the ledger', function (): void {
+    it('splits the client example into K165 service fee and K60 interest', function (): void {
+        $calculator = new LoanCalculator;
+        $quote = $calculator->payroll(zmw('1000'), lusakaDay('2026-11-10'), 2, payrollTerms(), defaultPricing());
+        $split = $calculator->chargeSplit($quote, defaultPricing());
+
+        expect((string) $split->serviceFee->getAmount())->toBe('165.00')
+            ->and((string) $split->interest->getAmount())->toBe('60.00');
+    });
+
+    it('rounds the service fee once and gives interest the remainder, so the two add up exactly', function (): void {
+        $calculator = new LoanCalculator;
+        // K1,000 for 20 days: K73.333... service fee and K26.666... interest, K100 in all.
+        $quote = $calculator->nonPayroll(zmw('1000'), lusakaDay('2026-12-10'), lusakaDay('2026-12-30'), defaultPricing());
+        $split = $calculator->chargeSplit($quote, defaultPricing());
+
+        expect((string) $split->serviceFee->getAmount())->toBe('73.33')
+            ->and((string) $split->interest->getAmount())->toBe('26.67')
+            ->and($calculator->sum($split->serviceFee, $split->interest)->isEqualTo($quote->charges))->toBeTrue();
+
+        foreach ([1, 7, 13, 29, 31] as $days) {
+            $odd = $calculator->nonPayroll(zmw('777.77'), lusakaDay('2026-12-01'), lusakaDay('2026-12-01')->addDays($days), defaultPricing());
+            $parts = $calculator->chargeSplit($odd, defaultPricing());
+
+            expect($calculator->sum($parts->serviceFee, $parts->interest)->isEqualTo($odd->charges))->toBeTrue()
+                ->and($parts->interest->isNegative())->toBeFalse();
+        }
+    });
+
+    it('adds amounts up exactly, and only in ZMW', function (): void {
+        $calculator = new LoanCalculator;
+
+        expect((string) $calculator->sum(zmw('612.50'), zmw('612.50'), zmw('0.01'))->getAmount())->toBe('1225.01')
+            ->and((string) $calculator->sum()->getAmount())->toBe('0.00')
+            ->and(fn () => $calculator->sum(Money::of('1', 'USD')))->toThrow(InvalidArgumentException::class);
+    });
+});
+
 it('only works in ZMW', function (): void {
     expect(fn () => (new LoanCalculator)->applicationFee(Money::of('1000', 'USD'), defaultPricing()))->toThrow(InvalidArgumentException::class);
 });

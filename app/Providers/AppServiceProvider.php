@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domain\Applications\Models\Advance;
+use App\Domain\Applications\Policies\AdvancePolicy;
 use App\Domain\Employers\Models\EmployerUser;
 use App\Domain\Identity\Enums\Portal;
 use App\Domain\Identity\Enums\UserType;
@@ -18,6 +20,8 @@ use App\Domain\Notifications\Contracts\SmsGateway;
 use App\Domain\Notifications\Gateways\FakeSmsGateway;
 use App\Domain\Notifications\Gateways\LocalScreenSmsGateway;
 use App\Domain\Notifications\Gateways\UnconfiguredSmsGateway;
+use App\Domain\Payouts\Contracts\PayoutGateway;
+use App\Domain\Payouts\Gateways\ManualPayoutGateway;
 use App\Http\Support\BorrowerFlows\PasswordResetFlow;
 use App\Http\Support\FlowState;
 use App\Http\Support\PortalFlows\PortalLoginFlow;
@@ -58,6 +62,10 @@ class AppServiceProvider extends ServiceProvider
             'unconfigured' => new UnconfiguredSmsGateway,
             default => throw new RuntimeException('Unknown SMS_DRIVER. Use unconfigured, local-screen or fake.'),
         });
+
+        // SYSTEM_DESIGN.md section 6.5: payouts go to the accounts queue until the ZynlePay
+        // adapter (PHASES.md P1-C7) is switched on.
+        $this->app->bind(PayoutGateway::class, ManualPayoutGateway::class);
     }
 
     /**
@@ -85,6 +93,7 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::policy(Borrower::class, BorrowerPolicy::class);
         Gate::policy(KycDocument::class, KycDocumentPolicy::class);
+        Gate::policy(Advance::class, AdvancePolicy::class);
 
         // Any active staff member may open the staff portal's own pages, such as their
         // sessions. Everything else needs a role's permission (SECURITY.md item 5).

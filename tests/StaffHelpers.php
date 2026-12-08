@@ -54,7 +54,13 @@ function signUpEmployerId(): int
     static $cache = [];
     $key = spl_object_id(app());
 
-    return $cache[$key] ??= Employer::factory()->create()->id;
+    // PHP reuses object IDs once an app is freed, so a cached employer from an earlier test,
+    // rolled back with its database, is checked before it is used again.
+    if (! isset($cache[$key]) || ! Employer::query()->whereKey($cache[$key])->exists()) {
+        $cache[$key] = Employer::factory()->create()->id;
+    }
+
+    return $cache[$key];
 }
 
 // An employer portal user with confirmed 2FA (PHASES.md P1-X2). Fake data only.

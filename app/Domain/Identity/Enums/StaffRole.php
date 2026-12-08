@@ -6,8 +6,9 @@ namespace App\Domain\Identity\Enums;
 
 /**
  * The four staff roles (SYSTEM_DESIGN.md section 8, SECURITY.md item 5), least privilege:
- * an Admin manages staff and views everything, a Loan officer reviews KYC, and Accounts
- * and Viewer get their Phase 2 permissions with advances and reports.
+ * an Admin manages staff and views everything, a Loan officer reviews KYC and decides
+ * advances that fail a rule, Accounts check payout accounts and record payouts, and Viewer
+ * gets its permissions with the Phase 2 reports.
  */
 enum StaffRole: string
 {
@@ -24,9 +25,10 @@ enum StaffRole: string
     public function permissions(): array
     {
         return match ($this) {
-            self::Admin => [StaffPermission::ManageStaff, StaffPermission::ViewBorrowers, StaffPermission::ViewActivityLog, StaffPermission::ManageEmployers, StaffPermission::ManagePricing, StaffPermission::SuspendAccounts],
-            self::LoanOfficer => [StaffPermission::ViewBorrowers, StaffPermission::ReviewKyc],
-            self::Accounts, self::Viewer => [],
+            self::Admin => [StaffPermission::ManageStaff, StaffPermission::ViewBorrowers, StaffPermission::ViewActivityLog, StaffPermission::ManageEmployers, StaffPermission::ManagePricing, StaffPermission::SuspendAccounts, StaffPermission::ViewAdvances],
+            self::LoanOfficer => [StaffPermission::ViewBorrowers, StaffPermission::ReviewKyc, StaffPermission::ViewAdvances, StaffPermission::ReviewAdvances],
+            self::Accounts => [StaffPermission::ViewAdvances, StaffPermission::RecordPayouts],
+            self::Viewer => [],
         };
     }
 }

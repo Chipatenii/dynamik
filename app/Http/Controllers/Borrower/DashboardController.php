@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Borrower;
 
+use App\Domain\Applications\Models\Advance;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Support\ZambianMobile;
 use App\Domain\Kyc\Support\DocumentRequirements;
 use App\Http\Controllers\Controller;
+use App\Http\Support\AdvanceView;
 use App\Support\LusakaTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -50,6 +52,9 @@ final class DashboardController extends Controller
                 'lenderConfirmedOn' => $borrower->lender_confirmed_at === null ? null : LusakaTime::formatForText($borrower->lender_confirmed_at),
             ],
             'documents' => DocumentRequirements::checklist($borrower),
+            // PHASES.md P1-C6: the borrower's advances, newest first. Applying comes with Phase 2.
+            'advances' => Advance::query()->where('borrower_id', $borrower->id)->orderByDesc('id')->limit(20)->get()
+                ->map(fn (Advance $advance): array => AdvanceView::summary($advance))->all(),
         ]);
     }
 }

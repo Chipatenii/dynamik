@@ -7,6 +7,7 @@ import { employerNavText } from '@/content/employer';
 const navigation: PortalPage[] = [
     { label: employerNavText.home, routeName: 'employer.home' },
     { label: employerNavText.employees, routeName: 'employer.employees.index' },
+    { label: employerNavText.deductions, routeName: 'employer.deductions.index' },
 ];
 
 // The employer portal (PHASES.md P1-X2). Everything shown is limited to the user's own

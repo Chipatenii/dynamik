@@ -58,4 +58,26 @@ return [
     'flow_expired' => 'This page has expired. Start again.',
     'password_changed' => 'Your password has been changed. Log in with your new password.',
 
+    // Advance offers and payouts (PHASES.md P1-C6). The offer, updated payout and decline
+    // messages are from CONTENT.md section 11. The rest awaits Innocent's approval.
+    'sms_advance_offer_payroll' => 'Your offer is ready. You will receive :receive and repay :monthly per month for :months month. Accept by :time tomorrow.|Your offer is ready. You will receive :receive and repay :monthly per month for :months months. Accept by :time tomorrow.',
+    'sms_advance_offer_direct' => 'Your offer is ready. You will receive :receive and repay :total on :date. Accept by :time tomorrow.',
+    'sms_advance_paid_payroll' => 'You have been paid :receive. You will repay :monthly per month for :months month.|You have been paid :receive. You will repay :monthly per month for :months months.',
+    'sms_advance_paid_direct' => 'You have been paid :receive. You will repay :total on :date.',
+    'sms_advance_paid_updated_payroll' => 'You have been paid :receive. Your charges were updated for your payout date. You will repay :monthly per month for :months month.|You have been paid :receive. Your charges were updated for your payout date. You will repay :monthly per month for :months months.',
+    'sms_advance_paid_updated_direct' => 'You have been paid :receive. Your charges were updated for your payout date. You will repay :total on :date.',
+    'sms_advance_expired' => 'Your Dynamik offer has expired. Call us on +260 962 663 638 if you need help.',
+    'sms_advance_declined' => 'We could not approve this application. Contact us on +260 962 663 638 for more information.',
+    'sms_advance_payout_failed' => 'We could not send your advance to your mobile money number. Log in to check your number, or call us on +260 962 663 638.',
+    'offer_code_sent' => 'We sent a 6-digit code to your mobile number.',
+    'offer_accepted' => 'You accepted the offer. Tap Get paid when you are ready.',
+    'offer_rejected' => 'You turned down the offer.',
+    'offer_expired' => 'This offer has expired.',
+    'advance_move_refused' => 'This advance cannot make that change from its current status.',
+    'payout_requested' => 'We are sending your money. We will send you an SMS when it is paid.',
+    'payout_account_not_ready' => 'Dynamik must check that your mobile money number is registered in your own name before we can pay you.',
+    'payout_account_locked' => 'You cannot change your number while a payout is on its way.',
+    'payout_account_saved' => 'Your number was saved. Dynamik will check that it is registered in your name.',
+    'payout_provider_required' => 'Choose MTN or Airtel.',
+
 ];

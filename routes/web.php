@@ -3,10 +3,14 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Admin;
+use App\Http\Controllers\Borrower\AdvanceController as BorrowerAdvanceController;
 use App\Http\Controllers\Borrower\DashboardController;
 use App\Http\Controllers\Borrower\KycDocumentController;
 use App\Http\Controllers\Borrower\LoginController;
+use App\Http\Controllers\Borrower\OfferController;
 use App\Http\Controllers\Borrower\PasswordResetController;
+use App\Http\Controllers\Borrower\PayoutAccountController;
+use App\Http\Controllers\Borrower\PayoutController as BorrowerPayoutController;
 use App\Http\Controllers\Borrower\RegistrationController;
 use App\Http\Controllers\Employer as EmployerPortal;
 use App\Http\Controllers\Portal;
@@ -64,6 +68,15 @@ Route::prefix('app')->name('borrower.')->group(function (): void {
         Route::post('documents', [KycDocumentController::class, 'store'])->middleware('throttle:uploads')->name('documents.store');
         Route::get('documents/{document}', [KycDocumentController::class, 'show'])->middleware('signed')->name('documents.show');
         Route::delete('documents/{document}', [KycDocumentController::class, 'destroy'])->name('documents.destroy');
+
+        // Offers, "Get paid" and the payout number (PHASES.md P1-C6). Applying comes with Phase 2.
+        Route::get('advances/{advance}', [BorrowerAdvanceController::class, 'show'])->name('advances.show');
+        Route::post('advances/{advance}/offer/code', [OfferController::class, 'sendCode'])->middleware('throttle:otp-verify')->name('advances.offer.code');
+        Route::post('advances/{advance}/offer/accept', [OfferController::class, 'accept'])->middleware('throttle:otp-verify')->name('advances.offer.accept');
+        Route::post('advances/{advance}/offer/reject', [OfferController::class, 'reject'])->name('advances.offer.reject');
+        Route::post('advances/{advance}/payout', [BorrowerPayoutController::class, 'store'])->name('advances.payout');
+        Route::get('payout-account', [PayoutAccountController::class, 'edit'])->name('payout-account.edit');
+        Route::post('payout-account', [PayoutAccountController::class, 'store'])->middleware('throttle:uploads')->name('payout-account.store');
     });
 });
 
@@ -140,6 +153,27 @@ Route::prefix('admin')->name('admin.')->middleware(NoIndex::class)->group(functi
             Route::post('employers/{employer}/pricing', [Admin\PricingController::class, 'storeForEmployer'])->name('employers.pricing.store');
         });
 
+        // Advances, payouts and deduction lists (PHASES.md P1-C5 and P1-C6). Approving and
+        // paying out are separate permissions (SYSTEM_DESIGN.md section 8).
+        Route::middleware(PermissionMiddleware::using('view advances', 'staff'))->group(function (): void {
+            Route::get('advances', [Admin\AdvanceController::class, 'index'])->name('advances.index');
+            Route::get('advances/{advance}', [Admin\AdvanceController::class, 'show'])->name('advances.show');
+            Route::get('deductions', [Admin\DeductionScheduleController::class, 'index'])->name('deductions.index');
+            Route::get('deductions/{schedule}', [Admin\DeductionScheduleController::class, 'show'])->name('deductions.show');
+        });
+
+        Route::middleware(PermissionMiddleware::using('review advances', 'staff'))->group(function (): void {
+            Route::post('advances/{advance}/approve', [Admin\AdvanceController::class, 'approve'])->name('advances.approve');
+            Route::post('advances/{advance}/decline', [Admin\AdvanceController::class, 'decline'])->name('advances.decline');
+        });
+
+        Route::middleware(PermissionMiddleware::using('record payouts', 'staff'))->group(function (): void {
+            Route::get('payouts', [Admin\PayoutController::class, 'index'])->name('payouts.index');
+            Route::post('advances/{advance}/payout/confirm', [Admin\PayoutController::class, 'confirm'])->name('payouts.confirm');
+            Route::post('advances/{advance}/payout/fail', [Admin\PayoutController::class, 'fail'])->name('payouts.fail');
+            Route::post('payout-accounts/{payoutAccount}/verify', [Admin\PayoutController::class, 'verifyAccount'])->name('payout-accounts.verify');
+        });
+
         Route::get('activity', [Admin\ActivityController::class, 'index'])
             ->middleware(PermissionMiddleware::using('view activity log', 'staff'))
             ->name('activity.index');
@@ -170,5 +204,6 @@ Route::prefix('employer')->name('employer.')->middleware(NoIndex::class)->group(
         Route::get('employees', [EmployerPortal\EmployeeController::class, 'index'])->name('employees.index');
         Route::post('employees/{borrower}/confirm', [EmployerPortal\EmployeeController::class, 'confirm'])->name('employees.confirm');
         Route::post('employees/{borrower}/reject', [EmployerPortal\EmployeeController::class, 'reject'])->name('employees.reject');
+        Route::get('deductions', [EmployerPortal\DeductionController::class, 'index'])->name('deductions.index');
     });
 });

@@ -1,11 +1,13 @@
+import { Link } from '@inertiajs/react';
 import { Circle, CircleAlert, CircleCheck, Clock, type LucideIcon } from 'lucide-react';
 import { ButtonLink } from '@/components/button-link';
 import { ContactLinks } from '@/components/contact-links';
 import { PageSection } from '@/components/page-section';
 import { type BadgeTone, StatusBadge } from '@/components/status-badge';
-import { accountText, dashboardText, helpText, setupText } from '@/content/borrower';
+import { accountText, advanceText, dashboardText, helpText, setupText } from '@/content/borrower';
 import { documentsText, kycPanelText, kycStatusText } from '@/content/kyc';
 import BorrowerLayout from '@/layouts/borrower-layout';
+import { type AdvanceSummary, advanceStatusTone } from '@/types/advance';
 import { type AccountStatus, accountStatusTone, type DocumentType, type KycStatus, kycStatusTone } from '@/types/kyc';
 
 type DocumentState = 'accepted' | 'waiting' | 'complete' | 'rejected' | 'needed';
@@ -26,6 +28,7 @@ type Props = {
         lenderConfirmedOn: string | null;
     };
     documents: Record<DocumentType, DocumentState>;
+    advances: AdvanceSummary[];
 };
 
 type StepState = 'done' | 'todo' | 'waiting' | 'later';
@@ -121,6 +124,42 @@ function SetupTracker(props: Props) {
     );
 }
 
+// The borrower's advances, each with its status in words and a link to it (PHASES.md P1-C6).
+function AdvanceList({ advances }: { advances: AdvanceSummary[] }) {
+    return (
+        <section aria-labelledby="advances-heading" className={`${panel} space-y-2`}>
+            <h2 id="advances-heading" className="text-card-heading text-ink">
+                {advanceText.listHeading}
+            </h2>
+            <ul className="divide-y divide-border">
+                {advances.map((advance) => (
+                    <li key={advance.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                        <div>
+                            <p className="text-body font-semibold text-ink tabular-nums">{advance.amount}</p>
+                            <p className="text-caption text-ink-muted">
+                                {advance.months !== null
+                                    ? `${String(advance.months)} ${advance.months === 1 ? advanceText.month : advanceText.months}`
+                                    : `${advanceText.repayOn} ${advance.repaymentDate ?? ''}`}
+                            </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <StatusBadge tone={advanceStatusTone[advance.status]}>
+                                {advanceText.status[advance.status]}
+                            </StatusBadge>
+                            <Link
+                                href={route('borrower.advances.show', advance.id)}
+                                className="inline-flex min-h-11 items-center text-body text-emerald-dark underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
+                            >
+                                {advanceText.open}
+                            </Link>
+                        </div>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}
+
 // The borrower's home in the app (PHASES.md P1-07). Phase 2 adds the outstanding balance and
 // next repayment at the top, as BRAND_UI.md section 5 asks. Until then: the steps to open the
 // account, where each document stands, the account details and how to reach Dynamik.
@@ -133,7 +172,11 @@ export default function Dashboard(props: Props) {
             <PageSection tone="surface">
                 <div className="mx-auto max-w-4xl space-y-6">
                     <h1 className="text-page-title text-ink">{dashboardText.heading}</h1>
-                    <p className={`${panel} text-body text-ink`}>{dashboardText.empty}</p>
+                    {props.advances.length === 0 ? (
+                        <p className={`${panel} text-body text-ink`}>{dashboardText.empty}</p>
+                    ) : (
+                        <AdvanceList advances={props.advances} />
+                    )}
 
                     {settingUp && <SetupTracker {...props} />}
 

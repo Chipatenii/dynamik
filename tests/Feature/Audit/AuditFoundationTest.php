@@ -16,9 +16,10 @@ uses(RefreshDatabase::class);
 
 function ledgerEntry(array $overrides = []): int
 {
+    // Since P1-C6 every entry belongs to a real advance, with the types in SYSTEM_DESIGN.md section 4.
     return DB::table('ledger_entries')->insertGetId(array_merge([
-        'advance_id' => 1,
-        'entry_type' => 'fee_charged',
+        'advance_id' => $overrides['advance_id'] ?? advanceInAutoCheck(readyBorrower())->id,
+        'entry_type' => 'application_fee_charged',
         'amount_ngwee' => 20000,
         'effective_date' => '2027-03-01',
         'created_by' => User::factory()->staff()->create()->id,
@@ -68,6 +69,8 @@ it('refuses ledger entries that break the rules', function (array $entry): void 
     expect(fn () => ledgerEntry($entry))->toThrow(QueryException::class);
 })->with([
     'an unknown entry type' => [['entry_type' => 'bonus']],
+    'a type from the earlier daily-interest rules' => [['entry_type' => 'fee_charged']],
+    'an advance that does not exist' => [['advance_id' => 999999]],
     'a zero amount' => [['amount_ngwee' => 0]],
     'a reversal without its original' => [['entry_type' => 'reversal']],
     'a normal entry pointing at another' => fn () => [['reverses_entry_id' => ledgerEntry()]],

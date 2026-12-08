@@ -1,0 +1,175 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin;
+
+use App\Domain\Applications\Enums\AdvanceStatus;
+use App\Domain\Applications\Exceptions\AdvanceTransitionRefused;
+use App\Domain\Applications\Models\Advance;
+use App\Domain\Applications\Models\AdvanceEvent;
+use App\Domain\Decisioning\Actions\ApproveAdvance;
+use App\Domain\Decisioning\Actions\DeclineAdvance;
+use App\Domain\Decisioning\Models\AdvanceRuleResult;
+use App\Domain\Identity\Enums\StaffPermission;
+use App\Domain\Ledger\Models\LedgerEntry;
+use App\Domain\Payouts\Models\Payout;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\ReasonRequest;
+use App\Http\Support\AdvanceView;
+use App\Http\Support\CurrentStaff;
+use App\Support\LusakaTime;
+use App\Support\Text;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+use InvalidArgumentException;
+
+/**
+ * Advances for staff (PHASES.md P1-C6): every advance by status, one advance with its rule
+ * results, offer, payouts, schedule, ledger and history, and a loan officer's decision on
+ * an advance that failed a rule (SYSTEM_DESIGN.md sections 6.2 and 6.3).
+ */
+final class AdvanceController extends Controller
+{
+    // Salary figures are shown only to loan officers, who decide on them (CLAUDE.md section 6, rule 13).
+    private const SALARY_KEYS = ['confirmed_net_pay_ngwee', 'other_loan_repayments_ngwee'];
+
+    public function index(Request $request): Response
+    {
+        Gate::authorize(StaffPermission::ViewAdvances->value);
+
+        $status = AdvanceStatus::tryFrom($request->string('status')->toString());
+
+        $advances = Advance::query()
+            ->with(['borrower.user:id,name', 'employer:id,name'])
+            ->when($status !== null, fn ($query) => $query->where('status', $status?->value))
+            ->orderByDesc('id')
+            ->paginate(25)
+            ->withQueryString();
+
+        return Inertia::render('admin/advances/index', [
+            'status' => $status?->value,
+            'advances' => $advances->through(fn (Advance $advance): array => AdvanceView::summary($advance) + [
+                'name' => $advance->borrower->user->name,
+                'employer' => $advance->employer->name,
+            ]),
+        ]);
+    }
+
+    public function show(Request $request, Advance $advance): Response
+    {
+        Gate::authorize('view', $advance);
+
+        $staff = CurrentStaff::user($request);
+        $seesSalary = $staff->can(StaffPermission::ReviewAdvances->value);
+        $advance->load(['borrower.user:id,name', 'employer:id,name', 'offer', 'instalments' => fn ($query) => $query->orderBy('number')]);
+
+        return Inertia::render('admin/advances/show', [
+            'advance' => AdvanceView::summary($advance) + [
+                'name' => $advance->borrower->user->name,
+                'borrowerId' => $advance->borrower_id,
+                'employer' => $advance->employer->name,
+                'employeeNumber' => $advance->borrower->employee_number,
+                'reason' => $advance->status_reason,
+            ],
+            'rules' => AdvanceRuleResult::query()->where('advance_id', $advance->id)->orderByDesc('run_at')->orderBy('id')->get()
+                ->map(fn (AdvanceRuleResult $result): array => [
+                    'id' => $result->id,
+                    'rule' => $result->rule->value,
+                    'passed' => $result->passed,
+                    'checked' => self::checked($result->checked, $seesSalary),
+                    'runAt' => LusakaTime::formatDateTimeForTable($result->run_at),
+                ])->all(),
+            'offer' => $advance->offer === null ? null : AdvanceView::offer($advance->offer, $advance) + [
+                'acceptedAt' => $advance->offer->accepted_at === null ? null : LusakaTime::formatDateTimeForTable($advance->offer->accepted_at),
+            ],
+            'figures' => $advance->payout_date === null ? null : AdvanceView::figures($advance),
+            'instalments' => AdvanceView::instalments($advance->instalments),
+            'payouts' => Payout::query()->where('advance_id', $advance->id)->orderBy('attempt')->get()->map(fn (Payout $payout): array => [
+                'id' => $payout->id,
+                'attempt' => $payout->attempt,
+                'status' => $payout->status->value,
+                'amount' => AdvanceView::money($payout->amount_ngwee),
+                'reference' => $payout->provider_reference,
+                'paidOn' => AdvanceView::date($payout->paid_on),
+                'failureReason' => $payout->failure_reason,
+            ])->all(),
+            'ledger' => LedgerEntry::query()->where('advance_id', $advance->id)->orderBy('id')->get()->map(fn (LedgerEntry $entry): array => [
+                'id' => $entry->id,
+                'type' => $entry->entry_type->value,
+                'amount' => AdvanceView::money(abs($entry->amount_ngwee)),
+                'credit' => $entry->amount_ngwee < 0,
+                'date' => LusakaTime::formatForTable($entry->effective_date),
+            ])->all(),
+            'events' => AdvanceEvent::query()->with('actor:id,name')->where('advance_id', $advance->id)->orderBy('id')->get()->map(fn (AdvanceEvent $event): array => [
+                'id' => $event->id,
+                'from' => $event->from_status?->value,
+                'to' => $event->to_status->value,
+                'who' => $event->actor?->name,
+                'reason' => $event->reason,
+                'when' => $event->created_at === null ? null : LusakaTime::formatDateTimeForTable($event->created_at),
+            ])->all(),
+            'canDecide' => $advance->status === AdvanceStatus::OfficerReview && $seesSalary,
+        ]);
+    }
+
+    public function approve(Request $request, Advance $advance, ApproveAdvance $approve): RedirectResponse
+    {
+        Gate::authorize(StaffPermission::ReviewAdvances->value);
+
+        try {
+            $approve->handle($advance, CurrentStaff::user($request));
+        } catch (AdvanceTransitionRefused) {
+            return back()->withErrors(['decision' => Text::get('admin.advance_move_refused')]);
+        } catch (InvalidArgumentException) {
+            return back()->withErrors(['decision' => Text::get('admin.advance_offer_refused')]);
+        }
+
+        return back()->with('status', Text::get('admin.advance_approved'));
+    }
+
+    public function decline(ReasonRequest $request, Advance $advance, DeclineAdvance $decline): RedirectResponse
+    {
+        Gate::authorize(StaffPermission::ReviewAdvances->value);
+
+        try {
+            $decline->handle($advance, CurrentStaff::user($request), $request->reason());
+        } catch (AdvanceTransitionRefused) {
+            return back()->withErrors(['decision' => Text::get('admin.advance_move_refused')]);
+        }
+
+        return back()->with('status', Text::get('admin.advance_declined'));
+    }
+
+    /**
+     * The values a rule compared, ready to show: amounts as money, shares as percentages.
+     *
+     * @param  array<string, string|int|bool|null>  $checked
+     * @return list<array{key: string, value: string|bool|null}>
+     */
+    private static function checked(array $checked, bool $seesSalary): array
+    {
+        $rows = [];
+
+        foreach ($checked as $key => $value) {
+            if (! $seesSalary && in_array($key, self::SALARY_KEYS, true)) {
+                continue;
+            }
+
+            $date = is_string($value) && (str_ends_with($key, '_date') || in_array($key, ['earliest', 'latest'], true)) ? LusakaTime::parseDate($value) : null;
+
+            $rows[] = ['key' => $key, 'value' => match (true) {
+                $date !== null => LusakaTime::formatForTable($date),
+                is_int($value) && str_ends_with($key, '_ngwee') => AdvanceView::money($value),
+                is_int($value) && str_ends_with($key, '_bps') => intdiv($value, 100).'%',
+                is_int($value) => (string) $value,
+                default => $value,
+            }];
+        }
+
+        return $rows;
+    }
+}

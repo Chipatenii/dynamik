@@ -102,7 +102,7 @@ it('lets each role open only its own pages', function (StaffRole $role, array $a
 it('shows each staff member a menu for their role only', function (): void {
     $this->actingAs(staffMember(StaffRole::LoanOfficer), 'staff')
         ->get('/admin')
-        ->assertInertia(fn ($page) => $page->where('staff.permissions', ['view borrowers', 'review kyc']));
+        ->assertInertia(fn ($page) => $page->where('staff.permissions', ['view borrowers', 'review kyc', 'view advances', 'review advances']));
 });
 
 it('finds only staff accounts on staff pages', function (): void {

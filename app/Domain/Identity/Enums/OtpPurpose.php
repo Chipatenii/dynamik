@@ -10,4 +10,6 @@ enum OtpPurpose: string
     case Registration = 'registration';
     case PasswordReset = 'password_reset';
     case NewDevice = 'new_device';
+    // Accepting an advance offer (SYSTEM_DESIGN.md section 6.4).
+    case OfferAcceptance = 'offer_acceptance';
 }
