@@ -1,8 +1,8 @@
 # Dynamik Loan Web App: System Design
 
-> Source of truth for architecture. Mirrors the Claude Doc "Dynamik Loan Web App: System Architecture" (last synced 27 Nov 2026). If you change the design, update this file in the same change and flag it.
+> Source of truth for architecture. Mirrors the Claude Doc "Dynamik Loan Web App: System Architecture" (last synced 27 Nov 2026; this file updated 9 Dec 2026 for Lenco, ExciteSMS, the server and DYN-CR-002, and the Claude Doc still needs the same changes). If you change the design, update this file in the same change and flag it.
 
-One Laravel monolith on one Infratel server runs three portals (borrower, employer, staff) over one PostgreSQL database. Every kwacha movement is written to an append-only ledger, and balances are derived from it. Nothing in the stack needs a service outside Zambia except the SMS gateway, which only receives phone numbers and message text.
+One Laravel monolith on one Infratel server runs three portals (borrower, employer, staff) over one PostgreSQL database. Every kwacha movement is written to an append-only ledger, and balances are derived from it. Two outside services are used: ExciteSMS (hosted in Zambia) for SMS, which only receives phone numbers and message text, and Lenco for mobile money payouts, which receives the payout phone number, name and amount.
 
 ---
 
@@ -20,7 +20,8 @@ One Laravel monolith on one Infratel server runs three portals (borrower, employ
 | Queues and schedules | Database queue driver + Supervisor, `schedule:run` from cron | No Redis needed on a 4 GB server at launch |
 | Documents | `barryvdh/laravel-dompdf` for statements, `maatwebsite/excel` for exports | Light enough for the VM, no headless browser |
 | Files | Private local disk on the server, served only through signed routes | KYC files stay in Zambia and never get a public URL |
-| SMS | One `SmsGateway` interface, provider adapter behind it | Swap providers without touching loan code |
+| SMS | One `SmsGateway` interface, provider adapter behind it. Provider: ExciteSMS (Palnet Solutions, Lusaka), REST API with a Bearer key | Swap providers without touching loan code |
+| Payouts | One `PayoutGateway` interface, manual adapter and Lenco (BroadPay Zambia) adapter behind it | Swap or add providers without touching advance code |
 | Quality | Pest tests, Larastan level 8, Laravel Pint | Loan maths is tested before it ships |
 
 ---
@@ -33,7 +34,7 @@ flowchart LR
     E["Employer HR users<br/>two per employer"]
     S["Dynamik staff<br/>officers, accounts"]
 
-    subgraph VM["Infratel VM, Zambia (4 vCPU, 4 GB RAM, 128 GB SSD)"]
+    subgraph VM["Infratel VM, Zambia (4 GB RAM, 128 GB data disk)"]
         N["Nginx, HTTPS (Let's Encrypt)"]
         subgraph APP["Laravel 12 app (Inertia + React)"]
             P1["Borrower /app"]
@@ -62,7 +63,7 @@ flowchart LR
     W --> BK
 ```
 
-All three user groups reach the same app through Nginx. Advances and the ledger sit in PostgreSQL, the source of truth for every balance. Disbursements by mobile money or bank are made by staff outside the system and recorded in it, so no payment provider is connected at launch. Instant mobile money payouts come later through the `PayoutGateway` (section 6.5), under a separate quotation.
+All three user groups reach the same app through Nginx. Advances and the ledger sit in PostgreSQL, the source of truth for every balance. Disbursements by mobile money or bank are made by staff outside the system and recorded in it, so no payment provider is connected at launch. Instant mobile money payouts come later through the `PayoutGateway` and Lenco (section 6.5), once Dynamik's Lenco merchant account is approved.
 
 ---
 
@@ -85,7 +86,7 @@ Code lives in `app/Domain/<Module>`, each with its own models, actions and event
 | Employer verification | Employer approval of every advance: employment confirmation, net pay amendment, undertaking acceptance, approve or decline | 2 (extra) |
 | Decisioning | `RunAdvanceRules` automatic checks, officer review queue for failures | 2 |
 | Offers | Offer with exact charges, borrower acceptance by OTP, expiry | 2 |
-| Payouts | `PayoutGateway` interface: manual accounts adapter (Phase 2), mobile money API adapter (separate quotation) | 2 and add-on |
+| Payouts | `PayoutGateway` interface: manual accounts adapter and Lenco mobile money adapter | 1 (change request, P1-C6 and P1-C7) |
 | Loan engine | Charges, payroll instalment schedules, early settlement quotes (section 5) | 1 (change request) |
 | Disbursements | Recording payouts by mobile money or bank, 24-hour target tracking | 2 |
 | Collections | Repayment recording and allocation, arrears, penalties, monthly employer deduction lists | 2 |
@@ -104,7 +105,7 @@ The advance row describes the agreement; the ledger records what actually happen
 | --- | --- | --- |
 | `users` | Every login, with a `type` of borrower, staff or employer | email or phone, password, active flag, 2FA secret (encrypted), 2FA recovery codes (hashed) |
 | `borrowers` | Borrower profile | `nrc` (encrypted), `nrc_hash` (unique lookup), phone, employer_id, employee number (unique per employer), account status, account status reason (shown to the borrower when rejected or suspended), KYC status, employer_confirmed_by/at, lender_confirmed_by/at |
-| `payout_accounts` | Where advances are paid | borrower_id, provider (MTN or Airtel), number (encrypted), registered name from the provider, name-match result, verified_at |
+| `payout_accounts` | Where advances are paid | borrower_id, provider (MTN, Airtel or Zamtel), number (encrypted), registered name from the provider, name-match result, verified_at |
 | `kyc_documents` | Uploaded identity files | type, private path, SHA-256 hash, review status, rejection reason shown to the borrower, reviewed_by, reviewed_at |
 | `employers` | MOU partners | MOU reference and dates, payday day-of-month, repayment method, `max_tenure_months`, `payroll_cutoff_days` (default 7), contract-expiry rule, status |
 | `employer_users` | Portal logins | employer_id, user_id, at most two active per employer |
@@ -366,9 +367,19 @@ Every rule result (pass or fail, with values) is stored on the advance for audit
 | Stage | How "Get paid" works |
 | --- | --- |
 | Until the mobile money integration is live | The request goes to the accounts queue. Accounts send the money from Dynamik's mobile money account and record the reference. 24-hour target applies. |
-| After the integration (separate quotation, `PHASES.md`) | The `ProcessPayout` job sends the money through the provider's disbursement API and confirms it by callback. Accounts handle failures only. |
+| After the Lenco account is approved (`PHASES.md` P1-C7) | The `ProcessPayout` job sends the money through Lenco's transfer to mobile money API (MTN, Airtel and Zamtel) and confirms it by webhook. Accounts handle failures only. |
 
 The `PayoutGateway` interface is the same in both stages, so the integration replaces the manual adapter without changing advance code.
+
+**Lenco adapter rules**
+
+- Provider: Lenco (BroadPay Zambia), chosen 9 Dec 2026 over ZynlePay for its lower payout fees. Build against Lenco's official API documentation (`lenco-api.readme.io`). No third-party SDK without Innocent's approval.
+- Every payout carries the advance's fixed idempotency key as its Lenco reference, including retries.
+- Webhooks are accepted only after checking the `X-Lenco-Signature` header: an HMAC SHA-512 of the raw body, keyed with the SHA-256 hash of the API token, compared in constant time. Unsigned or mismatched calls are rejected and logged without their body.
+- On a timeout, ask Lenco for the transfer status by reference before any retry, so an advance is never paid twice.
+- Ledger entries are written only when Lenco confirms the transfer (webhook or status check).
+- The API token and account ID live only in the server `.env`.
+- Not in scope: a second (backup) gateway, automatic switching between gateways, and Lenco mobile money collections for repayments. Each needs a separate quotation (`PHASES.md` section 4).
 
 ---
 
@@ -389,9 +400,11 @@ Scheduled jobs only find the work and queue it; queued jobs do the work one adva
 | `CheckDiskUsage` | Hourly | Emails the alert address when the disk is 80% full, at most once a day while it stays full |
 | `ExpireOffers` | Every 15 minutes | Expires offers not accepted in time and notifies the borrower |
 | `ProcessPayout` | Queued on "Get paid" | Sends the payout through the `PayoutGateway`; manual adapter places it in the accounts queue |
-| `ReconcilePayouts` | Daily, 03:00 | Matches payouts against provider statements (once the integration is live) and flags mismatches |
+| `ReconcilePayouts` | Daily, 03:00 | Matches payouts against Lenco's transaction records (once the integration is live) and flags mismatches |
 | `SendSms` / `SendEmail` | Queued on demand | Talks to the provider, retries with back-off, logs to `notifications` |
+| `CheckSmsDelivery` | Queued a few minutes after each SMS | Asks ExciteSMS for the message status by its `uid` (the provider has no delivery callbacks) and updates the `notifications` row |
 | `GenerateStatement` | Queued on demand | Builds a PDF statement from the ledger |
+| `GenerateClosureLetter` | Queued when an advance becomes Repaid | Builds the loan closure letter PDF (`PHASES.md` P2-16) |
 
 OTP codes go out on a separate high-priority queue so a batch of reminders never delays someone trying to log in.
 
@@ -421,7 +434,8 @@ OTP codes go out on a separate high-priority queue so a batch of reminders never
 **Data protection (Data Protection Act, 2021)**
 
 - All borrower data and backups stay on Infratel infrastructure in Zambia.
-- The SMS provider receives only a phone number and message text, never NRC or financial details.
+- The SMS provider (ExciteSMS, hosted in Zambia) receives only a phone number and message text, never NRC or financial details.
+- Lenco receives only what a payout needs: the borrower's mobile money number, the registered name and the amount. Where Lenco processes and stores this must be confirmed in writing before go-live.
 - A borrower can download their data and statements from their dashboard.
 - Dynamik is the data controller and remains responsible for its registration, privacy notice and data protection officer. The system supports these duties but doesn't replace them.
 
@@ -429,7 +443,15 @@ OTP codes go out on a separate high-priority queue so a batch of reminders never
 
 ## 9. Infrastructure and deployment
 
-Everything runs on one Infratel VM hosted in Zambia: 4 vCPU, 4 GB RAM, 128 GB SSD, Ubuntu 24.04, with backups to Infratel's backup site.
+Everything runs on one Infratel VM hosted in Zambia (Azure Stack Hub, location "zambia"), with backups to Infratel's backup site.
+
+| Item | Value |
+| --- | --- |
+| VM size | Standard F2s v2: 2 vCPU, 4 GB RAM. The quote (012024--P002) was for 4 vCPU; the resize (for example to F4s v2) is being agreed with Infratel |
+| OS disk | 30 GB Premium SSD: the operating system and installed software only |
+| Data disk | 128 GB Premium SSD, mounted at `/data`: PostgreSQL data, private uploads, logs and local backups |
+| Temporary disk | Azure's temporary disk (usually `/mnt`) is wiped on resize or restart. Nothing is ever stored there |
+| OS | Ubuntu 24.04 |
 
 | Component | Setup |
 | --- | --- |
@@ -439,7 +461,7 @@ Everything runs on one Infratel VM hosted in Zambia: 4 vCPU, 4 GB RAM, 128 GB SS
 | Workers | Supervisor running two default queue workers and one high-priority worker for OTP |
 | Scheduler | One cron line running `php artisan schedule:run` every minute |
 | Firewall | UFW open on 22, 80 and 443 only; Fail2ban on SSH |
-| SSH | Key-only login, root login disabled, a separate deploy user |
+| SSH | Key-only login, root login disabled, a separate deploy user. Inbound ports also limited in Infratel's network security group |
 | Updates | `unattended-upgrades` for security patches |
 
 **Domains**
@@ -485,6 +507,21 @@ Build behind config. The default applies only if Innocent confirms it.
 | 3 | In what order do repayments clear on part payments? | Allocation of payments | Penalty, charges, then principal |
 | 4 | What exactly is the contract-expiry rule? | Caps the repayment date for contract staff | Final repayment date must fall before the contract end date |
 
+### Waiting for the client (questions sent 9 Dec 2026)
+
+Do not build these as final until the answers are recorded here.
+
+| # | Question | Affects |
+| --- | --- | --- |
+| 5 | Which employer application fields are compulsory, and which company documents must employers upload | P1-D2, P1-D3 |
+| 6 | Who at Dynamik approves new employers, and must the signed agreement exist before employees are confirmed | P1-D4, P1-D5 |
+| 7 | Are two employer portal users enough | P1-X2 |
+| 8 | Which employees qualify (contract types, probation or minimum service) | P2-04, automatic rules |
+| 9 | Do all employers pay monthly at launch | Loan engine (monthly paydays only today) |
+| 10 | Do employers remit one combined payment or one per employee, and does a deducted but not yet remitted repayment count as paid | P2-10, arrears |
+| 11 | Name, title and signature for the loan closure letter | P2-16 |
+| 12 | Lenco go-ahead and the status of Dynamik's money lender's licence | P1-C7 |
+
 ### Resolved
 
 | Topic | Answer | Date |
@@ -501,5 +538,8 @@ Build behind config. The default applies only if Innocent confirms it.
 | Late payout | Charges and schedule are recalculated from the actual payout date. The offer says figures are final at payout, and the borrower is sent the new amounts if they change | 27 Nov 2026 |
 | Offer expiry | 24 hours | 26 Nov 2026 |
 | Employer verification | The employer approves every advance | 25 Nov 2026 |
-| Payout provider | Zynle Technologies (ZynlePay); manual payouts until Dynamik's account is approved | 25 Nov 2026 |
+| Payout provider | Lenco (BroadPay Zambia), replacing ZynlePay for lower payout fees; manual payouts until Dynamik's Lenco account is approved | 9 Dec 2026 (ZynlePay chosen 25 Nov 2026) |
+| SMS provider | ExciteSMS (Palnet Solutions), hosted in Zambia. Sender ID `DYNAMIK`, OTP and transactional messages only. SMS credit is supplied by Ostento Media Agency | 4 Dec 2026 |
+| Employer self-registration | Added at no charge (DYN-CR-002); design to be added before building | 9 Dec 2026 |
+| Loan closure letter | Added to Phase 2 at no charge (P2-16) | 9 Dec 2026 |
 | Multi-month payroll advances | In scope, tenure set per employer | 25 Nov 2026 |

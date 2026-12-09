@@ -12,7 +12,7 @@ This app holds borrower identity documents, salary data and money balances for a
 - **Built by:** Innocent Manda t/a Ostento Media Agency.
 - **What it does:** borrowers register (NRC + phone OTP), complete KYC once, apply for advances against their net pay, and repay by payroll deduction or direct settlement. Employers verify their staff through a portal. Dynamik staff review, approve, disburse and collect.
 - **Three portals, one Laravel app:** `/app` (borrowers), `/employer` (employer HR users), `/admin` (Dynamik staff).
-- **Hosting:** one Infratel VM in Zambia (4 vCPU, 4 GB RAM, 128 GB SSD, Ubuntu 24.04). All personal data and backups must stay in Zambia.
+- **Hosting:** one Infratel VM in Zambia (Ubuntu 24.04, 4 GB RAM, 30 GB OS disk and a 128 GB data disk at `/data`; CPU resize to 4 vCPU being agreed). Live site `dynamik.co.zm`, staging `staging.dynamik.co.zm`. All personal data and backups must stay in Zambia. Details in `SYSTEM_DESIGN.md` section 9.
 - **Source of truth for design:** [`SYSTEM_DESIGN.md`](SYSTEM_DESIGN.md). See section 1A below.
 
 ## 0. Project documents and reading order
@@ -25,6 +25,8 @@ This app holds borrower identity documents, salary data and money balances for a
 | 4 | `BRAND_UI.md` | How it looks and how its text is written |
 | 5 | `CONTENT.md` | What it says about the company, products and contacts |
 | 6 | `SECURITY.md` | The 14-point security checklist, with how to implement and verify each item |
+
+`AGENTS.md` points other AI coding tools (Codex, ChatGPT, Copilot and others) to this file. This file is the source of the rules for every agent; if the two ever differ, this file wins.
 
 **Phase gate:** before starting any task, check `PHASES.md` section 0. If the work belongs to a locked phase, a locked extra, Phase 3 or the "Not in any phase" list, stop and say so. Do not build it, stub it or prepare tables for it.
 
@@ -189,12 +191,15 @@ Only these are confirmed. The formulas are in `SYSTEM_DESIGN.md` section 5. Ever
 - **Launch product:** Payday Salary Advance, for employees of MOU employers only. Two repayment types: payroll-deducted (monthly instalments) and non-payroll (direct settlement, one repayment).
 - **Account approval (25 Nov 2026):** a borrower registers and uploads KYC; their employer confirms they are an employee; Dynamik staff then confirm the account. Only Active accounts can apply.
 - **Advance approval (25 Nov 2026):** the employer approves every advance; the system runs the automatic rules (`SYSTEM_DESIGN.md` section 6.3); if all pass, the offer goes to the borrower without a loan officer; if any fail, a loan officer reviews it.
-- **Offer and payout:** the borrower accepts or rejects the offer with an OTP, then taps "Get paid". Payouts go through ZynlePay once Dynamik's account is approved; until then they go to the accounts queue and are recorded manually.
+- **Offer and payout:** the borrower accepts or rejects the offer with an OTP, then taps "Get paid". Payouts go through Lenco (BroadPay Zambia) once Dynamik's Lenco merchant account is approved; until then they go to the accounts queue and are recorded manually. Lenco replaced ZynlePay on 9 Dec 2026 for its lower payout fees (Innocent).
 - **Offer expiry:** 24 hours.
 - **Late payout (27 Nov 2026):** if payout happens on a later day than the offer was accepted, the charges and repayment schedule are recalculated from the actual payout date. The rates stay as snapshotted. The offer says the figures are final on the day of payout, and if they change, the borrower gets a message with the new amounts when the payout is confirmed (Innocent, 27 Nov 2026).
 - **Notifications:** Dynamik staff are notified at every step of the account and advance flow.
 - **KYC:** captured once at registration. Each application needs only the latest 1-month payslip.
 - **Reminders:** 7, 3 and 1 day before each repayment date, and on the day.
+- **SMS provider (4 Dec 2026):** ExciteSMS (Palnet Solutions, Lusaka, hosted in Zambia), behind `SmsGateway`. Sender ID `DYNAMIK`. OTP and transactional messages only, never promotional. Until MTN approves the sender ID, MTN numbers receive nothing; Airtel and Zamtel use a temporary sender name.
+- **Employer self-registration (9 Dec 2026):** added at no charge as DYN-CR-002 (`PHASES.md` section 1D). Fields and documents follow the client's answers only.
+- **Loan closure letter (9 Dec 2026):** added to Phase 2 at no charge (`PHASES.md` P2-16).
 
 **Pricing and charges (27 Nov 2026)**
 - **Minimum advance:** K500.
@@ -230,6 +235,8 @@ If a task touches any of these, implement behind config or a clearly named setti
 3. Repayment allocation order on part payments.
 4. Exact contract-expiry rule.
 
+**Waiting for the client (questions sent 9 Dec 2026, `SYSTEM_DESIGN.md` section 10):** employer application fields and documents, who approves employers, number of employer users, employee eligibility, payroll frequency, employer remittance and when a deduction counts as paid, the closure letter signatory, and the Lenco go-ahead with the licence status. Do not guess any of these.
+
 ---
 
 ## 9. Code standards
@@ -242,6 +249,16 @@ If a task touches any of these, implement behind config or a clearly named setti
 - Migrations: never edit a migration that has been run in staging or production. Create a new one. Every migration must have a working `down()` unless it is destructive by design, in which case say so.
 - No N+1 queries in lists and reports: eager-load, and add a test or query-count assertion for heavy pages.
 - Keep functions small and named for what they do. Comments explain *why*, not *what*.
+- Controllers pass explicit fields from `$request->validated()` or `$request->safe()->only([...])` to the action. Request and response objects stay at the HTTP boundary.
+- Related writes that must succeed together run in one `DB::transaction()`. Jobs, emails, SMS and webhooks that depend on saved data are dispatched after commit (`afterCommit()`), never from inside a transaction that may roll back.
+- `Model::shouldBeStrict()` is on outside production (`AppServiceProvider`). Keep it on: it catches lazy loading, missing attributes and silently discarded fields.
+- Every list screen and endpoint is paginated, with a default page size, a maximum page size and a fixed sort order. Bulk work runs in bounded batches.
+- Fetch only the columns a screen needs. Check query count when changing a heavy page, a report or a filter that may need an index.
+- Background jobs, webhooks and payouts must be safe to run twice: idempotency keys, unique constraints or state checks before acting.
+- Verify every incoming webhook signature before reading its content (Lenco: `SECURITY.md` item 9).
+- Migrations are additive and backward-compatible. When a change alters stored data or a public contract, write the rollout and rollback steps in the summary.
+- **Tailwind:** brand tokens only (`BRAND_UI.md` section 2). No arbitrary values such as `w-[347px]` or `text-[#1a2b3c]`; add a named token when the approved design needs a new value. Map variants to complete class strings (never build class names like `text-${color}`). Extract repeated class groups into a React component; do not use `@apply` to hide them. Write base classes first, then responsive overrides from small to large. `clsx` and `tailwind-merge` are not installed: do not add them without asking (section 2).
+- **React screens:** every data screen has loading, empty, success and error states. Keep keyboard access, focus order and accessible names on every interactive element.
 
 ## 10. Testing requirements
 
@@ -253,22 +270,56 @@ A change is not done until its tests exist and pass.
 4. **Authorisation tests:** borrower A cannot see borrower B; employer X cannot see employer Y's staff; a user without permission gets 403; approver cannot disburse the same advance.
 5. **Upload tests:** wrong MIME type rejected, oversized file rejected, file not reachable by public URL.
 6. Use factories with fake data only. Never copy production data into tests.
+7. **Never delete, skip, focus or weaken an existing test** to make a build pass. No `->skip()`, `->only()`, `->todo()` or loosened assertions. If expected behaviour really changes, get Innocent's approval first and update the test to cover the approved behaviour.
+8. A bug fix starts with a test that reproduces the bug.
 
 ## 11. Workflow for every task
 
-1. Restate the task in one or two sentences, give the phase item ID from `PHASES.md` (e.g. `P1-05`) and confirm it is unlocked, name the `SYSTEM_DESIGN.md` sections it touches, and list the files you expect to change.
-2. If the task touches money, ledger, auth, KYC or open rules (section 8), state the risks and ask before writing code if anything is unclear.
-3. Read the relevant existing code first.
-4. Make the smallest change that does the job. Do not refactor unrelated code in the same change.
-5. Write or update tests.
-6. Run, and report the actual results of:
-   ```bash
-   ./vendor/bin/pest
-   ./vendor/bin/phpstan analyse
-   ./vendor/bin/pint --test
-   npm run typecheck && npm run lint
-   ```
-7. Summarise: what changed, what was tested, what could not be verified, any open questions, and whether `SYSTEM_DESIGN.md` needed (or now needs) an update.
+### Plan first, then wait for approval
+
+1. Run `git status --short` and check for changes already in progress. Read this file, `PHASES.md` and the `SYSTEM_DESIGN.md` sections the task touches.
+2. **Discovery is read-only.** Inspect code, migrations, tests and config. Do not write files, install packages, run migrations or change any outside service until Innocent approves the plan.
+3. Trace the feature from its entry point through validation, authorisation, business logic and storage. Check schema claims against the migrations, and package APIs against the installed version in `vendor/` or `node_modules/`.
+4. Give a short plan:
+
+   | Plan item | What to include |
+   | --- | --- |
+   | Task | The request in one or two sentences, its phase item ID (e.g. `P1-05`) and confirmation that it is unlocked |
+   | Scope | The `SYSTEM_DESIGN.md` sections touched and the files likely to change |
+   | Data flow | Entry point, validation and authorisation, the action, and the data or screen it produces |
+   | Edge cases | Failure, empty, permission, retry, concurrency and month-end cases that apply |
+   | Risks | Anything touching money, the ledger, auth, KYC or an open rule (section 8), stated plainly |
+   | Checks | The exact checks you will run, and any new focused test |
+
+5. Label important findings **confirmed** (seen in code or docs), **assumed** or **open**. Open product, permission or schema questions go to Innocent before any code.
+6. Approval of a plan covers its implementation. Ask again if the work grows into a different feature, package, public contract, permission model or data migration.
+7. For questions and reviews, inspect and report. Do not change files.
+
+### Build
+
+8. Make the smallest change that does the job, one feature or fix at a time. Reuse the existing structure. Leave unrelated files, formatting and other people's changes alone.
+9. Fix problems where they start, in the layer that owns them.
+10. Write or update tests (section 10).
+
+### Check and hand over
+
+11. Run, and report the actual results of:
+    ```bash
+    ./vendor/bin/pest
+    ./vendor/bin/phpstan analyse
+    ./vendor/bin/pint --test
+    npm run typecheck
+    npm run lint
+    git diff --check
+    ```
+    Run them one by one so one failure does not hide the others. If a check fails, fix it when it is in scope; otherwise report it with the evidence. If a command could not run, name it and say why.
+12. Read the full diff and compare it with the approved plan before handing over.
+13. Summarise: what changed, what was tested and the exact results, what could not be verified, open questions, whether `SYSTEM_DESIGN.md` needed an update, the branch or commit, and the next unfinished step.
+14. When resuming earlier work, check `git status` and the diff first, and recheck any earlier finding that later changes may have affected.
+
+### Protect the checks
+
+15. Do not change `CLAUDE.md`, `AGENTS.md`, `phpstan.neon`, `pint.json`, `phpunit.xml`, `eslint.config.js`, `tsconfig.json`, the test suite set-up or any security control without Innocent's approval. Use the existing checks while investigating failures.
 
 ## 12. Never do these
 
@@ -283,6 +334,8 @@ A change is not done until its tests exist and pass.
 - Never run destructive commands (`migrate:fresh`, `db:wipe`, `DROP`, `rm -rf`, `git push --force`) unless explicitly asked in this conversation, and never against production.
 - Never push, deploy or merge without Innocent's explicit instruction.
 - Never mark work as complete when tests were not run or are failing.
+- Never delete, skip, focus or weaken a test, and never change lint, static analysis or test configuration, without Innocent's approval.
+- Never write files or change project state before the plan is approved (section 11).
 - Never deviate from `SYSTEM_DESIGN.md` without flagging it and getting approval first.
 - Never report a `SECURITY.md` item as passing without running its check and showing the output.
 - Never build, stub or prepare anything from a locked phase, Phase 3 (collateral-backed loans) or the "Not in any phase" list in `PHASES.md`.

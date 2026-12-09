@@ -58,7 +58,7 @@ Innocent updates this table as the project moves. Claude reads it before every t
 | P1-08 | Staff admin login with 2FA; KYC review and account approval or rejection after the employer confirms (account lifecycle in `SYSTEM_DESIGN.md` section 6.1) | `SYSTEM_DESIGN.md` sections 3 and 8, `SECURITY.md` items 2, 5, 13 |
 | P1-09 | Staff accounts and roles (Admin, Loan officer, Accounts, Viewer) and activity log | `SYSTEM_DESIGN.md` section 8 (Access, Audit) |
 | P1-10 | Audit foundation: activity log on all models, `ledger_entries` table with its no-update/no-delete triggers (no money actions yet) | `SYSTEM_DESIGN.md` section 4 |
-| P1-11 | SMS gateway interface and OTP sending on the high-priority queue | `SYSTEM_DESIGN.md` sections 1 and 7 |
+| P1-11 | SMS gateway interface, the ExciteSMS adapter with `CheckSmsDelivery`, and OTP sending on the high-priority queue | `SYSTEM_DESIGN.md` sections 1 and 7 |
 | P1-12 | Monitoring: `/health` endpoint, log rotation, disk alert | `SYSTEM_DESIGN.md` section 9 |
 
 > **Note on P1-04:** the estimator was built on the earlier daily-interest rules. It is rebuilt on the confirmed rules under P1-C3. Keep the "Indicative only" label, as real advances depend on the employer's settings and the actual payout date.
@@ -83,9 +83,9 @@ Paid (2 Dec 2026). C1 to C4 and C7 are unlocked; C5 and C6 start when Innocent s
 | P1-C4 | Employer settings: maximum tenure in months and payroll cut-off days (default 7, editable) | `SYSTEM_DESIGN.md` sections 4 and 5.4 |
 | P1-C5 | Instalment schedules and multi-month deduction lists per employer (`instalments` table, `BuildDeductionSchedules`) | `SYSTEM_DESIGN.md` sections 4 and 7 |
 | P1-C6 | Automatic rules, offers with OTP acceptance and 24-hour expiry, "Get paid" with the manual payout adapter, payout accounts with name check, staff notifications at every step | `SYSTEM_DESIGN.md` sections 6.2 to 6.5 |
-| P1-C7 | ZynlePay payout adapter for `PayoutGateway` (MTN and Airtel), signed callbacks, `ReconcilePayouts`, payout wallet balance alert. Switched on only when Dynamik's ZynlePay merchant account is approved (needs the money lender's licence); until then payouts use the manual adapter | `SYSTEM_DESIGN.md` sections 6.5 and 7, `SECURITY.md` items 3 and 9 |
+| P1-C7 | Lenco (BroadPay Zambia) payout adapter for `PayoutGateway` (MTN, Airtel and Zamtel), signed webhooks, status check before retry, `ReconcilePayouts`, payout balance alert. Replaces the ZynlePay adapter at no change in price (decided 9 Dec 2026). Switched on only when Dynamik's Lenco merchant account is approved; until then payouts use the manual adapter | `SYSTEM_DESIGN.md` sections 6.5 and 7, `SECURITY.md` items 3 and 9 |
 
-**Build order:** C2, C3 and C4 first, then C1, then C7. C5 and C6 depend on the advance model (P2-08) and start only when Innocent says so. Use ZynlePay's official API documentation; do not add a third-party SDK without Innocent's approval. API credentials live only in the server `.env`.
+**Build order:** C2, C3 and C4 first, then C1, then C7. C5 and C6 depend on the advance model (P2-08) and start only when Innocent says so. Use Lenco's official API documentation; do not add a third-party SDK without Innocent's approval. API credentials live only in the server `.env`.
 
 ### 1D. DYN-CR-002: employer self-registration (no charge, 9 Dec 2026)
 
@@ -182,12 +182,14 @@ Do not build any of these. If a task seems to need one, stop and say so.
 
 | Item | Note |
 | --- | --- |
-| Automatic mobile money and bank **collections** (taking repayments) | Not quoted. Repayments are recorded by staff. Payout disbursements are in change request DYN-CR-001 (P1-C6, P1-C7). |
+| Automatic mobile money and bank **collections** (taking repayments) | Not quoted. Repayments are recorded by staff. Lenco can collect by mobile money prompt; offered to the client as a separate quotation on 9 Dec 2026. Payout disbursements are in change request DYN-CR-001 (P1-C6, P1-C7). |
+| Backup payout gateway and automatic switching between gateways | Not quoted. The `PayoutGateway` interface allows it later. |
 | Bank direct debit integration | Quoted once the client's bank is confirmed. |
 | Credit bureau integration | Not quoted. |
 | Detailed reporting add-ons (offered to the client on 9 Dec 2026, quoted separately when he chooses) | Pack A management reports: portfolio summary, overdue loans by age, employer share of the loan book, income from fees and interest, approval funnel, returning borrowers, near-limit applications, staff actions download. Pack B employer payments: remittance reconciliation and write-offs. Pack C finance: accounting software export and cash flow forecast. Pack D: credit bureau export. |
 | Native Android or iOS apps | The PWA covers the app experience. |
 | Business email setup (info@dynamik.co.zm) | Parked by Innocent; handled separately. |
+| SMS credit | Supplied by Ostento Media Agency (ExciteSMS bundles, sender ID `DYNAMIK`); billed separately from the app build. The ExciteSMS adapter itself is part of P1-11. |
 | Data Protection Commission registration | Dynamik's responsibility; Ostento may facilitate under a separate fee. Never the DPO role or legal review. |
 | Terms and conditions, privacy notice and loan agreement text | Supplied by Dynamik. Claude never writes legal text. |
 
