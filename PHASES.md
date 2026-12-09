@@ -23,7 +23,8 @@ Innocent updates this table as the project moves. Claude reads it before every t
 | Company profile and brand identity | Delivered. Not part of the app build. |
 | Phase 2 core | **Locked.** Starts after Phase 1 approval and payment of K10,000. |
 | Phase 2 extras (employer verification, loan extensions) | **Locked.** Payable with Phase 2 (K4,000). |
-| Change request DYN-CR-001: Phase 1 additions (K5,500) | Approved 27 Nov 2026. Paid (confirmed by Innocent on 2 Dec 2026). **Items C1 to C4 and C7 unlocked.** Items C5 and C6 also need the advance model (P2-08); Innocent decides when they start. See section 1C. |
+| Change request DYN-CR-001: Phase 1 additions (K5,500) | Approved 27 Nov 2026. K3,000 paid; K2,500 balance due after 9 Dec 2026 (confirmed by Innocent on 9 Dec 2026). **Items C1 to C4 and C7 unlocked.** Items C5 and C6 also need the advance model (P2-08); Innocent decides when they start. See section 1C. |
+| DYN-CR-002: employer self-registration (no charge) | Offered to the client as a courtesy, 9 Dec 2026. **Unlocked, priority.** Field and document lists wait for the client's answers. See section 1D. |
 | Phase 3 (collateral-backed loans) | **Not quoted.** Do not build. |
 | Loan rules (`SYSTEM_DESIGN.md` section 5) | Confirmed 27 Nov 2026. Five minor rules still open (`SYSTEM_DESIGN.md` section 10). |
 
@@ -86,6 +87,20 @@ Paid (2 Dec 2026). C1 to C4 and C7 are unlocked; C5 and C6 start when Innocent s
 
 **Build order:** C2, C3 and C4 first, then C1, then C7. C5 and C6 depend on the advance model (P2-08) and start only when Innocent says so. Use ZynlePay's official API documentation; do not add a third-party SDK without Innocent's approval. API credentials live only in the server `.env`.
 
+### 1D. DYN-CR-002: employer self-registration (no charge, 9 Dec 2026)
+
+Offered to the client at no charge. It extends the existing employer setup and portal (P1-X1, P1-X2) and replaces staff-only employer creation for new partners. Staff can still create employers directly.
+
+| ID | Item | Design reference |
+| --- | --- | --- |
+| P1-D1 | Employer signup on the public site: account, email and phone verification, 2FA, password reset | To be added to `SYSTEM_DESIGN.md` before building (Innocent approves the design first) |
+| P1-D2 | Partnership application form, saved as a draft and submitted for review. Fields: only those the client confirms from his application form | As above |
+| P1-D3 | Company document uploads (KYB) on the private disk, with the same upload rules as borrower KYC. Documents: only those the client confirms | As above, `SECURITY.md` items 9 and 14 |
+| P1-D4 | Dynamik review: approve, reject, or request changes with a reason; the employer sees the status and resubmits. Statuses: Draft, Submitted, Changes requested, Approved, Rejected | As above |
+| P1-D5 | Approval makes the employer an active partner in the existing portal; Dynamik still sets the MOU, payday, cut-off, tenure, repayment method and rates | `SYSTEM_DESIGN.md` sections 3 and 4 (Employers) |
+
+**Not included:** online e-signatures (signed agreements and declarations are uploaded as documents), weekly or fortnightly payroll, and anything in the reporting add-ons in section 4.
+
 ### Phase 1 is ready for client review when
 
 - [ ] All unlocked items are built and pass the tests required in `CLAUDE.md` section 10.
@@ -121,6 +136,7 @@ Paid (2 Dec 2026). C1 to C4 and C7 are unlocked; C5 and C6 start when Innocent s
 | P2-13 | SMS and email notifications: approval, disbursement, reminders 7, 3 and 1 day before and on the due date | `SYSTEM_DESIGN.md` section 7, `BRAND_UI.md` section 7 |
 | P2-14 | Reports: disbursements, collections, arrears, per-employer summaries, Excel and PDF export | `SYSTEM_DESIGN.md` section 3 (Reporting) |
 | P2-15 | Daily ledger reconciliation job | `SYSTEM_DESIGN.md` section 7 (`ReconcileLedger`) |
+| P2-16 | Loan closure letter (PDF): the borrower downloads it once an advance is fully repaid. No charge (agreed 9 Dec 2026). Wording and signatory from the client | To be added to `SYSTEM_DESIGN.md` with P2-12 statements |
 
 ### 2B. Extras (locked, payable with Phase 2: K4,000)
 
@@ -169,6 +185,7 @@ Do not build any of these. If a task seems to need one, stop and say so.
 | Automatic mobile money and bank **collections** (taking repayments) | Not quoted. Repayments are recorded by staff. Payout disbursements are in change request DYN-CR-001 (P1-C6, P1-C7). |
 | Bank direct debit integration | Quoted once the client's bank is confirmed. |
 | Credit bureau integration | Not quoted. |
+| Detailed reporting add-ons (offered to the client on 9 Dec 2026, quoted separately when he chooses) | Pack A management reports: portfolio summary, overdue loans by age, employer share of the loan book, income from fees and interest, approval funnel, returning borrowers, near-limit applications, staff actions download. Pack B employer payments: remittance reconciliation and write-offs. Pack C finance: accounting software export and cash flow forecast. Pack D: credit bureau export. |
 | Native Android or iOS apps | The PWA covers the app experience. |
 | Business email setup (info@dynamik.co.zm) | Parked by Innocent; handled separately. |
 | Data Protection Commission registration | Dynamik's responsibility; Ostento may facilitate under a separate fee. Never the DPO role or legal review. |
