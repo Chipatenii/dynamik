@@ -245,6 +245,7 @@ If a task touches any of these, implement behind config or a clearly named setti
 1. Day numbering for the employer alerts and hold: taken as days after payday (day 4, 7 and 10).
 2. Non-payroll part payments: charges are not recalculated (assumed, not yet confirmed by the client).
 3. Lenco live payouts wait for Dynamik's money lender's licence.
+4. Contract end: whether the final repayment may fall on the contract end date itself. Taken as strictly before until the client confirms (`advances.final_repayment_may_fall_on_contract_end`, Innocent, 11 Dec 2026).
 
 ---
 

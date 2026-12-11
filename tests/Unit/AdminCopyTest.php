@@ -165,15 +165,12 @@ it('uses only the listed wording in the staff portal', function (): void {
         'For payroll deduction, 1 to 12 months',
         'Payroll cut-off in days',
         'A payout closer than this to payday is first deducted on the following payday',
-        'Contract end dates',
         'Status',
         'Save employer',
         'Add employer',
         'Back to employers',
         'Payroll deduction',
         'Direct settlement',
-        'Not applicable',
-        'Final repayment before the contract ends',
         'Active',
         'Inactive',
         'Payroll settings',
@@ -275,7 +272,6 @@ it('uses only the listed wording in the staff portal', function (): void {
         'Limit share',
         'At least the minimum',
         'Overdue advances',
-        'Contract rule',
         'Contract end date',
         'Months',
         'Most months allowed',
@@ -374,6 +370,13 @@ it('uses only the listed wording in the staff portal', function (): void {
         'Amount',
         'of',
         'Total',
+        // Probation and contract rules, client 10 December 2026 (11 December). Awaiting Innocent's approval.
+        'Probation',
+        'Employment',
+        'Final repayment date',
+        'Past probation',
+        'Permanent',
+        'Fixed-term',
     ]);
 });
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Employers\Data;
 
-use App\Domain\Employers\Enums\ContractExpiryRule;
 use App\Domain\Employers\Enums\EmployerStatus;
 use App\Domain\Employers\Enums\RepaymentMethod;
 use Carbon\CarbonImmutable;
@@ -23,7 +22,6 @@ final readonly class EmployerDetails
         public RepaymentMethod $repaymentMethod,
         public int $maxTenureMonths,
         public int $payrollCutoffDays,
-        public ContractExpiryRule $contractExpiryRule,
         public EmployerStatus $status,
     ) {}
 
@@ -42,7 +40,6 @@ final readonly class EmployerDetails
             // A direct settlement advance is repaid in one amount (CONTENT.md section 4: 1 month).
             'max_tenure_months' => $this->repaymentMethod === RepaymentMethod::PayrollDeduction ? $this->maxTenureMonths : 1,
             'payroll_cutoff_days' => $this->payrollCutoffDays,
-            'contract_expiry_rule' => $this->contractExpiryRule,
             'status' => $this->status,
         ];
     }

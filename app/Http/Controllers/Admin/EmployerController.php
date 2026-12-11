@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Domain\Employers\Actions\CreateEmployer;
 use App\Domain\Employers\Actions\UpdateEmployer;
-use App\Domain\Employers\Enums\ContractExpiryRule;
 use App\Domain\Employers\Enums\EmployerStatus;
 use App\Domain\Employers\Enums\RepaymentMethod;
 use App\Domain\Employers\Models\Employer;
@@ -116,7 +115,6 @@ final class EmployerController extends Controller
             'repaymentMethod' => $employer->repayment_method->value,
             'maxTenureMonths' => $employer->max_tenure_months,
             'payrollCutoffDays' => $employer->payroll_cutoff_days,
-            'contractExpiryRule' => $employer->contract_expiry_rule->value,
             'status' => $employer->status->value,
         ];
     }
@@ -128,7 +126,6 @@ final class EmployerController extends Controller
     {
         return [
             'repaymentMethods' => array_map(fn (RepaymentMethod $method): string => $method->value, RepaymentMethod::cases()),
-            'contractRules' => array_map(fn (ContractExpiryRule $rule): string => $rule->value, ContractExpiryRule::cases()),
             'statuses' => array_map(fn (EmployerStatus $status): string => $status->value, EmployerStatus::cases()),
         ];
     }

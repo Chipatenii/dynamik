@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Affordability\Enums\EmploymentType;
 use App\Domain\Affordability\Models\AffordabilityAssessment;
 use App\Domain\Applications\Enums\AdvanceStatus;
 use App\Domain\Applications\Models\Advance;
@@ -14,6 +15,7 @@ use App\Domain\Kyc\Enums\KycStatus;
 use App\Domain\Payouts\Enums\MobileMoneyProvider;
 use App\Domain\Payouts\Models\PayoutAccount;
 use App\Support\LusakaTime;
+use Carbon\CarbonImmutable;
 
 // PHASES.md P1-C5 and P1-C6. Fake data only (CLAUDE.md section 3, rule 8).
 
@@ -52,6 +54,9 @@ function advanceInAutoCheck(
     ?string $repayOn = null,
     ?int $netPayNgwee = 1000000,
     int $otherLoansNgwee = 0,
+    // The employer's answers from their review (P2-X1). Null means not answered yet.
+    ?bool $pastProbation = true,
+    ?string $contractEnd = 'permanent',
 ): Advance {
     $advance = Advance::query()->create([
         'borrower_id' => $borrower->id,
@@ -72,8 +77,16 @@ function advanceInAutoCheck(
     if ($netPayNgwee !== null) {
         $assessment->confirmed_net_pay_ngwee = $netPayNgwee;
         $assessment->confirmed_at = now()->toImmutable();
-        $assessment->save();
     }
+
+    $assessment->past_probation = $pastProbation;
+    $assessment->employment_type = match ($contractEnd) {
+        null => null,
+        'permanent' => EmploymentType::Permanent,
+        default => EmploymentType::FixedTerm,
+    };
+    $assessment->contract_end_date = $contractEnd === null || $contractEnd === 'permanent' ? null : CarbonImmutable::parse($contractEnd);
+    $assessment->save();
 
     return AdvanceTransitions::move($advance, AdvanceStatus::AutoCheck, null, 'Test setup', static function (): void {});
 }

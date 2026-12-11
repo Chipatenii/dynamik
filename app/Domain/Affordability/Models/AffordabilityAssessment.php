@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Domain\Affordability\Models;
 
+use App\Domain\Affordability\Enums\EmploymentType;
 use Brick\Money\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
  * The net pay behind an advance (SYSTEM_DESIGN.md section 4), read by the limit rule
- * (section 6.3). Net pay is a salary figure, so it is never written to the activity log
- * or any other log (CLAUDE.md section 6, rule 13).
+ * (section 6.3), and the employer's answers on probation and the contract, read by the
+ * probation and contract rules. The employer confirms all of them when reviewing the advance.
+ * Net pay is a salary figure, so it is never written to the activity log or any other log
+ * (CLAUDE.md section 6, rule 13).
  *
  * @property int $id
  * @property int $advance_id
@@ -20,6 +23,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property int|null $confirmed_net_pay_ngwee
  * @property int|null $confirmed_by
  * @property CarbonImmutable|null $confirmed_at
+ * @property bool|null $past_probation
+ * @property EmploymentType|null $employment_type
+ * @property CarbonImmutable|null $contract_end_date
  */
 final class AffordabilityAssessment extends Model
 {
@@ -42,6 +48,9 @@ final class AffordabilityAssessment extends Model
             'other_loan_repayments_ngwee' => 'integer',
             'confirmed_net_pay_ngwee' => 'integer',
             'confirmed_at' => 'immutable_datetime',
+            'past_probation' => 'boolean',
+            'employment_type' => EmploymentType::class,
+            'contract_end_date' => 'immutable_date',
         ];
     }
 

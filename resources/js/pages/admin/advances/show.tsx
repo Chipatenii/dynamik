@@ -119,7 +119,7 @@ const valueWords: Record<string, Record<string, string>> = {
     account_status: accountsText.status,
     kyc_status: kycStatusText.label,
     status: employersText.statuses,
-    contract_rule: employersText.contractRules,
+    employment_type: advancesText.employmentType,
     provider: payoutsText.provider,
 };
 

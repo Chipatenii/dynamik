@@ -7,7 +7,6 @@ import { employersText } from '@/content/admin';
 import AdminLayout from '@/layouts/admin-layout';
 
 type Method = keyof typeof employersText.methods;
-type Rule = keyof typeof employersText.contractRules;
 type Status = keyof typeof employersText.statuses;
 
 type Employer = {
@@ -20,19 +19,17 @@ type Employer = {
     repaymentMethod: Method;
     maxTenureMonths: number;
     payrollCutoffDays: number;
-    contractExpiryRule: Rule;
     status: Status;
 };
 
 type Props = {
     employer: Employer | null;
     repaymentMethods: Method[];
-    contractRules: Rule[];
     statuses: Status[];
 };
 
 // Adding or changing an employer and its payroll settings (PHASES.md P1-X1 and P1-C4).
-export default function EmployerForm({ employer, repaymentMethods, contractRules, statuses }: Props) {
+export default function EmployerForm({ employer, repaymentMethods, statuses }: Props) {
     const form = useForm({
         name: employer?.name ?? '',
         mou_reference: employer?.mouReference ?? '',
@@ -42,7 +39,6 @@ export default function EmployerForm({ employer, repaymentMethods, contractRules
         repayment_method: employer?.repaymentMethod ?? 'payroll_deduction',
         max_tenure_months: String(employer?.maxTenureMonths ?? 1),
         payroll_cutoff_days: String(employer?.payrollCutoffDays ?? 7),
-        contract_expiry_rule: employer?.contractExpiryRule ?? 'not_applicable',
         status: employer?.status ?? 'active',
     });
     const heading = employer === null ? employersText.createHeading : employersText.editHeading;
@@ -129,20 +125,6 @@ export default function EmployerForm({ employer, repaymentMethods, contractRules
                             })}
                         </div>
                     )}
-                    <SelectField
-                        id="contract_expiry_rule"
-                        name="contract_expiry_rule"
-                        label={employersText.contractLabel}
-                        value={form.data.contract_expiry_rule}
-                        options={contractRules.map((rule) => ({
-                            value: rule,
-                            label: employersText.contractRules[rule],
-                        }))}
-                        onChange={(value) => {
-                            form.setData('contract_expiry_rule', value as Rule);
-                        }}
-                        error={form.errors.contract_expiry_rule}
-                    />
                     <SelectField
                         id="status"
                         name="status"

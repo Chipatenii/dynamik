@@ -15,6 +15,7 @@ enum AdvanceRule: string
     case Limit = 'limit';
     case Arrears = 'arrears';
     case Contract = 'contract';
+    case Probation = 'probation';
     case Tenure = 'tenure';
     case PayoutAccount = 'payout_account';
 }

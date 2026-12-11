@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Requests\Admin;
 
 use App\Domain\Employers\Data\EmployerDetails;
-use App\Domain\Employers\Enums\ContractExpiryRule;
 use App\Domain\Employers\Enums\EmployerStatus;
 use App\Domain\Employers\Enums\RepaymentMethod;
 use App\Domain\Employers\Models\Employer;
@@ -42,7 +41,6 @@ final class EmployerRequest extends FormRequest
             // CONTENT.md section 4: payroll advances run 1 to 12 months.
             'max_tenure_months' => ['required', 'integer', 'between:1,12'],
             'payroll_cutoff_days' => ['required', 'integer', 'between:1,30'],
-            'contract_expiry_rule' => ['required', 'string', Rule::enum(ContractExpiryRule::class)],
             'status' => ['required', 'string', Rule::enum(EmployerStatus::class)],
         ];
     }
@@ -66,7 +64,6 @@ final class EmployerRequest extends FormRequest
             'repayment_method.*' => Text::get('admin.repayment_method_required'),
             'max_tenure_months.*' => Text::get('admin.max_tenure_range'),
             'payroll_cutoff_days.*' => Text::get('admin.cutoff_range'),
-            'contract_expiry_rule.*' => Text::get('admin.contract_rule_required'),
             'status.*' => Text::get('admin.employer_status_required'),
         ];
     }
@@ -84,7 +81,6 @@ final class EmployerRequest extends FormRequest
             repaymentMethod: RepaymentMethod::from($this->string('repayment_method')->toString()),
             maxTenureMonths: $this->integer('max_tenure_months'),
             payrollCutoffDays: $this->integer('payroll_cutoff_days'),
-            contractExpiryRule: ContractExpiryRule::from($this->string('contract_expiry_rule')->toString()),
             status: EmployerStatus::from($this->string('status')->toString()),
         );
     }

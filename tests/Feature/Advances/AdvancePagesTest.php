@@ -229,4 +229,10 @@ it('makes demo advances in local development only', function (): void {
     $this->artisan('app:demo-advance', ['phone' => (string) $borrower->user->phone, 'amount' => '1000'])->assertSuccessful();
 
     expect(Advance::query()->sole()->status)->toBe(AdvanceStatus::Offered);
+
+    // The employer's answers can be faked, to see the probation and contract rules fail.
+    $this->artisan('app:demo-advance', ['phone' => (string) $borrower->user->phone, '--probation' => 'no', '--contract' => '2026-12-20'])->assertSuccessful();
+    $this->artisan('app:demo-advance', ['phone' => (string) $borrower->user->phone, '--contract' => 'soon'])->assertFailed();
+
+    expect(Advance::query()->latest('id')->first()?->status)->toBe(AdvanceStatus::OfficerReview);
 });

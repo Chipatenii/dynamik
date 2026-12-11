@@ -19,7 +19,6 @@ type Employer = {
     repaymentMethod: keyof typeof employersText.methods;
     maxTenureMonths: number;
     payrollCutoffDays: number;
-    contractExpiryRule: keyof typeof employersText.contractRules;
     status: keyof typeof employersText.statuses;
 };
 
@@ -210,10 +209,6 @@ export default function EmployerShow({ employer, users, pricing, today }: Props)
                         {payroll && (
                             <Detail label={employersText.cutoffLabel} value={String(employer.payrollCutoffDays)} />
                         )}
-                        <Detail
-                            label={employersText.contractLabel}
-                            value={employersText.contractRules[employer.contractExpiryRule]}
-                        />
                     </dl>
                     <ButtonLink href={route('admin.employers.edit', employer.id)} variant="secondary">
                         {employersText.editButton}

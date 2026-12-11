@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Decisioning\Actions;
 
+use App\Domain\Affordability\Enums\EmploymentType;
 use App\Domain\Affordability\Models\AffordabilityAssessment;
+use App\Domain\Applications\Data\AdvanceFigures;
 use App\Domain\Applications\Enums\AdvanceStatus;
 use App\Domain\Applications\Exceptions\AdvanceTransitionRefused;
 use App\Domain\Applications\Models\Advance;
@@ -13,12 +15,12 @@ use App\Domain\Applications\Support\AdvanceQuoter;
 use App\Domain\Applications\Support\AdvanceTransitions;
 use App\Domain\Decisioning\Enums\AdvanceRule;
 use App\Domain\Decisioning\Models\AdvanceRuleResult;
-use App\Domain\Employers\Enums\ContractExpiryRule;
 use App\Domain\Employers\Enums\EmployerStatus;
 use App\Domain\Employers\Models\Employer;
 use App\Domain\Identity\Enums\AccountStatus;
 use App\Domain\Identity\Models\Borrower;
 use App\Domain\Kyc\Enums\KycStatus;
+use App\Domain\LoanEngine\Data\PricingTerms;
 use App\Domain\LoanEngine\LoanCalculator;
 use App\Domain\Offers\Actions\MakeOffer;
 use App\Domain\Payouts\Models\PayoutAccount;
@@ -27,6 +29,7 @@ use App\Support\LusakaTime;
 use App\Support\Text;
 use Brick\Money\Money;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -107,7 +110,17 @@ final readonly class RunAdvanceRules
     {
         $borrower = Borrower::query()->withoutGlobalScopes()->findOrFail($advance->borrower_id);
         $employer = Employer::query()->findOrFail($advance->employer_id);
+        $assessment = AffordabilityAssessment::query()->where('advance_id', $advance->id)->first();
         $today = LusakaTime::today();
+        $pricing = PricingPlans::inForce($advance->employer_id, $today)->terms();
+
+        // The figures for payout today with today's pricing, shared by the limit and
+        // contract rules. A tenure or date the calculator refuses fails both.
+        try {
+            $figures = $this->quoter->quote($advance, $pricing, $employer->payrollTerms(), $today);
+        } catch (InvalidArgumentException $exception) {
+            $figures = $exception->getMessage();
+        }
 
         return [
             AdvanceRule::Account->value => [
@@ -115,9 +128,10 @@ final readonly class RunAdvanceRules
                 ['account_status' => $borrower->account_status->value, 'kyc_status' => $borrower->kyc_status->value],
             ],
             AdvanceRule::Employer->value => $this->employer($employer, $today),
-            AdvanceRule::Limit->value => $this->limit($advance, $employer, $today),
+            AdvanceRule::Limit->value => $this->limit($advance, $assessment, $figures, $pricing),
             AdvanceRule::Arrears->value => $this->arrears($advance),
-            AdvanceRule::Contract->value => $this->contract($employer),
+            AdvanceRule::Contract->value => $this->contract($assessment, $figures),
+            AdvanceRule::Probation->value => $this->probation($assessment),
             AdvanceRule::Tenure->value => $this->tenure($advance, $employer),
             AdvanceRule::PayoutAccount->value => $this->payoutAccount($advance),
         ];
@@ -144,17 +158,13 @@ final readonly class RunAdvanceRules
      *
      * @return array{0: bool, 1: array<string, string|int|bool|null>}
      */
-    private function limit(Advance $advance, Employer $employer, CarbonImmutable $today): array
+    private function limit(Advance $advance, ?AffordabilityAssessment $assessment, AdvanceFigures|string $figures, PricingTerms $pricing): array
     {
-        $assessment = AffordabilityAssessment::query()->where('advance_id', $advance->id)->first();
-        $netPay = $assessment?->confirmedNetPay();
-        $pricing = PricingPlans::inForce($advance->employer_id, $today)->terms();
-
-        try {
-            $figures = $this->quoter->quote($advance, $pricing, $employer->payrollTerms(), $today);
-        } catch (InvalidArgumentException $exception) {
-            return [false, ['error' => $exception->getMessage()]];
+        if (is_string($figures)) {
+            return [false, ['error' => $figures]];
         }
+
+        $netPay = $assessment?->confirmedNetPay();
 
         $others = array_values(Advance::query()->withoutGlobalScopes()
             ->where('borrower_id', $advance->borrower_id)
@@ -195,18 +205,50 @@ final readonly class RunAdvanceRules
     }
 
     /**
-     * The exact contract-expiry rule is still open (SYSTEM_DESIGN.md section 10, question
-     * 4) and no contract end date is collected yet, so a loan officer checks every advance
-     * for an employer on the contract rule (Innocent, 8 December 2026).
+     * The final repayment falls before the contract end date the employer gives when
+     * reviewing the advance (client, 10 December 2026). Permanent staff pass. Strictly before,
+     * unless advances.final_repayment_may_fall_on_contract_end says otherwise, an open rule
+     * (CLAUDE.md section 8). With no answer yet, as until the employer review (P2-X1) is built,
+     * the rule fails, so a loan officer decides.
      *
      * @return array{0: bool, 1: array<string, string|int|bool|null>}
      */
-    private function contract(Employer $employer): array
+    private function contract(?AffordabilityAssessment $assessment, AdvanceFigures|string $figures): array
     {
-        return [
-            $employer->contract_expiry_rule === ContractExpiryRule::NotApplicable,
-            ['contract_rule' => $employer->contract_expiry_rule->value, 'contract_end_date' => null],
+        $type = $assessment?->employment_type;
+        $end = $assessment?->contract_end_date;
+        $final = is_string($figures) ? null : $figures->finalRepaymentDate;
+
+        $checked = [
+            'employment_type' => $type?->value,
+            'contract_end_date' => $end?->toDateString(),
+            'final_repayment_date' => $final?->toDateString(),
         ];
+
+        if (is_string($figures)) {
+            return [false, $checked + ['error' => $figures]];
+        }
+
+        $passes = match ($type) {
+            EmploymentType::Permanent => true,
+            EmploymentType::FixedTerm => $end !== null && $final !== null && (Config::boolean('advances.final_repayment_may_fall_on_contract_end')
+                ? $final->toDateString() <= $end->toDateString()
+                : $final->toDateString() < $end->toDateString()),
+            null => false,
+        };
+
+        return [$passes, $checked];
+    }
+
+    /**
+     * The employer has confirmed the borrower is past probation (client, 10 December 2026).
+     * No answer yet fails, so a loan officer decides.
+     *
+     * @return array{0: bool, 1: array<string, string|int|bool|null>}
+     */
+    private function probation(?AffordabilityAssessment $assessment): array
+    {
+        return [$assessment?->past_probation === true, ['past_probation' => $assessment?->past_probation]];
     }
 
     /**

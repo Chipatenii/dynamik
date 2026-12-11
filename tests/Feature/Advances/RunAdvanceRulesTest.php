@@ -9,7 +9,6 @@ use App\Domain\Applications\Models\AdvanceEvent;
 use App\Domain\Applications\Notifications\AdvanceUpdateMail;
 use App\Domain\Decisioning\Actions\RunAdvanceRules;
 use App\Domain\Decisioning\Models\AdvanceRuleResult;
-use App\Domain\Employers\Enums\ContractExpiryRule;
 use App\Domain\Employers\Models\Employer;
 use App\Domain\Identity\Enums\AccountStatus;
 use App\Domain\Identity\Enums\StaffRole;
@@ -48,7 +47,7 @@ it('sends the offer when every rule passes, with the client example figures', fu
     $moved = app(RunAdvanceRules::class)->handle($advance);
 
     expect($moved->status)->toBe(AdvanceStatus::Offered)
-        ->and(AdvanceRuleResult::query()->where('advance_id', $advance->id)->count())->toBe(7)
+        ->and(AdvanceRuleResult::query()->where('advance_id', $advance->id)->count())->toBe(8)
         ->and(failedRules($advance))->toBe([]);
 
     // K1,000 over 2 months: K50 fee, K950 paid out, K75 + K150 charges, 2 × K612.50.
@@ -131,9 +130,11 @@ it('sends the advance to a loan officer when a rule fails, naming the rule', fun
         $old = advanceInAutoCheck($borrower);
         Advance::query()->withoutGlobalScopes()->whereKey($old->id)->update(['status' => AdvanceStatus::Overdue->value]);
     }, 'arrears'],
-    'contract rule not yet confirmed' => [function ($borrower) {
-        Employer::query()->whereKey($borrower->employer_id)->update(['contract_expiry_rule' => ContractExpiryRule::BeforeContractEnd->value]);
-    }, 'contract'],
+    // The employer's answers (client, 10 December 2026). Not answered yet, as until P2-X1, fails.
+    'contract not answered' => [fn ($borrower) => advanceInAutoCheck($borrower, contractEnd: null), 'contract'],
+    'contract ends before the final repayment' => [fn ($borrower) => advanceInAutoCheck($borrower, contractEnd: '2027-01-20'), 'contract'],
+    'probation not answered' => [fn ($borrower) => advanceInAutoCheck($borrower, pastProbation: null), 'probation'],
+    'still on probation' => [fn ($borrower) => advanceInAutoCheck($borrower, pastProbation: false), 'probation'],
     'payout number not checked' => [function ($borrower) {
         PayoutAccount::query()->where('borrower_id', $borrower->id)->update(['verified_at' => null, 'name_matches' => null, 'registered_name' => null]);
     }, 'payout_account'],
@@ -149,7 +150,39 @@ it('fails the tenure rule when the months are over the employer\'s maximum', fun
     app(RunAdvanceRules::class)->handle($advance);
 
     // The limit cannot be worked out either, as the tenure is not allowed.
-    expect(failedRules($advance))->toEqualCanonicalizing(['limit', 'tenure']);
+    expect(failedRules($advance))->toEqualCanonicalizing(['limit', 'contract', 'tenure']);
+});
+
+// The final repayment in the client example is 25 January 2027. "Before" is read as strictly
+// before until the client confirms (SYSTEM_DESIGN.md section 10).
+it('passes a fixed-term contract only when it ends after the final repayment', function (string $end, bool $passes): void {
+    $advance = advanceInAutoCheck(readyBorrower(), contractEnd: $end);
+
+    app(RunAdvanceRules::class)->handle($advance);
+
+    $result = AdvanceRuleResult::query()->where('advance_id', $advance->id)->where('rule', 'contract')->sole();
+    expect($result->passed)->toBe($passes)
+        ->and($result->checked)->toBe(['employment_type' => 'fixed_term', 'contract_end_date' => $end, 'final_repayment_date' => '2027-01-25']);
+})->with([
+    'a day after' => ['2027-01-26', true],
+    'on the day' => ['2027-01-25', false],
+    'a day before' => ['2027-01-24', false],
+]);
+
+it('lets the final repayment fall on the contract end date only if the open rule is answered that way', function (): void {
+    config(['advances.final_repayment_may_fall_on_contract_end' => true]);
+    $advance = advanceInAutoCheck(readyBorrower(), contractEnd: '2027-01-25');
+
+    app(RunAdvanceRules::class)->handle($advance);
+
+    expect(failedRules($advance))->toBe([]);
+});
+
+it('refuses a fixed-term answer without its end date, or a permanent one with a date', function (): void {
+    $advance = advanceInAutoCheck(readyBorrower());
+
+    expect(fn () => DB::table('affordability_assessments')->where('advance_id', $advance->id)->update(['employment_type' => 'fixed_term', 'contract_end_date' => null]))->toThrow(QueryException::class)
+        ->and(fn () => DB::table('affordability_assessments')->where('advance_id', $advance->id)->update(['employment_type' => 'permanent', 'contract_end_date' => '2027-06-30']))->toThrow(QueryException::class);
 });
 
 it('counts the borrower\'s other advances against the limit', function (): void {
@@ -171,7 +204,7 @@ it('refuses to run the rules outside Auto check, so a second run changes nothing
     app(RunAdvanceRules::class)->handle($advance);
 
     expect(fn () => app(RunAdvanceRules::class)->handle($advance))->toThrow(AdvanceTransitionRefused::class)
-        ->and(AdvanceRuleResult::query()->where('advance_id', $advance->id)->count())->toBe(7)
+        ->and(AdvanceRuleResult::query()->where('advance_id', $advance->id)->count())->toBe(8)
         ->and(Offer::query()->where('advance_id', $advance->id)->count())->toBe(1);
 });
 

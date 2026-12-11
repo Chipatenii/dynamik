@@ -30,7 +30,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property RepaymentMethod $repayment_method
  * @property int $max_tenure_months
  * @property int $payroll_cutoff_days
- * @property ContractExpiryRule $contract_expiry_rule
+ * @property ContractExpiryRule $contract_expiry_rule Retired on 11 December 2026, see ContractExpiryRule.
  * @property EmployerStatus $status
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
@@ -54,7 +54,6 @@ final class Employer extends Model
         'repayment_method',
         'max_tenure_months',
         'payroll_cutoff_days',
-        'contract_expiry_rule',
         'status',
     ];
 

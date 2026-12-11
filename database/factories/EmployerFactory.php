@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
-use App\Domain\Employers\Enums\ContractExpiryRule;
 use App\Domain\Employers\Enums\EmployerStatus;
 use App\Domain\Employers\Enums\RepaymentMethod;
 use App\Domain\Employers\Models\Employer;
@@ -33,7 +32,6 @@ class EmployerFactory extends Factory
             'repayment_method' => RepaymentMethod::PayrollDeduction,
             'max_tenure_months' => 12,
             'payroll_cutoff_days' => 7,
-            'contract_expiry_rule' => ContractExpiryRule::NotApplicable,
             'status' => EmployerStatus::Active,
         ];
     }

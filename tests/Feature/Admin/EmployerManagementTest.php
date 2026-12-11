@@ -41,7 +41,6 @@ function employerDetails(array $overrides = []): array
         'repayment_method' => 'payroll_deduction',
         'max_tenure_months' => '6',
         'payroll_cutoff_days' => '7',
-        'contract_expiry_rule' => 'not_applicable',
         'status' => 'active',
     ], $overrides);
 }

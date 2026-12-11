@@ -77,7 +77,7 @@ Code lives in `app/Domain/<Module>`, each with its own models, actions and event
 | --- | --- | --- |
 | Identity | Borrower sign-up with NRC and phone OTP, staff and employer logins, roles, 2FA for staff and employers | 1 |
 | KYC | Identity documents captured once at registration, KYC review and status | 1 |
-| Employers | Employer records, MOU details, fixed payday, repayment method (payroll or direct), contract-expiry rules | 1 (extra) |
+| Employers | Employer records, MOU details, fixed payday, repayment method (payroll or direct) | 1 (extra) |
 | Pricing | Default rates plus per-employer overrides of application fee, monthly service fee and interest, limit share, maximum tenure and payroll cut-off, all versioned by effective date | 1 (extra) |
 | Employer portal | Two users per employer, access only to their own staff, confirming new employees at registration, advance schedules | 1 (extra) |
 | Public site | Marketing pages and loan estimator, using the same Pricing code as the real engine | 1 |
@@ -116,7 +116,7 @@ The advance row describes the agreement; the ledger records what actually happen
 | `employer_remittances` | Combined payments from an employer | employer_id, payday, amount, proof of payment (private file), received_at, recorded_by |
 | `employer_balance_entries` | Append-only record of what each employer owes | employer_id, entry type (deduction_confirmed, remittance_received, reversal), amount, payday, reverses_entry_id |
 | `pricing_plans` | Rates, default or per employer | employer_id (null = default), `application_fee_bps`, `service_fee_monthly_bps`, `interest_monthly_bps`, `limit_share_bps`, `min_amount_ngwee`, effective_from, effective_to |
-| `affordability_assessments` | Net pay check behind each application | declared net pay, other commitments, confirmed net pay, confirmed_by, payslip document |
+| `affordability_assessments` | Net pay check behind each application | declared net pay, other commitments, confirmed net pay, confirmed_by, payslip document, and the employer's answers from reviewing the advance: past probation (yes or no), employment type (permanent or fixed-term) and contract end date (fixed-term only) |
 | `advances` | One row per advance | principal, application fee, rate snapshot, repayment method, tenure months, payout date, first deduction date, first period days, total repayment, status, payout reference (the one fixed key every payout attempt carries, section 6.5) |
 | `instalments` | Repayment schedule | advance_id, number, due date, amount, amount paid, status |
 | `advance_events` | Every status change | from, to, actor, reason, timestamp |
@@ -398,8 +398,8 @@ Runs after employer approval. Every rule reads its numbers from config or `prici
 | Employer | Employer MOU is active and the employer is not suspended |
 | Limit | The monthly repayment is within the 40% rule (section 5.7), using the employer-confirmed net pay |
 | Arrears | Borrower has no Overdue advance |
-| Contract | The final repayment date falls before the employment contract end date given by the employer when reviewing the advance |
-| Probation | The employer has confirmed the employee is past probation |
+| Contract | The final repayment date falls before the employment contract end date given by the employer when reviewing the advance. Permanent staff pass. No answer fails, so until the employer review (P2-X1) is built every advance goes to a loan officer (Innocent, 11 December 2026) |
+| Probation | The employer has confirmed the employee is past probation. No answer fails |
 | Tenure | Payroll tenure is within the employer's `max_tenure_months` |
 | Payout account | The mobile money number is registered in the borrower's own name. Until the Lenco integration is live, Accounts look up the registered name and type it in, and the system compares it with the borrower's name; the rule fails until that is done (Innocent, 8 December 2026) |
 
@@ -584,6 +584,7 @@ Everything runs on one Infratel VM hosted in Zambia (Azure Stack Hub, location "
 | 1 | When the money lender's licence is issued (Lenco live payouts wait for it) | P1-C7 |
 | 2 | Day numbering for employer alerts and the hold is taken as days after payday (day 4, day 7, day 10), as written in the 11 Dec 2026 email the client agreed to | DYN-CR-003 |
 | 3 | Non-payroll part payments: charges are not recalculated (section 5.11). This was not asked; confirm before building | P2-10 |
+| 4 | Contract end: may the final repayment fall on the contract end date itself? Taken as strictly before until confirmed (`advances.final_repayment_may_fall_on_contract_end`, Innocent, 11 Dec 2026) | P1-C6 |
 
 ### Resolved
 
