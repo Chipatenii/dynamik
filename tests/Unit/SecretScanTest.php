@@ -109,12 +109,40 @@ it('contains no private keys or known token formats', function (): void {
     }
 });
 
+/**
+ * Every NAME=value where the name looks like a secret, so a second assignment on the same
+ * line, or one in front of a command, is checked too. The value is read as the shell reads
+ * it: up to its closing quote, or up to the next space.
+ *
+ * @return list<array{0: string, 1: string}> The name and the value without its quotes.
+ */
+function secretAssignments(string $content): array
+{
+    $name = '([A-Z0-9_]*(?:PASSWORD|SECRET|TOKEN|API_KEY)[A-Z0-9_]*)';
+    $value = '("(?:[^"\\\\]|\\\\.)*"|\'[^\']*\'|\S*)';
+    // At the start of a line, as before: NAME=value, NAME = value or export NAME=value. After
+    // a space, semicolon, bracket or && only the shell's own form, with no spaces around the
+    // equals sign, so a PHP constant such as const NAME = '...' is not mistaken for one.
+    preg_match_all('/(?:^[ \t]*(?:export[ \t]+)?'.$name.'[ \t]*=[ \t]*|(?<=[\s;(&|])'.$name.'=)'.$value.'/m', $content, $matches, PREG_SET_ORDER);
+
+    return array_map(static fn (array $match): array => [$match[1] !== '' ? $match[1] : $match[2], trim($match[3], "\"'")], $matches);
+}
+
+/**
+ * Empty, null, or only a shell variable such as $app_pw or ${DB_APP_PASSWORD}: the server
+ * scripts pass secrets along this way, and the secret itself is never in the file. Anything
+ * else, a default such as ${X:-value} included, counts as a secret.
+ */
+function isSafeSecretValue(string $value): bool
+{
+    return in_array($value, ['', 'null'], true)
+        || preg_match('/^\$(?:[A-Za-z_][A-Za-z0-9_]*|\{[A-Za-z_][A-Za-z0-9_]*\})$/', $value) === 1;
+}
+
 it('sets no secret value in an environment-style line', function (): void {
     foreach (scannableFiles() as $path => $content) {
-        preg_match_all('/^[ \t]*(?:export[ \t]+)?([A-Z0-9_]*(?:PASSWORD|SECRET|TOKEN|API_KEY)[A-Z0-9_]*)[ \t]*=[ \t]*(.*)$/m', $content, $matches, PREG_SET_ORDER);
-
-        foreach ($matches as [, $name, $value]) {
-            expect(trim($value, " \t\"'"))->toBeIn(['', 'null'], "{$path} sets {$name}");
+        foreach (secretAssignments($content) as [$name, $value]) {
+            expect(isSafeSecretValue($value))->toBeTrue("{$path} sets {$name}");
         }
     }
 });
@@ -130,3 +158,26 @@ it('catches the secrets it is meant to catch', function (): void {
         ->and(preg_match('/-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY-----/', $privateKey))->toBe(1)
         ->and(preg_match('/^[ \t]*(?:export[ \t]+)?([A-Z0-9_]*(?:PASSWORD|SECRET|TOKEN|API_KEY)[A-Z0-9_]*)[ \t]*=[ \t]*(.*)$/m', 'SMS_API_KEY=abc123'))->toBe(1);
 });
+
+// The environment-line check: a value written into a file is caught wherever it sits on the
+// line, and only a bare variable reference or an empty value passes.
+it('catches a secret value written into an environment-style line', function (string $line, bool $safe): void {
+    $assignments = secretAssignments($line);
+
+    expect($assignments)->not->toBeEmpty()
+        ->and(array_reduce($assignments, static fn (bool $carry, array $pair): bool => $carry && isSafeSecretValue($pair[1]), true))->toBe($safe);
+})->with([
+    'a plain value' => ['SMS_API_KEY=abc123', false],
+    'an exported value' => ['export DB_PASSWORD=hunter2', false],
+    'a quoted value before a command' => ['PGPASSWORD="hunter2" psql -h 127.0.0.1', false],
+    'a value after another command' => ['cd /srv && APP_TOKEN=abc123', false],
+    'a second value on the line' => ['A_PASSWORD="" B_PASSWORD=hunter2', false],
+    'a default value' => ['DB_PASSWORD=${DB_PASSWORD:-hunter2}', false],
+    'a single-quoted value' => ["MAIL_PASSWORD='hunter2'", false],
+    'an empty value' => ['DB_PASSWORD=', true],
+    'null' => ['DB_PASSWORD=null', true],
+    'a variable' => ['DB_PASSWORD=$DB_APP_PASSWORD', true],
+    'a quoted variable before a command' => ['PGPASSWORD="$MIGRATE_DB_PASSWORD" psql -h 127.0.0.1', true],
+    'a braced variable' => ['MIGRATE_DB_PASSWORD="${DB_MIGRATE_PASSWORD}"', true],
+    'two empty values' => ['DB_APP_PASSWORD="" DB_MIGRATE_PASSWORD=""', true],
+]);
