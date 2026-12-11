@@ -22,11 +22,12 @@ Innocent updates this table as the project moves. Claude reads it before every t
 | Phase 1 extras (employer setup, employer portal, employer-specific rates) | Paid (K4,500). **Unlocked.** |
 | Company profile and brand identity | Delivered. Not part of the app build. |
 | Phase 2 core | **Locked.** Starts after Phase 1 approval and payment of K10,000. |
-| Phase 2 extras (employer verification, loan extensions) | **Locked.** Payable with Phase 2 (K4,000). |
-| Change request DYN-CR-001: Phase 1 additions (K5,500) | Approved 27 Nov 2026. K3,000 paid; K2,500 balance due after 9 Dec 2026 (confirmed by Innocent on 9 Dec 2026). **Items C1 to C4 and C7 unlocked.** Items C5 and C6 also need the advance model (P2-08); Innocent decides when they start. See section 1C. |
-| DYN-CR-002: employer self-registration (no charge) | Offered to the client as a courtesy, 9 Dec 2026. **Unlocked, priority.** Field and document lists wait for the client's answers. See section 1D. |
+| Phase 2 extras (employer verification, repayment options) | **Locked.** Payable with Phase 2 (K4,000). Loan extensions were replaced by interest-only and early repayment at no extra cost (11 Dec 2026). |
+| Change request DYN-CR-001: Phase 1 additions (K5,500) | Approved 27 Nov 2026. K3,000 paid; the client will pay the K2,500 balance by the end of 11 Dec 2026. **Items C1 to C4 and C7 unlocked.** Items C5 and C6 also need the advance model (P2-08); Innocent decides when they start. See section 1C. |
+| DYN-CR-002: employer self-registration (no charge) | Agreed 9 Dec 2026; fields, documents and approvals confirmed 10 Dec 2026. **Unlocked, priority.** See section 1D. |
+| DYN-CR-003: employer payments (K5,000) | Approved 11 Dec 2026. **Locked**, added to Phase 2 and payable with it. See section 2C. |
 | Phase 3 (collateral-backed loans) | **Not quoted.** Do not build. |
-| Loan rules (`SYSTEM_DESIGN.md` section 5) | Confirmed 27 Nov 2026. Five minor rules still open (`SYSTEM_DESIGN.md` section 10). |
+| Loan rules (`SYSTEM_DESIGN.md` section 5) | All confirmed by 11 Dec 2026, including penalties, repayment options and allocation order. Three small points remain in `SYSTEM_DESIGN.md` section 10. |
 
 ### Rules for Claude
 
@@ -93,11 +94,11 @@ Offered to the client at no charge. It extends the existing employer setup and p
 
 | ID | Item | Design reference |
 | --- | --- | --- |
-| P1-D1 | Employer signup on the public site: account, email and phone verification, 2FA, password reset | To be added to `SYSTEM_DESIGN.md` before building (Innocent approves the design first) |
-| P1-D2 | Partnership application form, saved as a draft and submitted for review. Fields: only those the client confirms from his application form | As above |
-| P1-D3 | Company document uploads (KYB) on the private disk, with the same upload rules as borrower KYC. Documents: only those the client confirms | As above, `SECURITY.md` items 9 and 14 |
-| P1-D4 | Dynamik review: approve, reject, or request changes with a reason; the employer sees the status and resubmits. Statuses: Draft, Submitted, Changes requested, Approved, Rejected | As above |
-| P1-D5 | Approval makes the employer an active partner in the existing portal; Dynamik still sets the MOU, payday, cut-off, tenure, repayment method and rates | `SYSTEM_DESIGN.md` sections 3 and 4 (Employers) |
+| P1-D1 | Employer signup on the public site: account, email and phone verification, 2FA, password reset | `SYSTEM_DESIGN.md` section 6.6 |
+| P1-D2 | Partnership application form with the confirmed fields, saved as a draft and submitted for review | `SYSTEM_DESIGN.md` section 6.6 |
+| P1-D3 | Company document uploads (KYB) on the private disk, with the same upload rules as borrower KYC, for the confirmed documents | `SYSTEM_DESIGN.md` section 6.6, `SECURITY.md` items 9 and 14 |
+| P1-D4 | Review by the CEO or COO (`approve_employers` permission): approve, reject, or request changes with a reason; the reviewer records the incorporation date from the certificate. Statuses: Draft, Submitted, Changes requested, Approved, Rejected | `SYSTEM_DESIGN.md` section 6.6 |
+| P1-D5 | Activation once the signed MOU is uploaded: the HR and payroll contacts become the portal users (`max_portal_users`, default 2, editable by an admin); Dynamik sets the MOU, payday, cut-off, tenure, repayment method and rates | `SYSTEM_DESIGN.md` sections 4 and 6.6 |
 
 **Not included:** online e-signatures (signed agreements and declarations are uploaded as documents), weekly or fortnightly payroll, and anything in the reporting add-ons in section 4.
 
@@ -130,12 +131,13 @@ Offered to the client at no charge. It extends the existing employer setup and p
 | P2-06 | Non-payroll repayment calendar (1st to 20th: up to the 10th of next month; 21st to month end: up to the last day of next month), capped by contract end; payroll tenure picker (1 month to the employer maximum) | `SYSTEM_DESIGN.md` sections 5.3 and 5.4 |
 | P2-07 | Pricing snapshot on each advance (the loan engine itself moved to P1-C2) | `SYSTEM_DESIGN.md` section 5 |
 | P2-08 | Advance state machine and action classes, as approved on 25 Nov 2026 | `SYSTEM_DESIGN.md` section 6 |
-| P2-10 | Repayment recording and allocation, arrears and overdue status, penalties as confirmed by the client | `SYSTEM_DESIGN.md` sections 6 and 7 |
+| P2-10 | Repayment recording and allocation (charges, then penalties, then the amount borrowed), arrears and overdue status, daily penalties after a 3-day grace, capped at the amount borrowed | `SYSTEM_DESIGN.md` sections 5.8, 5.11 and 6 |
 | P2-11 | Deduction list delivery to employers (the list engine is P1-C5) | `SYSTEM_DESIGN.md` section 7 (`BuildDeductionSchedules`) |
 | P2-12 | Borrower dashboard: active advances, amounts due, repayment dates, statements (PDF) | `BRAND_UI.md` section 5, `CONTENT.md` section 11 |
 | P2-13 | SMS and email notifications: approval, disbursement, reminders 7, 3 and 1 day before and on the due date | `SYSTEM_DESIGN.md` section 7, `BRAND_UI.md` section 7 |
 | P2-14 | Reports: disbursements, collections, arrears, per-employer summaries, Excel and PDF export | `SYSTEM_DESIGN.md` section 3 (Reporting) |
 | P2-15 | Daily ledger reconciliation job | `SYSTEM_DESIGN.md` section 7 (`ReconcileLedger`) |
+| P2-17 | Mark a borrower as Left (employer or Dynamik, with a reason): borrowing frozen, repayment still possible | `SYSTEM_DESIGN.md` section 6.1 |
 | P2-16 | Loan closure letter (PDF): the borrower downloads it once an advance is fully repaid. No charge (agreed 9 Dec 2026). Wording and signatory from the client | To be added to `SYSTEM_DESIGN.md` with P2-12 statements |
 
 ### 2B. Extras (locked, payable with Phase 2: K4,000)
@@ -143,7 +145,17 @@ Offered to the client at no charge. It extends the existing employer setup and p
 | ID | Item | Design reference |
 | --- | --- | --- |
 | P2-X1 | Employer approval of every advance: confirm employment, amend net pay, accept the employer undertaking, approve or decline in the employer portal | `SYSTEM_DESIGN.md` sections 3 and 6 (Employer check) |
-| P2-X2 | Loan extensions for non-payroll advances, with charges for the extra days posted to the ledger | `SYSTEM_DESIGN.md` sections 5.8 and 6 (Extended) |
+| P2-X2 | Repayment options: interest-only payments for non-payroll advances (staff alert after 3 in a row), and early or part repayment of payroll advances with keep or shorten tenure and the cut-off blackout. Replaces loan extensions at no extra cost (11 Dec 2026) | `SYSTEM_DESIGN.md` sections 5.9 and 5.10 |
+
+### 2C. DYN-CR-003: employer payments (K5,000, approved 11 Dec 2026, payable with Phase 2)
+
+| ID | Item | Design reference |
+| --- | --- | --- |
+| P2-E1 | Employer confirms each payday's deductions in the portal (deducted, or not deducted with a reason); confirmed instalments show as paid | `SYSTEM_DESIGN.md` section 6.7 |
+| P2-E2 | Employer balance: append-only record of what each employer owes | `SYSTEM_DESIGN.md` sections 4 and 6.7 |
+| P2-E3 | Combined remittance within 3 days of payday: employer uploads proof of payment, accounts record it against the balance, including short and late payments | `SYSTEM_DESIGN.md` section 6.7 |
+| P2-E4 | `CheckEmployerRemittances`: alerts on day 4 and day 7, automatic hold on day 10 | `SYSTEM_DESIGN.md` sections 6.7 and 7 |
+| P2-E5 | Hold and reinstatement: hold blocks new advances only; reinstatement by the CEO or COO with a reason, logged | `SYSTEM_DESIGN.md` sections 6.3 and 6.7 |
 
 ### Phase 2 is ready for client review when
 
@@ -186,7 +198,7 @@ Do not build any of these. If a task seems to need one, stop and say so.
 | Backup payout gateway and automatic switching between gateways | Not quoted. The `PayoutGateway` interface allows it later. |
 | Bank direct debit integration | Quoted once the client's bank is confirmed. |
 | Credit bureau integration | Not quoted. |
-| Detailed reporting add-ons (offered to the client on 9 Dec 2026, quoted separately when he chooses) | Pack A management reports: portfolio summary, overdue loans by age, employer share of the loan book, income from fees and interest, approval funnel, returning borrowers, near-limit applications, staff actions download. Pack B employer payments: remittance reconciliation and write-offs. Pack C finance: accounting software export and cash flow forecast. Pack D: credit bureau export. |
+| Detailed reporting add-ons (offered to the client on 9 Dec 2026, quoted separately when he chooses) | Pack A management reports: portfolio summary, overdue loans by age, employer share of the loan book, income from fees and interest, approval funnel, returning borrowers, near-limit applications, staff actions download. Pack B: write-offs, and detailed reconciliation and exception reports (the core employer payments work is now DYN-CR-003). Pack C finance: cash flow forecast (the accounting software export was left out by the client on 11 Dec 2026). Pack D: credit bureau export. |
 | Native Android or iOS apps | The PWA covers the app experience. |
 | Business email setup (info@dynamik.co.zm) | Parked by Innocent; handled separately. |
 | SMS credit | Supplied by Ostento Media Agency (ExciteSMS bundles, sender ID `DYNAMIK`); billed separately from the app build. The ExciteSMS adapter itself is part of P1-11. |

@@ -116,7 +116,7 @@ These exist because inventing things in a lending app causes real financial harm
 
 1. **`ledger_entries` is append-only.** Never write `UPDATE` or `DELETE` against it, in code, migrations, seeders or tinker. Corrections are new `reversal` entries that reference the original via `reverses_entry_id`.
 2. **Balances are derived, never stored as the source of truth.** An advance's balance is the sum of its ledger entries. A cached balance column is allowed only if it is recalculated from the ledger and verified by `ReconcileLedger`.
-3. **Every money-moving action** (disbursement, repayment, fee, interest, penalty, extension, waiver, reversal) must:
+3. **Every money-moving action** (disbursement, repayment, fee, interest, penalty, interest-only rollover, early repayment, employer deduction, waiver, reversal) must:
    - run inside `DB::transaction()`,
    - lock the advance row with `lockForUpdate()` before reading its state,
    - check the current state allows the transition,
@@ -224,18 +224,27 @@ Only these are confirmed. The formulas are in `SYSTEM_DESIGN.md` section 5. Ever
 - **40% rule:** the new monthly repayment plus the monthly repayments of active Dynamik advances may not exceed 40% of net pay after other loan repayments. Multiple advances are allowed within this rule.
 - **No other caps:** no first-advance, per-employer or daily payout limits.
 - **Early settlement:** charges for the days used only. The application fee is not refunded.
+
+**Repayments, penalties and employers (10 and 11 Dec 2026, `SYSTEM_DESIGN.md` sections 5.8 to 5.11, 6.6 and 6.7)**
+- **Late penalties:** 3-day grace; from day 4 a daily penalty of (service fee + interest) ÷ 30 on the amount borrowed; the normal monthly charges stop while overdue; total penalties capped at the amount borrowed.
+- **Allocation order:** service fee and interest, then penalties, then the amount borrowed.
+- **No extensions.** Non-payroll advances can pay interest-only (no limit; staff alerted after 3 in a row), which moves the amount borrowed to a due date one month later with a new month of charges.
+- **Payroll advances** can be repaid early, in part or in full, except from the employer's cut-off until payday. Minimum one instalment. The borrower chooses to keep or shorten the tenure; future charges are on the reduced amount. The new schedule applies only once Dynamik records the payment.
+- **Eligibility:** everyone on the employer's payroll except staff on probation. Payroll is monthly only.
+- **Contract end:** the final repayment must fall before the contract end date the employer gives when reviewing each advance.
+- **Employee leaves:** the employer or Dynamik marks the borrower as Left, with a reason. Borrowing is frozen; repayment stays open. Payroll advances are recovered from the final pay.
+- **Employer payments (DYN-CR-003):** once the employer confirms a deduction, the instalment is paid and the employer owes Dynamik. One combined payment within 3 days of payday, with proof of payment. Alerts on days 4 and 7; automatic hold on day 10 (blocks new advances only); only the CEO or COO can lift a hold.
+- **Employer registration (DYN-CR-002):** approved by the CEO or COO; the signed MOU must be uploaded before the employer can confirm employees; the HR and payroll contacts become the portal users (default 2).
+- **Closure letter:** issued by Dynamik Credit Solutions Limited with the CEO's name, title and scanned signature.
 - **Uneven instalments:** the final instalment is adjusted so the total is exact.
 
 ## 8. Open rules: do NOT implement as final without confirmation
 
 If a task touches any of these, implement behind config or a clearly named setting, use the default only if Innocent confirms it, and flag it in your summary. Details in `SYSTEM_DESIGN.md` section 10.
 
-1. Late penalty rate, grace days and cap.
-2. Extension limits and any extension fee.
-3. Repayment allocation order on part payments.
-4. Exact contract-expiry rule.
-
-**Waiting for the client (questions sent 9 Dec 2026, `SYSTEM_DESIGN.md` section 10):** employer application fields and documents, who approves employers, number of employer users, employee eligibility, payroll frequency, employer remittance and when a deduction counts as paid, the closure letter signatory, and the Lenco go-ahead with the licence status. Do not guess any of these.
+1. Day numbering for the employer alerts and hold: taken as days after payday (day 4, 7 and 10).
+2. Non-payroll part payments: charges are not recalculated (assumed, not yet confirmed by the client).
+3. Lenco live payouts wait for Dynamik's money lender's licence.
 
 ---
 
@@ -264,7 +273,7 @@ If a task touches any of these, implement behind config or a clearly named setti
 
 A change is not done until its tests exist and pass.
 
-1. **`LoanCalculator` must have exhaustive unit tests:** minimum amount; application fee; non-payroll charges for 1 day and the longest window; payroll schedules for 1 month and the maximum tenure; the client's example (K1,000, 2 months, payout 10 Nov, payday 25th = K75 + K150, 2 × K612.50); the cut-off on, one day before and one day after; paydays on the 29th to 31st in short months; final-instalment rounding (K2,800 over 12 months = 11 × K233.33 + K233.37); early settlement inside the first period and after later paydays; the 40% rule boundary (exactly at, one ngwee over) with other loans and active advances; month ends, February and leap years.
+1. **`LoanCalculator` must have exhaustive unit tests:** minimum amount; application fee; non-payroll charges for 1 day and the longest window; payroll schedules for 1 month and the maximum tenure; the client's example (K1,000, 2 months, payout 10 Nov, payday 25th = K75 + K150, 2 × K612.50); penalties on grace days 3 and 4, at the cap, and with charges stopped while overdue; interest-only rollovers; part repayment with keep and shorten tenure, on and either side of the cut-off; the allocation order; the cut-off on, one day before and one day after; paydays on the 29th to 31st in short months; final-instalment rounding (K2,800 over 12 months = 11 × K233.33 + K233.37); early settlement inside the first period and after later paydays; the 40% rule boundary (exactly at, one ngwee over) with other loans and active advances; month ends, February and leap years.
 2. **Every action class** has tests for: the happy path, every disallowed state transition, authorisation failure, and idempotent retry.
 3. **Every money action** has a test asserting the exact ledger entries written and that the ledger sum equals the expected balance.
 4. **Authorisation tests:** borrower A cannot see borrower B; employer X cannot see employer Y's staff; a user without permission gets 403; approver cannot disburse the same advance.

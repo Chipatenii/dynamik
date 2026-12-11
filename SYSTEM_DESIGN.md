@@ -1,6 +1,6 @@
 # Dynamik Loan Web App: System Design
 
-> Source of truth for architecture. Mirrors the Claude Doc "Dynamik Loan Web App: System Architecture" (last synced 27 Nov 2026; this file updated 9 Dec 2026 for Lenco, ExciteSMS, the server and DYN-CR-002, and the Claude Doc still needs the same changes). If you change the design, update this file in the same change and flag it.
+> Source of truth for architecture. Mirrors the Claude Doc "Dynamik Loan Web App: System Architecture" (last synced 27 Nov 2026; this file updated 9 to 11 Dec 2026 for Lenco, ExciteSMS, the server, DYN-CR-002, DYN-CR-003 and the final repayment rules, and the Claude Doc still needs the same changes). If you change the design, update this file in the same change and flag it.
 
 One Laravel monolith on one Infratel server runs three portals (borrower, employer, staff) over one PostgreSQL database. Every kwacha movement is written to an append-only ledger, and balances are derived from it. Two outside services are used: ExciteSMS (hosted in Zambia) for SMS, which only receives phone numbers and message text, and Lenco for mobile money payouts, which receives the payout phone number, name and amount.
 
@@ -90,7 +90,8 @@ Code lives in `app/Domain/<Module>`, each with its own models, actions and event
 | Loan engine | Charges, payroll instalment schedules, early settlement quotes (section 5) | 1 (change request) |
 | Disbursements | Recording payouts by mobile money or bank, 24-hour target tracking | 2 |
 | Collections | Repayment recording and allocation, arrears, penalties, monthly employer deduction lists | 2 |
-| Extensions | Moving a non-payroll advance's repayment date and recalculating charges | 2 (extra) |
+| Repayment options | Interest-only payments for non-payroll advances; early and part repayment of payroll advances with a choice of keeping or shortening the tenure (replaces the Extensions extra, 11 Dec 2026) | 2 (extra) |
+| Employer payments | Employers confirm each payday's deductions, employer balance, proof of payment, combined remittances, late alerts and the automatic hold (DYN-CR-003) | 2 (change request) |
 | Notifications | OTP (phase 1), approval, disbursement and reminder messages (phase 2) | 1 and 2 |
 | Reporting | Disbursements, collections, arrears, per-employer summaries, Excel and PDF export | 2 |
 | Ledger and audit | Append-only money ledger and activity log, used by every module above | 1 |
@@ -107,8 +108,13 @@ The advance row describes the agreement; the ledger records what actually happen
 | `borrowers` | Borrower profile | `nrc` (encrypted), `nrc_hash` (unique lookup), phone, employer_id, employee number (unique per employer), account status, account status reason (shown to the borrower when rejected or suspended), KYC status, employer_confirmed_by/at, lender_confirmed_by/at |
 | `payout_accounts` | Where advances are paid | borrower_id, provider (MTN, Airtel or Zamtel), number (encrypted), registered name from the provider, name-match result, verified_at |
 | `kyc_documents` | Uploaded identity files | type, private path, SHA-256 hash, review status, rejection reason shown to the borrower, reviewed_by, reviewed_at |
-| `employers` | MOU partners | MOU reference and dates, payday day-of-month, repayment method, `max_tenure_months`, `payroll_cutoff_days` (default 7), contract-expiry rule, status |
-| `employer_users` | Portal logins | employer_id, user_id, at most two active per employer |
+| `employers` | MOU partners | MOU reference and dates, signed MOU file, payday day-of-month, repayment method, `max_tenure_months`, `payroll_cutoff_days` (default 7), `remittance_due_days` (default 3), `hold_after_days` (default 10), `max_portal_users` (default 2), status (Active, On hold, Inactive), hold reason |
+| `employer_users` | Portal logins | employer_id, user_id, role (HR or payroll), at most `max_portal_users` active per employer (default 2) |
+| `employer_applications` | Self-registration (DYN-CR-002) | the fields in section 6.6, status (Draft, Submitted, Changes requested, Approved, Rejected), reviewer, decision reason |
+| `employer_documents` | KYB files | employer_application_id, type, private path, SHA-256 hash, review status |
+| `deduction_confirmations` | Employer confirms a payday's deductions (DYN-CR-003) | deduction_schedule_id, instalment_id, deducted (yes or no), reason if not, confirmed_by, confirmed_at |
+| `employer_remittances` | Combined payments from an employer | employer_id, payday, amount, proof of payment (private file), received_at, recorded_by |
+| `employer_balance_entries` | Append-only record of what each employer owes | employer_id, entry type (deduction_confirmed, remittance_received, reversal), amount, payday, reverses_entry_id |
 | `pricing_plans` | Rates, default or per employer | employer_id (null = default), `application_fee_bps`, `service_fee_monthly_bps`, `interest_monthly_bps`, `limit_share_bps`, `min_amount_ngwee`, effective_from, effective_to |
 | `affordability_assessments` | Net pay check behind each application | declared net pay, other commitments, confirmed net pay, confirmed_by, payslip document |
 | `advances` | One row per advance | principal, application fee, rate snapshot, repayment method, tenure months, payout date, first deduction date, first period days, total repayment, status |
@@ -121,7 +127,7 @@ The advance row describes the agreement; the ledger records what actually happen
 | `disbursements` | Payouts | advance_id, amount, channel, external reference, disbursed_at |
 | `repayments` | Money received | borrower_id, amount, channel, external reference, received_at, allocations |
 | `deduction_schedules` | Monthly list per employer | employer_id, payday, status, one line per instalment due |
-| `extensions` | Moved repayment dates | advance_id, old date, new date, extra charges, approved_by |
+| `repayment_requests` | Early or part repayment, and interest-only (section 5.9 and 5.10) | advance_id, type, amount, tenure choice (keep or shorten), status, matched repayment_id |
 | `notifications` | Every SMS and email sent | channel, template, recipient, status, provider reference |
 
 **Storage rules**
@@ -253,9 +259,50 @@ New monthly repayment + Σ monthly repayments of active Dynamik advances ≤ s �
 
 There are **no other caps** (first-advance, per-employer or daily payout limits). The client chose "no limits" on 27 November 2026.
 
-### 5.8 Extensions (non-payroll advances)
+### 5.8 Late penalties (confirmed 10 and 11 Dec 2026)
 
-An extension moves the repayment date forward and charges `A × r × extra days ÷ 30`, posted as a new ledger entry. The original charges stay as they were. Extension limits and any extension fee are still open (section 10).
+- **Grace:** 3 days after the due date. No penalty for those days, even once the grace has passed.
+- **From day 4:** a daily penalty of `A × r ÷ 30`, where `A` is the amount borrowed and `r` is the advance's snapshot monthly rate (service fee + interest). At standard pricing this is 0.5% of the amount borrowed per day.
+- **While overdue, only the penalty applies.** The normal monthly service fee and interest stop at the due date, so the borrower is never charged twice for the same day.
+- **Cap:** total penalties on one advance never exceed `A`.
+- Each day's penalty is posted by `MarkOverdueAdvances` as a `penalty_charged` ledger entry, keyed on advance and date.
+
+### 5.9 Interest-only payments (non-payroll advances only)
+
+- On or before the due date, the borrower may pay only the charges due (service fee + interest).
+- The amount borrowed then moves to a new due date one month later (same day of the month, or the last day if that day does not exist), charged as one full month: `A × r`.
+- There is no limit on how many times. After 3 interest-only payments in a row on the same advance, Dynamik staff are alerted for review. The borrower is not blocked.
+- The new due date must still fall before the employment contract end date. If it would not, interest-only is not offered.
+- Payroll-deducted advances cannot use interest-only.
+
+### 5.10 Early and part repayment of payroll advances
+
+- The borrower may repay part or all of the balance early, at any time **except** from the employer's payroll cut-off (`payroll_cutoff_days` before payday) until payday. The option reopens the day after payday. This stops a direct payment and a payroll deduction landing in the same month.
+- **Minimum** part repayment: one instalment.
+- Before confirming, the borrower sees the new repayments for both choices and picks one:
+  - **Keep the tenure:** same number of remaining paydays, lower instalments.
+  - **Shorten the tenure:** instalments stay at or below the current amount, over fewer paydays.
+- The new schedule is calculated only when Dynamik records the payment as received, never at the request.
+- At that point the payment clears, in order: charges for the days used so far, then penalties, then the amount borrowed (section 5.11). With `P'` the amount borrowed still owed, `d` the days to the next payday and `m` the remaining paydays:
+
+```
+Charges' = P' × r × (d ÷ 30 + (m − 1))
+Instalment = (P' + Charges') ÷ m      (rounding as in section 5.5)
+```
+
+- For **shorten the tenure**, `m` is the smallest number of paydays for which the instalment does not exceed the current one.
+- Future charges are always on the reduced amount still owed (confirmed 11 Dec 2026). The employer's next deduction schedule picks up the new instalment automatically.
+- A full early repayment uses section 5.6 (days used only).
+
+### 5.11 Payment allocation order (confirmed 10 and 11 Dec 2026)
+
+Every payment, full or part, clears in this order:
+
+1. Service fee and interest due.
+2. Late penalties.
+3. The amount borrowed.
+
+For a non-payroll advance, a part payment that is not interest-only reduces the balance still due on the same date. Its charges are not recalculated; only a full early settlement uses days used (section 5.6).
 
 ---
 
@@ -276,6 +323,7 @@ stateDiagram-v2
     PendingLender --> Rejected: Dynamik staff reject
     Active --> Suspended: staff suspend
     Suspended --> Active: staff reinstate
+    Active --> Left: employer or Dynamik, employee has left
     Rejected --> [*]
 ```
 
@@ -286,11 +334,14 @@ stateDiagram-v2
 | Active | Loan officer confirms KYC | Borrower, employer |
 | Rejected | Employer or loan officer, with a reason | Borrower, Dynamik staff |
 | Suspended | Admin | Borrower |
+| Left | Employer user or Dynamik staff, with a reason, when the employee leaves | Borrower, Dynamik staff, employer |
 
 - Dynamik staff are told by email: every active staff member who can review KYC (Innocent, 2 December 2026). Employer users are told by email, and by SMS when their mobile number is on file. Borrowers are told by SMS and on their dashboard.
 - Loan officers review documents only once the employer has confirmed the employee. Approving the documents is what moves the account to Active.
 - Each move checks the status it starts from, so a loan officer cannot reject an account still waiting for its employer, and an employer cannot reject someone they already confirmed.
 - Borrowers choose their employer from the list of active MOU employers at sign-up (Innocent, 2 December 2026).
+- **Left (11 Dec 2026):** borrowing is frozen; the borrower can still see and repay their advances. Payroll advances are recovered from the final pay (leave pay, gratuity or other). Direct-payment advances are still collected as normal, with penalties if the due date is missed.
+- Only employees on the employer's payroll who have finished probation can apply. The employer confirms both when reviewing each advance.
 
 ### 6.2 Advance
 
@@ -310,8 +361,6 @@ stateDiagram-v2
     PayingOut --> Active: payout confirmed
     PayingOut --> PayoutFailed: payout fails
     PayoutFailed --> PayingOut: retry or accounts pays manually
-    Active --> Extended: extension (non-payroll only)
-    Extended --> Active
     Active --> Overdue: missed due date (daily job)
     Active --> Repaid: paid in full
     Overdue --> Repaid: paid
@@ -334,7 +383,9 @@ stateDiagram-v2
 | Active | Payout confirmed by the provider, or recorded by accounts | Borrower, employer, Dynamik staff |
 | Payout failed | Provider error | Accounts, borrower |
 | Declined | Employer or loan officer, with a reason | Borrower, Dynamik staff |
-| Extended, Overdue, Repaid | As before (staff, daily job, ledger) | Borrower, Dynamik staff |
+| Overdue, Repaid | Daily job, ledger | Borrower, Dynamik staff |
+
+An interest-only payment (section 5.9) keeps the advance Active with a new due date, recorded as an `advance_events` row. There are no extensions (11 Dec 2026).
 
 ### 6.3 Automatic rules (`RunAdvanceRules`)
 
@@ -346,7 +397,8 @@ Runs after employer approval. Every rule reads its numbers from config or `prici
 | Employer | Employer MOU is active and the employer is not suspended |
 | Limit | The monthly repayment is within the 40% rule (section 5.7), using the employer-confirmed net pay |
 | Arrears | Borrower has no Overdue advance |
-| Contract | The final repayment date falls before the employment contract end date |
+| Contract | The final repayment date falls before the employment contract end date given by the employer when reviewing the advance |
+| Probation | The employer has confirmed the employee is past probation |
 | Tenure | Payroll tenure is within the employer's `max_tenure_months` |
 | Payout account | The mobile money number is registered in the borrower's own name |
 
@@ -381,6 +433,33 @@ The `PayoutGateway` interface is the same in both stages, so the integration rep
 - The API token and account ID live only in the server `.env`.
 - Not in scope: a second (backup) gateway, automatic switching between gateways, and Lenco mobile money collections for repayments. Each needs a separate quotation (`PHASES.md` section 4).
 
+### 6.6 Employer registration (DYN-CR-002, confirmed 9 and 10 Dec 2026)
+
+| Section | Fields |
+| --- | --- |
+| Company | Legal name, PACRA number, TPIN, main line of business, physical address, official email (all compulsory); trading name and website (optional). The incorporation date is not asked: the reviewer reads it from the certificate and records it on approval |
+| Contacts | HR contact and payroll or finance contact: full name, job title, phone and email (all compulsory) |
+| Workforce and payroll | Total employees, split into permanent, fixed-term and casual or part-time; average monthly gross payroll (ngwee); payroll frequency; pay date (all compulsory). Only monthly payroll is supported |
+| Preferences | Programme (repaid in 1 month, or over several months), preferred advance limit, minimum service, repayment method (payroll deduction or direct payment). Shown as preferences only; Dynamik sets the final terms on approval |
+| Documents | Certificate of incorporation, tax clearance or TPIN certificate, last 3 months' bank statements, sample payroll with names removed (compulsory); company profile or board resolution (optional) |
+
+- **Approval:** the CEO or the COO (one approval is enough), through an `approve_employers` permission.
+- **Activation:** the signed partnership agreement (MOU) must be uploaded before the employer becomes Active and can confirm employees.
+- **Portal users:** on approval, the HR and payroll contacts become the two portal users. `max_portal_users` (default 2) can be raised per employer by an admin.
+
+### 6.7 Employer deductions and remittances (DYN-CR-003, approved 11 Dec 2026)
+
+1. At the cut-off, `BuildDeductionSchedules` sends the employer the payday's deduction list.
+2. After payday, an employer user confirms each line as deducted, or marks it not deducted with a reason.
+3. A confirmed deduction marks the borrower's instalment as **paid** (a `repayment_received` ledger entry on the advance, source "employer deduction") and adds the same amount to what the employer owes (`employer_balance_entries`).
+4. The employer pays Dynamik one combined amount within `remittance_due_days` (3) of payday and uploads the proof of payment.
+5. Accounts record the payment against the employer's balance. Short and late payments leave the difference owing.
+6. `CheckEmployerRemittances` alerts Dynamik and the employer on day 4 after payday (payment missed) and day 7 (hold in 3 days). On day `hold_after_days` (10), any balance still owing for that payday puts the employer **On hold** automatically.
+7. **On hold** blocks new advances for the employer's staff (the Employer rule in section 6.3). Existing advances, schedules and the employer's balance carry on. Employees see "New applications are not available at the moment. Please contact your HR." with no details of the employer's payments.
+8. Only the CEO or the COO can lift a hold, with a reason. Every hold and reinstatement is logged.
+
+Lines marked not deducted stay owed by the borrower and follow the normal overdue rules (section 5.8).
+
 ---
 
 ## 7. Background jobs and schedules
@@ -389,7 +468,8 @@ Scheduled jobs only find the work and queue it; queued jobs do the work one adva
 
 | Job | Runs | Does |
 | --- | --- | --- |
-| `MarkOverdueAdvances` | Daily, 00:15 | Moves advances past their repayment date to Overdue and posts penalties per the Client's rules |
+| `MarkOverdueAdvances` | Daily, 00:15 | Moves advances past their repayment date to Overdue and, from day 4, posts the daily penalty up to the cap (section 5.8) |
+| `CheckEmployerRemittances` | Daily, 07:00 | Day 4 and day 7 alerts, and the automatic hold on day 10 for unpaid employer balances (section 6.7) |
 | `SendRepaymentReminders` | Daily, 08:00 | SMS and email 7, 3 and 1 day before the repayment date, and on the day |
 | `FlagDisbursementSla` | Hourly | Alerts staff about approved advances not disbursed within 24 hours |
 | `BuildDeductionSchedules` | Daily, emits on each employer's cut-off | Builds the month's deduction list per payroll employer and notifies its portal users |
@@ -498,29 +578,11 @@ Everything runs on one Infratel VM hosted in Zambia (Azure Stack Hub, location "
 
 ### Still open
 
-Build behind config. The default applies only if Innocent confirms it.
-
-| # | Question | Why it matters | Default if unanswered |
-| --- | --- | --- | --- |
-| 1 | What is the late penalty: rate, grace days and any cap? | `MarkOverdueAdvances` can't post anything without it | No penalty until confirmed |
-| 2 | Extensions: how many per advance, how long, any extension fee? | Limits on the Extensions module | One extension, up to the same calendar window, no fee |
-| 3 | In what order do repayments clear on part payments? | Allocation of payments | Penalty, charges, then principal |
-| 4 | What exactly is the contract-expiry rule? | Caps the repayment date for contract staff | Final repayment date must fall before the contract end date |
-
-### Waiting for the client (questions sent 9 Dec 2026)
-
-Do not build these as final until the answers are recorded here.
-
 | # | Question | Affects |
 | --- | --- | --- |
-| 5 | Which employer application fields are compulsory, and which company documents must employers upload | P1-D2, P1-D3 |
-| 6 | Who at Dynamik approves new employers, and must the signed agreement exist before employees are confirmed | P1-D4, P1-D5 |
-| 7 | Are two employer portal users enough | P1-X2 |
-| 8 | Which employees qualify (contract types, probation or minimum service) | P2-04, automatic rules |
-| 9 | Do all employers pay monthly at launch | Loan engine (monthly paydays only today) |
-| 10 | Do employers remit one combined payment or one per employee, and does a deducted but not yet remitted repayment count as paid | P2-10, arrears |
-| 11 | Name, title and signature for the loan closure letter | P2-16 |
-| 12 | Lenco go-ahead and the status of Dynamik's money lender's licence | P1-C7 |
+| 1 | When the money lender's licence is issued (Lenco live payouts wait for it) | P1-C7 |
+| 2 | Day numbering for employer alerts and the hold is taken as days after payday (day 4, day 7, day 10), as written in the 11 Dec 2026 email the client agreed to | DYN-CR-003 |
+| 3 | Non-payroll part payments: charges are not recalculated (section 5.11). This was not asked; confirm before building | P2-10 |
 
 ### Resolved
 
@@ -543,3 +605,15 @@ Do not build these as final until the answers are recorded here.
 | Employer self-registration | Added at no charge (DYN-CR-002); design to be added before building | 9 Dec 2026 |
 | Loan closure letter | Added to Phase 2 at no charge (P2-16) | 9 Dec 2026 |
 | Multi-month payroll advances | In scope, tenure set per employer | 25 Nov 2026 |
+| Late penalties | 3-day grace; from day 4 a daily penalty of `A × r ÷ 30` on the amount borrowed; normal charges stop while overdue; capped at the amount borrowed | 10 and 11 Dec 2026 |
+| Extensions | None. Replaced by interest-only payments (non-payroll, no limit, staff alert after 3 in a row) and early or part repayment of payroll advances | 10 and 11 Dec 2026 |
+| Allocation order | Service fee and interest, then penalties, then the amount borrowed | 10 and 11 Dec 2026 |
+| Contract expiry | The final repayment must fall before the contract end date the employer gives when reviewing each advance | 10 Dec 2026 |
+| Employee leaves | Employer or Dynamik marks the borrower as Left with a reason; borrowing frozen, repayment still possible; payroll advances recovered from final pay | 10 and 11 Dec 2026 |
+| Eligibility | Everyone on the employer's payroll except staff on probation | 10 Dec 2026 |
+| Payroll frequency | Monthly only | 10 Dec 2026 |
+| Early repayment (payroll) | Part or full; closed from the cut-off until payday; minimum one instalment; keep or shorten tenure; future charges on the reduced amount | 11 Dec 2026 |
+| Employer remittance | One combined payment within 3 days of payday with proof of payment; employee shows paid once deducted, employer owes; alerts on days 4 and 7; automatic hold on day 10; reinstated by the CEO or COO | 10 and 11 Dec 2026 (DYN-CR-003, K5,000) |
+| Employer registration | Fields and documents in section 6.6; approved by the CEO or COO; signed MOU before activation; two portal users by default | 9 and 10 Dec 2026 |
+| Closure letter | Issued by Dynamik Credit Solutions Limited with the CEO's name, title and scanned signature (stored privately, used only on the letters) | 10 and 11 Dec 2026 |
+| Accounting software link | Left out; the app's reports are enough for now | 11 Dec 2026 |
