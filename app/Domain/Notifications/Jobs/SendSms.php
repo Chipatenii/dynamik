@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Notifications\Jobs;
 
+use App\Domain\Notifications\Contracts\SmsDeliveryStatus;
 use App\Domain\Notifications\Contracts\SmsGateway;
 use App\Domain\Notifications\Contracts\SmsMessage;
 use App\Domain\Notifications\Data\PreparedSms;
@@ -48,12 +49,17 @@ final class SendSms implements ShouldQueue
         }
 
         $this->message->markSent();
-        $this->record($sms, NotificationStatus::Sent, $reference);
+        $log = $this->record($sms, NotificationStatus::Sent, $reference);
+
+        // ExciteSMS has no delivery callbacks, so its answer is fetched later (SYSTEM_DESIGN.md section 7).
+        if ($reference !== null && $gateway instanceof SmsDeliveryStatus) {
+            CheckSmsDelivery::schedule($log, 0);
+        }
     }
 
-    private function record(PreparedSms $sms, NotificationStatus $status, ?string $reference): void
+    private function record(PreparedSms $sms, NotificationStatus $status, ?string $reference): NotificationLog
     {
-        NotificationLog::create([
+        return NotificationLog::create([
             'channel' => NotificationChannel::Sms,
             'template' => $sms->template,
             'recipient' => $sms->recipient,

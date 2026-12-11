@@ -17,6 +17,7 @@ use App\Domain\Identity\Support\ZambianMobile;
 use App\Domain\Kyc\Models\KycDocument;
 use App\Domain\Kyc\Policies\KycDocumentPolicy;
 use App\Domain\Notifications\Contracts\SmsGateway;
+use App\Domain\Notifications\Gateways\ExciteSmsGateway;
 use App\Domain\Notifications\Gateways\FakeSmsGateway;
 use App\Domain\Notifications\Gateways\LocalScreenSmsGateway;
 use App\Domain\Notifications\Gateways\UnconfiguredSmsGateway;
@@ -57,10 +58,11 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton(FakeSmsGateway::class);
         $this->app->singleton(SmsGateway::class, fn (Application $app): SmsGateway => match (self::smsDriver()) {
+            'excitesms' => $app->make(ExciteSmsGateway::class),
             'local-screen' => $app->make(LocalScreenSmsGateway::class),
             'fake' => $app->make(FakeSmsGateway::class),
             'unconfigured' => new UnconfiguredSmsGateway,
-            default => throw new RuntimeException('Unknown SMS_DRIVER. Use unconfigured, local-screen or fake.'),
+            default => throw new RuntimeException('Unknown SMS_DRIVER. Use excitesms, unconfigured, local-screen or fake.'),
         });
 
         // SYSTEM_DESIGN.md section 6.5: payouts go to the accounts queue until the ZynlePay

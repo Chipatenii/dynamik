@@ -290,8 +290,11 @@ MAIL_PASSWORD=
 MAIL_FROM_ADDRESS=
 MAIL_FROM_NAME="\${APP_NAME}"
 
-# unconfigured refuses to send. Set to the ExciteSMS driver once it is built.
+# unconfigured refuses to send. Set to excitesms and add the ExciteSMS API token to go live.
 SMS_DRIVER=unconfigured
+EXCITESMS_API_KEY=
+# Empty leaves the sender name out until ExciteSMS approves DYNAMIK. Then remove this line.
+SMS_SENDER_ID=
 
 # Generated once for this environment. Never change it once borrowers exist.
 NRC_HASH_KEY=$nrc_key

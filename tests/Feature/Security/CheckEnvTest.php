@@ -86,3 +86,19 @@ it('never prints the values it checks', function (): void {
         ->doesntExpectOutputToContain('ZmFrZS1ucmMta2V5')
         ->assertFailed();
 });
+
+// PHASES.md P1-11: with ExciteSMS chosen, the live site needs its API token.
+it('needs the ExciteSMS API token when ExciteSMS sends the SMS', function (): void {
+    useProductionSettings();
+    config(['sms.driver' => 'excitesms', 'sms.excitesms.api_key' => null]);
+
+    $this->artisan('app:check-env')
+        ->expectsOutputToContain('FAIL  EXCITESMS_API_KEY must be set')
+        ->assertFailed();
+
+    config(['sms.excitesms.api_key' => 'tests-only-key-not-real']);
+
+    $this->artisan('app:check-env')
+        ->doesntExpectOutputToContain('FAIL')
+        ->assertSuccessful();
+});

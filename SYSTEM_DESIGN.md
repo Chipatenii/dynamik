@@ -128,7 +128,7 @@ The advance row describes the agreement; the ledger records what actually happen
 | `repayments` | Money received | borrower_id, amount, channel, external reference, received_at, allocations |
 | `deduction_schedules` | Monthly list per employer | employer_id, payday, status, one line per instalment due |
 | `repayment_requests` | Early or part repayment, and interest-only (section 5.9 and 5.10) | advance_id, type, amount, tenure choice (keep or shorten), status, matched repayment_id |
-| `notifications` | Every SMS and email sent | channel, template, recipient, status, provider reference |
+| `notifications` | Every SMS and email sent | channel, template, recipient, status (sent, failed or delivered), provider reference, provider status and when it was checked |
 
 **Storage rules**
 
@@ -483,7 +483,7 @@ Scheduled jobs only find the work and queue it; queued jobs do the work one adva
 | `ProcessPayout` | Queued on "Get paid" | Sends the payout through the `PayoutGateway`; manual adapter places it in the accounts queue |
 | `ReconcilePayouts` | Daily, 03:00 | Matches payouts against Lenco's transaction records (once the integration is live) and flags mismatches |
 | `SendSms` / `SendEmail` | Queued on demand | Talks to the provider, retries with back-off, logs to `notifications` |
-| `CheckSmsDelivery` | Queued a few minutes after each SMS | Asks ExciteSMS for the message status by its `uid` (the provider has no delivery callbacks) and updates the `notifications` row |
+| `CheckSmsDelivery` | Queued 5 and 30 minutes after each SMS, until delivered (`sms.delivery_checks_after_minutes`, Innocent, 11 Dec 2026) | Asks ExciteSMS for the message status by its `uid` (the provider has no delivery callbacks) and updates the `notifications` row. Only "Delivered" is documented; any other word is kept as given |
 | `GenerateStatement` | Queued on demand | Builds a PDF statement from the ledger |
 | `GenerateClosureLetter` | Queued when an advance becomes Repaid | Builds the loan closure letter PDF (`PHASES.md` P2-16) |
 

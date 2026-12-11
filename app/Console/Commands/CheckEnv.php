@@ -81,6 +81,7 @@ final class CheckEnv extends Command
             'MAIL_MAILER must be smtp' => Config::get('mail.default') === 'smtp',
             'ALERT_EMAIL must be set' => $this->isSet(Config::get('monitoring.alert_email')),
             'SMS_DRIVER must be a real SMS provider' => ! in_array(Config::get('sms.driver'), [null, '', 'unconfigured', 'local-screen', 'fake'], true),
+            'EXCITESMS_API_KEY must be set' => Config::get('sms.driver') !== 'excitesms' || $this->isSet(Config::get('sms.excitesms.api_key')),
         ];
     }
 
