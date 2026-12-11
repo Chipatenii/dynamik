@@ -61,6 +61,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property CarbonImmutable|null $first_repayment_date
  * @property CarbonImmutable|null $final_repayment_date
  * @property int|null $first_period_days
+ * @property string|null $payout_reference
  * @property int|null $approved_by
  * @property CarbonImmutable|null $approved_at
  * @property CarbonImmutable|null $created_at

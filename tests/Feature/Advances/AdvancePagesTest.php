@@ -92,8 +92,8 @@ it('checks a new payout number before saving it, and shows only its last digits'
     $borrower = readyBorrower();
     $this->actingAs($borrower->user, 'borrower');
 
-    $this->post('/app/payout-account', ['provider' => 'zamtel', 'number' => '12345'])
-        ->assertSessionHasErrors(['provider' => 'Choose MTN or Airtel.', 'number' => 'Enter a Zambian mobile number that starts with 07 or 09 and has 10 digits.']);
+    $this->post('/app/payout-account', ['provider' => 'paypal', 'number' => '12345'])
+        ->assertSessionHasErrors(['provider' => 'Choose MTN, Airtel or Zamtel.', 'number' => 'Enter a Zambian mobile number that starts with 07 or 09 and has 10 digits.']);
 
     $this->post('/app/payout-account', ['provider' => 'airtel', 'number' => '0970 000 456'])
         ->assertRedirect('/app/payout-account')
@@ -102,6 +102,17 @@ it('checks a new payout number before saving it, and shows only its last digits'
     $this->get('/app/payout-account')
         ->assertInertia(fn (AssertableInertia $page) => $page->where('account', ['provider' => 'airtel', 'ending' => '456', 'state' => 'waiting']))
         ->assertDontSee('970000456');
+});
+
+it('accepts a Zamtel payout number', function (): void {
+    $borrower = readyBorrower();
+
+    $this->actingAs($borrower->user, 'borrower')
+        ->post('/app/payout-account', ['provider' => 'zamtel', 'number' => '0950 000 123'])
+        ->assertRedirect('/app/payout-account')
+        ->assertSessionHasNoErrors();
+
+    expect(PayoutAccount::query()->where('borrower_id', $borrower->id)->whereNull('replaced_at')->sole()->provider->value)->toBe('zamtel');
 });
 
 it('gives each staff role only its own advance pages', function (StaffRole $role, array $expected): void {

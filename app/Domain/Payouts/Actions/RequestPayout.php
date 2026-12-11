@@ -17,11 +17,12 @@ use App\Domain\Payouts\Jobs\ProcessPayout;
 use App\Domain\Payouts\Models\Payout;
 use App\Domain\Payouts\Models\PayoutAccount;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Str;
 
 /**
  * The borrower taps "Get paid" (SYSTEM_DESIGN.md sections 6.2 and 6.4). Idempotent: one
- * payout per advance, guarded by a unique key and a unique index, so a double tap never
- * pays twice. Also the retry after a failed payout. No ledger entry is written here: money
+ * payout at a time per advance, guarded by a unique index, so a double tap never pays twice.
+ * Every attempt carries the advance's one fixed reference, retries included (section 6.5). Also the retry after a failed payout. No ledger entry is written here: money
  * is recorded only when the payout is confirmed.
  */
 final readonly class RequestPayout
@@ -48,12 +49,14 @@ final readonly class RequestPayout
             }
 
             $attempt = (int) Payout::query()->where('advance_id', $locked->id)->max('attempt') + 1;
+            // Made once, on the first tap, and kept for every retry.
+            $locked->payout_reference ??= (string) Str::ulid();
 
             $payout = Payout::query()->create([
                 'advance_id' => $locked->id,
                 'payout_account_id' => $account->id,
                 'attempt' => $attempt,
-                'idempotency_key' => "advance-{$locked->id}-attempt-{$attempt}",
+                'idempotency_key' => $locked->payout_reference,
                 'channel' => PayoutChannel::Manual,
                 // The amount less the application fee, which does not change with the payout date.
                 'amount_ngwee' => (int) $locked->payout_amount_ngwee,

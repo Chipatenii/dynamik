@@ -18,7 +18,9 @@ use App\Domain\Notifications\Gateways\FakeSmsGateway;
 use App\Domain\Offers\Models\Offer;
 use App\Domain\Payouts\Models\PayoutAccount;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 uses(RefreshDatabase::class);
@@ -180,6 +182,14 @@ it('allows only the moves in the approved state machine', function (): void {
             expect($from->canMoveTo($to))->toBe($allowed);
         }
     }
+
+    // No extensions (client, 10 and 11 December 2026): the state is gone, and the database
+    // refuses it too.
+    $advance = advanceInAutoCheck(readyBorrower());
+
+    expect(AdvanceStatus::tryFrom('extended'))->toBeNull()
+        ->and(AdvanceStatus::Active->allowedMoves())->toBe([AdvanceStatus::Overdue, AdvanceStatus::Repaid])
+        ->and(fn () => DB::table('advances')->where('id', $advance->id)->update(['status' => 'extended']))->toThrow(QueryException::class);
 
     expect(AdvanceStatus::Offered->allowedMoves())->toBe([AdvanceStatus::Accepted, AdvanceStatus::Withdrawn, AdvanceStatus::Expired])
         ->and(AdvanceStatus::PayingOut->allowedMoves())->toBe([AdvanceStatus::Active, AdvanceStatus::PayoutFailed])

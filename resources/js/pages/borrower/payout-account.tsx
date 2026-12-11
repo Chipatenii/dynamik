@@ -9,7 +9,7 @@ import { advanceText, payoutAccountText } from '@/content/borrower';
 import BorrowerLayout from '@/layouts/borrower-layout';
 import type { PayoutAccountState } from '@/types/advance';
 
-type Provider = 'mtn' | 'airtel';
+type Provider = 'mtn' | 'airtel' | 'zamtel';
 
 type Props = {
     account: { provider: Provider; ending: string; state: PayoutAccountState } | null;
@@ -78,6 +78,7 @@ export default function PayoutAccount({ account }: Props) {
                                 options={[
                                     { value: 'mtn', label: payoutAccountText.provider.mtn },
                                     { value: 'airtel', label: payoutAccountText.provider.airtel },
+                                    { value: 'zamtel', label: payoutAccountText.provider.zamtel },
                                 ]}
                                 placeholder={payoutAccountText.providerPlaceholder}
                                 onChange={(value) => {

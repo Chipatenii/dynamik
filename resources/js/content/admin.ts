@@ -274,7 +274,6 @@ export const advancesText = {
         paying_out: 'Being paid',
         payout_failed: 'Payout failed',
         active: 'Paid out',
-        extended: 'Extended',
         overdue: 'Overdue',
         repaid: 'Repaid',
     },
@@ -406,7 +405,7 @@ export const payoutsText = {
     registeredNameLabel: 'Registered name',
     saveName: 'Save name',
     addedOn: 'Added on',
-    provider: { mtn: 'MTN', airtel: 'Airtel' },
+    provider: { mtn: 'MTN', airtel: 'Airtel', zamtel: 'Zamtel' },
 };
 
 export const deductionsText = {

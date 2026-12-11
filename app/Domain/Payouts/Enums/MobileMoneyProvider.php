@@ -11,4 +11,5 @@ enum MobileMoneyProvider: string
 {
     case Mtn = 'mtn';
     case Airtel = 'airtel';
+    case Zamtel = 'zamtel';
 }

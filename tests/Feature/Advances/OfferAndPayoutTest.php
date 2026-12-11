@@ -242,12 +242,20 @@ it('asks for the payout once, however many times the borrower taps Get paid', fu
 
     $payout = Payout::query()->where('advance_id', $advance->id)->sole();
     expect($payout->attempt)->toBe(1)
+        // One fixed reference per advance, made on the first tap (SYSTEM_DESIGN.md section 6.5).
+        ->and($payout->idempotency_key)->toBe($advance->refresh()->payout_reference)
+        ->and(strlen((string) $advance->payout_reference))->toBe(26)
         ->and($payout->amount_ngwee)->toBe(95000)
         ->and($payout->status)->toBe(PayoutStatus::Requested)
         // No money is recorded until the payout is confirmed (SYSTEM_DESIGN.md section 6.4).
         ->and(LedgerEntry::query()->where('advance_id', $advance->id)->count())->toBe(0);
 
     Mail::assertQueued(AdvanceUpdateMail::class, fn (AdvanceUpdateMail $mail): bool => $mail->hasTo((string) $accounts->email) && $mail->event === 'payout_queued');
+
+    // Each advance has its own reference.
+    $other = payingOut(readyBorrower(name: 'Test Other'));
+    expect($other->payout_reference)->not->toBeNull()
+        ->and($other->payout_reference)->not->toBe($advance->payout_reference);
 });
 
 it('refuses Get paid until the payout number is checked and in the borrower\'s name', function (): void {
@@ -372,10 +380,16 @@ it('lets Accounts mark a payout failed, and the borrower tap Get paid again', fu
         ->and(LedgerEntry::query()->where('advance_id', $advance->id)->count())->toBe(0)
         ->and(app(FakeSmsGateway::class)->lastMessageTo((string) $borrower->user->phone))->toBe('We could not send your advance to your mobile money number. Log in to check your number, or call us on +260 962 663 638.');
 
+    $first = Payout::query()->where('advance_id', $advance->id)->sole();
     $retry = app(RequestPayout::class)->handle($advance, $borrower->user);
 
+    // SYSTEM_DESIGN.md section 6.5: the retry carries the advance's same fixed reference.
     expect($retry->attempt)->toBe(2)
-        ->and($advance->refresh()->status)->toBe(AdvanceStatus::PayingOut);
+        ->and($retry->idempotency_key)->toBe($first->idempotency_key)
+        ->and($retry->idempotency_key)->toBe($advance->refresh()->payout_reference)
+        ->and($advance->status)->toBe(AdvanceStatus::PayingOut)
+        // Still only one payout in progress at a time.
+        ->and(fn () => DB::table('payouts')->insert(['advance_id' => $advance->id, 'payout_account_id' => $first->payout_account_id, 'attempt' => 3, 'idempotency_key' => $first->idempotency_key, 'channel' => 'manual', 'amount_ngwee' => 95000, 'status' => 'requested', 'requested_by' => $borrower->user_id, 'requested_at' => now()]))->toThrow(QueryException::class);
 });
 
 // The ledger itself (CLAUDE.md section 5, rule 1).

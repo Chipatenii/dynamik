@@ -13,7 +13,6 @@ export type AdvanceStatus =
     | 'paying_out'
     | 'payout_failed'
     | 'active'
-    | 'extended'
     | 'overdue'
     | 'repaid';
 
@@ -30,7 +29,6 @@ export const advanceStatusTone: Record<AdvanceStatus, BadgeTone> = {
     paying_out: 'info',
     payout_failed: 'danger',
     active: 'success',
-    extended: 'success',
     overdue: 'danger',
     repaid: 'success',
 };

@@ -11,7 +11,7 @@ import type { PayoutAccountState } from '@/types/advance';
 
 type Account = {
     id: number;
-    provider: 'mtn' | 'airtel';
+    provider: 'mtn' | 'airtel' | 'zamtel';
     number: string;
     registeredName: string | null;
     state: PayoutAccountState;

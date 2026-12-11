@@ -31,7 +31,7 @@ final class AdvanceController extends Controller
         $advance->load(['offer', 'instalments' => fn ($query) => $query->orderBy('number')]);
         $account = PayoutAccount::query()->where('borrower_id', $advance->borrower_id)->whereNull('replaced_at')->first();
         $codeSent = $request->session()->has(OfferController::sessionKey($advance));
-        $paid = in_array($advance->status, [AdvanceStatus::Active, AdvanceStatus::Extended, AdvanceStatus::Overdue, AdvanceStatus::Repaid], true);
+        $paid = in_array($advance->status, [AdvanceStatus::Active, AdvanceStatus::Overdue, AdvanceStatus::Repaid], true);
 
         return Inertia::render('borrower/advance', [
             'advance' => AdvanceView::summary($advance) + [

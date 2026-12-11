@@ -51,7 +51,7 @@ final readonly class BuildDeductionSchedule
                     ->select('id')
                     ->where('employer_id', $employer->id)
                     ->where('repayment_method', RepaymentMethod::PayrollDeduction->value)
-                    ->whereIn('status', [AdvanceStatus::Active->value, AdvanceStatus::Overdue->value, AdvanceStatus::Extended->value]))
+                    ->whereIn('status', [AdvanceStatus::Active->value, AdvanceStatus::Overdue->value]))
                 ->orderBy('id')
                 ->get();
 

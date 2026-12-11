@@ -117,7 +117,7 @@ The advance row describes the agreement; the ledger records what actually happen
 | `employer_balance_entries` | Append-only record of what each employer owes | employer_id, entry type (deduction_confirmed, remittance_received, reversal), amount, payday, reverses_entry_id |
 | `pricing_plans` | Rates, default or per employer | employer_id (null = default), `application_fee_bps`, `service_fee_monthly_bps`, `interest_monthly_bps`, `limit_share_bps`, `min_amount_ngwee`, effective_from, effective_to |
 | `affordability_assessments` | Net pay check behind each application | declared net pay, other commitments, confirmed net pay, confirmed_by, payslip document |
-| `advances` | One row per advance | principal, application fee, rate snapshot, repayment method, tenure months, payout date, first deduction date, first period days, total repayment, status |
+| `advances` | One row per advance | principal, application fee, rate snapshot, repayment method, tenure months, payout date, first deduction date, first period days, total repayment, status, payout reference (the one fixed key every payout attempt carries, section 6.5) |
 | `instalments` | Repayment schedule | advance_id, number, due date, amount, amount paid, status |
 | `advance_events` | Every status change | from, to, actor, reason, timestamp |
 | `advance_rule_results` | Each automatic rule run | advance_id, rule, passed, values checked, run_at |

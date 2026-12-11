@@ -7,7 +7,7 @@ namespace App\Domain\Applications\Enums;
 /**
  * The advance states approved on 25 November 2026 (SYSTEM_DESIGN.md section 6.2). This is
  * the one place the allowed moves are listed; any other move is refused (CLAUDE.md
- * section 5, rule 5). PHASES.md P1-C6 writes the actions from Auto check to Active; the
+ * section 5, rule 5). There are no extensions (client, 10 and 11 December 2026). PHASES.md P1-C6 writes the actions from Auto check to Active; the
  * moves before and after them come with Phase 2.
  */
 enum AdvanceStatus: string
@@ -23,7 +23,6 @@ enum AdvanceStatus: string
     case PayingOut = 'paying_out';
     case PayoutFailed = 'payout_failed';
     case Active = 'active';
-    case Extended = 'extended';
     case Overdue = 'overdue';
     case Repaid = 'repaid';
 
@@ -40,8 +39,7 @@ enum AdvanceStatus: string
             self::Accepted => [self::PayingOut],
             self::PayingOut => [self::Active, self::PayoutFailed],
             self::PayoutFailed => [self::PayingOut],
-            self::Active => [self::Extended, self::Overdue, self::Repaid],
-            self::Extended => [self::Active],
+            self::Active => [self::Overdue, self::Repaid],
             self::Overdue => [self::Repaid],
             self::Withdrawn, self::Expired, self::Declined, self::Repaid => [],
         };
@@ -61,6 +59,6 @@ enum AdvanceStatus: string
      */
     public static function holdingLimit(): array
     {
-        return [self::Offered, self::Accepted, self::PayingOut, self::PayoutFailed, self::Active, self::Extended, self::Overdue];
+        return [self::Offered, self::Accepted, self::PayingOut, self::PayoutFailed, self::Active, self::Overdue];
     }
 }

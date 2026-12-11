@@ -78,6 +78,6 @@ return [
     'payout_account_not_ready' => 'Dynamik must check that your mobile money number is registered in your own name before we can pay you.',
     'payout_account_locked' => 'You cannot change your number while a payout is on its way.',
     'payout_account_saved' => 'Your number was saved. Dynamik will check that it is registered in your name.',
-    'payout_provider_required' => 'Choose MTN or Airtel.',
+    'payout_provider_required' => 'Choose MTN, Airtel or Zamtel.',
 
 ];
