@@ -59,7 +59,7 @@ Pest tests for: wrong guard rejected, 2FA required for staff and employer, OTP e
 
 **What to do**
 
-- All secrets (`APP_KEY`, database password, SMS gateway key, mail password) live only in `.env` on the server.
+- All secrets (`APP_KEY`, database passwords, the ExciteSMS API key, the Lenco API token, mail password) live only in `.env` on the server. Staging uses its own keys, never production ones.
 - `.env` is in `.gitignore`. Commit only `.env.example` with empty values.
 - Read secrets through `config()`, never call `env()` outside `config/*.php`, then run `php artisan config:cache` on deploy.
 - **Never prefix a secret with `VITE_`.** Vite bakes every `VITE_` variable into the public JavaScript bundle.
@@ -219,6 +219,7 @@ Pest tests hit each limited route past its limit and assert `429`. Confirm OTP S
 
 - Never trust hidden fields or client-calculated values (amounts, fees, dates, employer IDs). Recalculate and re-check everything on the server.
 - CSRF protection stays on for all web routes.
+- Payment webhooks (Lenco) are the one route without CSRF, because they come from Lenco's servers. Each call is accepted only after its `X-Lenco-Signature` (HMAC SHA-512 of the raw body, keyed with the SHA-256 hash of the API token) matches in a constant-time comparison. Anything else gets `401` and is logged without its body. The webhook never trusts the amount or status it carries: it looks up the payout by reference and confirms the status with Lenco before writing ledger entries.
 
 **How to check**
 
