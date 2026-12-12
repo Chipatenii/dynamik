@@ -23,7 +23,7 @@ Innocent updates this table as the project moves. Claude reads it before every t
 | Company profile and brand identity | Delivered. Not part of the app build. |
 | Phase 2 core | **Locked.** Starts after Phase 1 approval and payment of K10,000. |
 | Phase 2 extras (employer verification, repayment options) | **Locked.** Payable with Phase 2 (K4,000). Loan extensions were replaced by interest-only and early repayment at no extra cost (11 Dec 2026). |
-| Change request DYN-CR-001: Phase 1 additions (K5,500) | Approved 27 Nov 2026. K3,000 paid; the client will pay the K2,500 balance by the end of 11 Dec 2026. **Items C1 to C4 and C7 unlocked.** Items C5 and C6 also need the advance model (P2-08); Innocent decides when they start. See section 1C. |
+| Change request DYN-CR-001: Phase 1 additions (K5,500) | Approved 27 Nov 2026. **Paid in full:** K3,000 on 2 Dec 2026 and the K2,500 balance on 11 Dec 2026 (confirmed by Innocent on 12 Dec 2026). **Items C1 to C4 and C7 unlocked.** Items C5 and C6 started on Innocent's go-ahead on 8 Dec 2026 and are built, with the advance model and state machine they need (P2-07, P2-08). See section 1C. |
 | DYN-CR-002: employer self-registration (no charge) | Agreed 9 Dec 2026; fields, documents and approvals confirmed 10 Dec 2026. **Unlocked, priority.** See section 1D. |
 | DYN-CR-003: employer payments (K5,000) | Approved 11 Dec 2026. **Locked**, added to Phase 2 and payable with it. See section 2C. |
 | Phase 3 (collateral-backed loans) | **Not quoted.** Do not build. |
@@ -74,7 +74,7 @@ Innocent updates this table as the project moves. Claude reads it before every t
 
 ### 1C. Change request DYN-CR-001 (approved 27 Nov 2026, K5,500)
 
-Paid (2 Dec 2026). C1 to C4 and C7 are unlocked; C5 and C6 start when Innocent says so. Rules: `SYSTEM_DESIGN.md` sections 5 and 6.
+Paid in full (K3,000 on 2 Dec 2026, K2,500 balance on 11 Dec 2026). C1 to C4 and C7 are unlocked; C5 and C6 started on 8 Dec 2026 (Innocent) and are built. Rules: `SYSTEM_DESIGN.md` sections 5 and 6.
 
 | ID | Item | Design reference |
 | --- | --- | --- |
@@ -86,7 +86,7 @@ Paid (2 Dec 2026). C1 to C4 and C7 are unlocked; C5 and C6 start when Innocent s
 | P1-C6 | Automatic rules, offers with OTP acceptance and 24-hour expiry, "Get paid" with the manual payout adapter, payout accounts with name check, staff notifications at every step | `SYSTEM_DESIGN.md` sections 6.2 to 6.5 |
 | P1-C7 | Lenco (BroadPay Zambia) payout adapter for `PayoutGateway` (MTN, Airtel and Zamtel), signed webhooks, status check before retry, `ReconcilePayouts`, payout balance alert. Replaces the ZynlePay adapter at no change in price (decided 9 Dec 2026). Switched on only when Dynamik's Lenco merchant account is approved; until then payouts use the manual adapter | `SYSTEM_DESIGN.md` sections 6.5 and 7, `SECURITY.md` items 3 and 9 |
 
-**Build order:** C2, C3 and C4 first, then C1, then C7. C5 and C6 depend on the advance model (P2-08) and start only when Innocent says so. Use Lenco's official API documentation; do not add a third-party SDK without Innocent's approval. API credentials live only in the server `.env`.
+**Build order:** C2, C3 and C4 first, then C1, then C7. C5 and C6 depend on the advance model (P2-08); Innocent started them on 8 Dec 2026. Use Lenco's official API documentation; do not add a third-party SDK without Innocent's approval. API credentials live only in the server `.env`.
 
 ### 1D. DYN-CR-002: employer self-registration (no charge, 9 Dec 2026)
 
