@@ -22,3 +22,6 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Test account handout with the staging password (deploy/TEST_ACCOUNTS.md). Never commit it.
+/deploy/TEST_ACCOUNTS.md
