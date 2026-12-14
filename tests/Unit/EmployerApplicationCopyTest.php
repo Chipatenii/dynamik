@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 // Employer self-registration wording (DYN-CR-002, PHASES.md P1-D1 to P1-D3) is not in
-// CONTENT.md, so every string is listed here for Innocent's approval (CLAUDE.md section 6A,
-// rule 10).
+// CONTENT.md, so every string is listed here as Innocent approved it on 14 December 2026
+// (CLAUDE.md section 6A, rule 10).
 
 it('uses only the listed wording', function (): void {
     expect(typescriptStrings('resources/js/content/employer-application.ts'))->toEqualCanonicalizing([

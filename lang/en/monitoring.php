@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Alert emails (PHASES.md P1-12). Not in CONTENT.md, so they await Innocent's approval.
+// Alert emails (PHASES.md P1-12). Not in CONTENT.md. Approved by Innocent on 14 December 2026.
 
 return [
 

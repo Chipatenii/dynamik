@@ -104,7 +104,7 @@ it('uses only the listed interface wording in ui.ts', function (): void {
         'Apply',
         'Main',
         'Footer',
-        // P1-C3 estimator fields. Awaiting Innocent's approval.
+        // P1-C3 estimator fields. Approved by Innocent on 14 December 2026.
         'Repayment period',
         'month',
         'months',

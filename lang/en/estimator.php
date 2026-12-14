@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 // Messages for the public loan estimator (PHASES.md P1-C3). The amount and date messages
-// were approved for P1-04. The rest await Innocent's approval.
+// were approved for P1-04. The rest were approved by Innocent on 14 December 2026.
 
 return [
 

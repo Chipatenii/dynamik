@@ -1,5 +1,5 @@
 // Wording for employer self-registration (DYN-CR-002, PHASES.md P1-D1 to P1-D3). Not in
-// CONTENT.md, so it awaits Innocent's approval. tests/Unit/EmployerApplicationCopyTest.php
+// CONTENT.md. Approved by Innocent on 14 December 2026. tests/Unit/EmployerApplicationCopyTest.php
 // lists every string here.
 
 export const applicantRegisterText = {

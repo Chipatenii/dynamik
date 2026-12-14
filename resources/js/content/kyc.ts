@@ -1,5 +1,5 @@
 // Wording for the borrower documents screen (PHASES.md P1-06) and the documents panel on
-// the dashboard (P1-07). Not in CONTENT.md, so it awaits Innocent's approval.
+// the dashboard (P1-07). Not in CONTENT.md. Approved by Innocent on 14 December 2026.
 // tests/Unit/KycCopyTest.php lists every string here.
 
 export const documentsText = {

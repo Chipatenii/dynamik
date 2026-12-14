@@ -1,5 +1,5 @@
-// Wording for the staff portal (PHASES.md P1-08 and P1-09). Not in CONTENT.md, so it awaits
-// Innocent's approval. tests/Unit/AdminCopyTest.php lists every string here.
+// Wording for the staff portal (PHASES.md P1-08 and P1-09). Not in CONTENT.md. Approved by
+// Innocent on 14 December 2026. tests/Unit/AdminCopyTest.php lists every string here.
 
 export const adminNavText = {
     label: 'Staff pages',
@@ -11,11 +11,11 @@ export const adminNavText = {
     staff: 'Staff accounts',
     activity: 'Activity log',
     sessions: 'Your sessions',
-    // PHASES.md P1-C5 and P1-C6. Awaiting Innocent's approval.
+    // PHASES.md P1-C5 and P1-C6. Approved by Innocent on 14 December 2026.
     advances: 'Advances',
     payouts: 'Payouts',
     deductions: 'Deduction lists',
-    // Employer self-registration (DYN-CR-002). Awaiting Innocent's approval.
+    // Employer self-registration (DYN-CR-002). Approved by Innocent on 14 December 2026.
     employerApplications: 'Employer applications',
     logout: 'Log out',
 };
@@ -26,7 +26,7 @@ export const adminHomeText = {
     kycHeading: 'Documents waiting for review',
     kycButton: 'Review documents',
     noAccess: 'Your role has no pages here yet.',
-    // Added with the fuller home page on 3 December 2026. Awaiting Innocent's approval.
+    // Added with the fuller home page on 3 December 2026. Approved by Innocent on 14 December 2026.
     accountsHeading: 'Borrower accounts',
     employersHeading: 'Employers',
     activeEmployers: 'Active employers',
@@ -100,7 +100,7 @@ export const staffAdminText = {
     roleLabel: 'Role',
     activeLabel: 'Account is active',
     activeHelper: 'A disabled account is logged out at once and cannot log in.',
-    // Employer approvals (DYN-CR-002, SYSTEM_DESIGN.md section 6.6). Awaiting Innocent's approval.
+    // Employer approvals (DYN-CR-002, SYSTEM_DESIGN.md section 6.6). Approved by Innocent on 14 December 2026.
     approveEmployersLabel: 'Can approve employers',
     approveEmployersHelper: 'For the CEO and the COO. They decide on employer applications.',
     approvesEmployers: 'Approves employers',
@@ -198,6 +198,7 @@ export const employersText = {
     maxTenureHelper: 'For payroll deduction, 1 to 12 months',
     cutoffLabel: 'Payroll cut-off in days',
     cutoffHelper: 'A payout closer than this to payday is first deducted on the following payday',
+    // Portal user limit (DYN-CR-002, PHASES.md P1-D5). Approved by Innocent on 14 December 2026.
     maxPortalUsersLabel: 'Most active portal users',
     maxPortalUsersHelper: 'From 2 to 10',
     statusLabel: 'Status',
@@ -214,6 +215,7 @@ export const employersText = {
     },
     settingsHeading: 'Payroll settings',
     usersHeading: 'Employer portal users',
+    // Changed for the per-employer limit (PHASES.md P1-D5). Approved by Innocent on 14 December 2026.
     usersIntro: 'Each sets their own password from an emailed link and uses an authenticator app.',
     roles: {
         hr: 'HR contact',
@@ -237,6 +239,7 @@ export const employersText = {
     userInvited: 'Password not set',
     pricingHeading: 'Pricing for this employer',
     pricingIntro: 'Without its own pricing, this employer uses the default pricing.',
+    // Signed MOU (DYN-CR-002, PHASES.md P1-D5). Approved by Innocent on 14 December 2026.
     signedMouHeading: 'Signed MOU',
     signedMouNone: 'No signed MOU uploaded yet.',
     signedMouUploadedOn: 'Uploaded on',
@@ -271,7 +274,7 @@ export const pricingText = {
     addButton: 'Save pricing version',
 };
 
-// Advances, payouts and deduction lists (PHASES.md P1-C5 and P1-C6). Awaiting Innocent's approval.
+// Advances, payouts and deduction lists (PHASES.md P1-C5 and P1-C6). Approved by Innocent on 14 December 2026.
 export const advancesText = {
     heading: 'Advances',
     intro: 'Every advance, newest first.',

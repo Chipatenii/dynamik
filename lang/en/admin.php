@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 // Messages for the staff portal and staff emails (PHASES.md P1-08 and P1-09). Not in
-// CONTENT.md, so they await Innocent's approval. They follow BRAND_UI.md section 4.
+// CONTENT.md. Approved by Innocent on 14 December 2026. They follow BRAND_UI.md section 4.
 
 return [
 
@@ -103,7 +103,7 @@ return [
     'account_reinstated' => 'The account is active again. The borrower was told.',
     'account_move_refused' => 'This account cannot make that change from its current status.',
 
-    // Advances and payouts (PHASES.md P1-C5 and P1-C6). Awaiting Innocent's approval.
+    // Advances and payouts (PHASES.md P1-C5 and P1-C6). Approved by Innocent on 14 December 2026.
     'rule_account' => 'Account',
     'rule_employer' => 'Employer',
     'rule_limit' => 'Limit',
@@ -153,7 +153,7 @@ return [
     'registered_name_too_long' => 'Use at most 255 characters for the name.',
     'paid_on_required' => 'Enter the date the money was sent.',
 
-    // Employer applications (DYN-CR-002, PHASES.md P1-D4). Awaiting Innocent's approval.
+    // Employer applications (DYN-CR-002, PHASES.md P1-D4). Approved by Innocent on 14 December 2026.
     'application_not_open' => 'This application is not waiting for a decision.',
     'applicant_reason_required' => 'Enter the reason the applicant will see.',
     'application_cannot_approve' => 'Accept every file and check that nothing is missing before you approve this application.',
@@ -166,7 +166,7 @@ return [
     'mail_application_submitted_subject' => 'An employer application is waiting for your review',
     'mail_application_submitted_text' => ':company applied to become a partner employer. The application is waiting for your review.',
 
-    // Setting up an approved employer and its signed MOU (PHASES.md P1-D5).
+    // Setting up an approved employer and its signed MOU (PHASES.md P1-D5). Approved by Innocent on 14 December 2026.
     'signed_mou_required' => 'Upload the signed MOU.',
     'signed_mou_saved' => 'The signed MOU was saved.',
     'contact_email_taken' => 'Another Dynamik account already uses this email address. Use another address.',

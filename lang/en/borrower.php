@@ -24,7 +24,7 @@ return [
     'password_too_short' => 'Use at least :min characters for your password.',
     'password_too_long' => 'Use at most 255 characters for your password.',
     'password_mismatch' => 'The two passwords are different. Enter the same password twice.',
-    // SECURITY.md item 2, added on 24 November 2026. Awaiting approval.
+    // SECURITY.md item 2, added on 24 November 2026. Approved by Innocent on 14 December 2026.
     'password_letters' => 'Use at least one letter in your password.',
     'password_numbers' => 'Use at least one number in your password.',
     'password_common' => 'This password is too easy to guess. Choose a different one.',
@@ -39,7 +39,7 @@ return [
     'code_sent' => 'We sent a new code.',
 
     'login_failed' => 'The mobile number or password is not right. Check them and try again.',
-    // SECURITY.md item 2, added on 24 November 2026. Awaiting approval. The same message
+    // SECURITY.md item 2, added on 24 November 2026. Approved by Innocent on 14 December 2026. The same message
     // shows for numbers with and without an account.
     'employer_required' => 'Choose your employer from the list.',
     'employee_number_required' => 'Enter your employee number.',
@@ -59,7 +59,7 @@ return [
     'password_changed' => 'Your password has been changed. Log in with your new password.',
 
     // Advance offers and payouts (PHASES.md P1-C6). The offer, updated payout and decline
-    // messages are from CONTENT.md section 11. The rest awaits Innocent's approval.
+    // messages are from CONTENT.md section 11. The rest was approved by Innocent on 14 December 2026.
     'sms_advance_offer_payroll' => 'Your offer is ready. You will receive :receive and repay :monthly per month for :months month. Accept by :time tomorrow.|Your offer is ready. You will receive :receive and repay :monthly per month for :months months. Accept by :time tomorrow.',
     'sms_advance_offer_direct' => 'Your offer is ready. You will receive :receive and repay :total on :date. Accept by :time tomorrow.',
     'sms_advance_paid_payroll' => 'You have been paid :receive. You will repay :monthly per month for :months month.|You have been paid :receive. You will repay :monthly per month for :months months.',

@@ -56,7 +56,7 @@ it('uses only the listed wording on the borrower screens', function (): void {
         // CONTENT.md section 11.
         'Your loans',
         'Your documents',
-        // P1-C1 and P1-07. Awaiting Innocent's approval.
+        // P1-C1 and P1-07. Approved by Innocent on 14 December 2026.
         'Employer',
         'Choose your employer',
         'Your employer confirms that you work for them before we open your account',
@@ -87,7 +87,7 @@ it('uses only the listed wording on the borrower screens', function (): void {
         'Done on',
         'Need help',
         'Call or email us.',
-        // PHASES.md P1-C5 and P1-C6 (8 December 2026). Awaiting Innocent's approval.
+        // PHASES.md P1-C5 and P1-C6 (8 December 2026). Approved by Innocent on 14 December 2026.
         'Your payout number',
         'Your advance',
         'Your loans',

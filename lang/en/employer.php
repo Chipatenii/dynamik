@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 // Messages for the employer portal and its emails (PHASES.md P1-X2 and P1-C1). Not in
-// CONTENT.md, so they await Innocent's approval. They follow BRAND_UI.md section 4.
+// CONTENT.md. Approved by Innocent on 14 December 2026. They follow BRAND_UI.md section 4.
 
 return [
 
@@ -47,13 +47,13 @@ return [
     'mail_account_activated_subject' => 'Your employee\'s Dynamik account is active',
     'mail_account_activated_text' => 'The Dynamik account of :name, employee number :number, is now active.',
 
-    // Advance updates for the employer's portal users (PHASES.md P1-C6). Awaiting Innocent's approval.
+    // Advance updates for the employer's portal users (PHASES.md P1-C6). Approved by Innocent on 14 December 2026.
     'mail_advance_withdrawn_subject' => 'An employee turned down their offer',
     'mail_advance_withdrawn_text' => ':name, employee number :number, turned down their Dynamik offer.',
     'mail_advance_paid_subject' => 'An employee\'s advance was paid out',
     'mail_advance_paid_text' => 'The Dynamik advance of :name, employee number :number, was paid out.',
 
-    // Employer self-registration (DYN-CR-002, PHASES.md P1-D1 to P1-D3). Awaiting Innocent's approval.
+    // Employer self-registration (DYN-CR-002, PHASES.md P1-D1 to P1-D5). Approved by Innocent on 14 December 2026.
     'applicant_name_required' => 'Enter your full name.',
     'applicant_role_required' => 'Choose whether you are the HR or the payroll contact.',
     'phone_required' => 'Enter your mobile number.',

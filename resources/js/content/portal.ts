@@ -1,6 +1,6 @@
 // Wording for the login, 2FA and password screens shared by the staff portal and the
-// employer portal (PHASES.md P1-08 and P1-X2). Not in CONTENT.md, so it awaits
-// Innocent's approval. tests/Unit/PortalCopyTest.php lists every string here.
+// employer portal (PHASES.md P1-08 and P1-X2). Not in CONTENT.md. Approved by
+// Innocent on 14 December 2026. tests/Unit/PortalCopyTest.php lists every string here.
 
 export type Portal = 'staff' | 'employer';
 

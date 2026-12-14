@@ -9,7 +9,7 @@ export const registerText = {
     nrcHelper: 'In the format 123456/78/9',
     phoneLabel: 'Mobile number',
     phoneHelper: 'We send a code to this number to confirm it',
-    // P1-C1. Awaiting Innocent's approval.
+    // P1-C1. Approved by Innocent on 14 December 2026.
     employerLabel: 'Employer',
     employerChoose: 'Choose your employer',
     employerHelper: 'Your employer confirms that you work for them before we open your account',
@@ -70,7 +70,7 @@ export const dashboardText = {
 };
 
 // The account panel on the dashboard (P1-07). Statuses from SYSTEM_DESIGN.md section 6.1.
-// Awaiting Innocent's approval.
+// Approved by Innocent on 14 December 2026.
 export const accountText = {
     heading: 'Your account',
     nameLabel: 'Name',
@@ -95,7 +95,7 @@ export const accountText = {
 };
 
 // The steps to open an account, on the dashboard (P1-07 and P1-C1), in the order of
-// SYSTEM_DESIGN.md section 6.1. Awaiting Innocent's approval.
+// SYSTEM_DESIGN.md section 6.1. Approved by Innocent on 14 December 2026.
 export const setupText = {
     heading: 'Opening your account',
     steps: {
@@ -114,7 +114,7 @@ export const setupText = {
 };
 
 // The contact panel on the dashboard. The numbers and email come from CONTENT.md section 10.
-// Awaiting Innocent's approval.
+// Approved by Innocent on 14 December 2026.
 export const helpText = {
     heading: 'Need help',
     text: 'Call or email us.',
@@ -126,12 +126,12 @@ export const portalNavText = {
     // CONTENT.md section 11.
     loans: 'Your loans',
     documents: 'Your documents',
-    // PHASES.md P1-C6. Awaiting Innocent's approval.
+    // PHASES.md P1-C6. Approved by Innocent on 14 December 2026.
     payoutAccount: 'Your payout number',
 };
 
 // Offers, "Get paid" and the payout number (PHASES.md P1-C6). The charges labels and the
-// offer note are from CONTENT.md section 11. The rest awaits Innocent's approval.
+// offer note are from CONTENT.md section 11. The rest was approved by Innocent on 14 December 2026.
 export const advanceText = {
     heading: 'Your advance',
     back: 'Your loans',

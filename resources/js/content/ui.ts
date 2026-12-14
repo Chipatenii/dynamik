@@ -8,7 +8,7 @@ export const estimatorText = {
     amountLabel: 'Amount',
     currency: 'ZMW',
     dateLabel: 'Repayment date',
-    // P1-C3. Awaiting Innocent's approval.
+    // P1-C3. Approved by Innocent on 14 December 2026.
     tenureLabel: 'Repayment period',
     month: 'month',
     months: 'months',

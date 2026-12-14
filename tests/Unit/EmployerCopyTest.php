@@ -43,7 +43,7 @@ it('uses only the listed wording', function (): void {
         'Active',
         'Not confirmed',
         'Paused',
-        // PHASES.md P1-C5 and P1-C6 (8 December 2026). Awaiting Innocent's approval.
+        // PHASES.md P1-C5 and P1-C6 (8 December 2026). Approved by Innocent on 14 December 2026.
         'Deductions',
         'Deductions',
         "What to deduct from your staff's pay for their Dynamik advances.",
@@ -61,7 +61,7 @@ it('uses only the listed wording', function (): void {
         'Payday',
         'Amount',
         'of',
-        // Employer self-registration (DYN-CR-002, 12 December 2026). Awaiting Innocent's approval.
+        // Employer self-registration (DYN-CR-002, 12 December 2026). Approved by Innocent on 14 December 2026.
         'Your application',
     ]);
 });

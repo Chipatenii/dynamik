@@ -86,7 +86,7 @@ it('uses only the listed wording in the staff portal', function (): void {
         'Role',
         'Account is active',
         'A disabled account is logged out at once and cannot log in.',
-        // Employer approvals (DYN-CR-002, 14 December 2026). Awaiting Innocent's approval.
+        // Employer approvals (DYN-CR-002, 14 December 2026). Approved by Innocent on 14 December 2026.
         'Can approve employers',
         'For the CEO and the COO. They decide on employer applications.',
         'Approves employers',
@@ -231,7 +231,7 @@ it('uses only the listed wording in the staff portal', function (): void {
         'Minimum advance in kwacha',
         'Starts on',
         'Save pricing version',
-        // PHASES.md P1-C5 and P1-C6 (8 December 2026). Awaiting Innocent's approval.
+        // PHASES.md P1-C5 and P1-C6 (8 December 2026). Approved by Innocent on 14 December 2026.
         'Advances',
         'Payouts',
         'Deduction lists',
@@ -387,7 +387,7 @@ it('uses only the listed wording in the staff portal', function (): void {
         'Amount',
         'of',
         'Total',
-        // Probation and contract rules, client 10 December 2026 (11 December). Awaiting Innocent's approval.
+        // Probation and contract rules, client 10 December 2026 (11 December). Approved by Innocent on 14 December 2026.
         'Probation',
         'Employment',
         'Final repayment date',

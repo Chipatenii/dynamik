@@ -1,6 +1,6 @@
-// Wording for the staff side of employer applications (DYN-CR-002, PHASES.md P1-D4). Not in
-// CONTENT.md, so it awaits Innocent's approval. tests/Unit/AdminEmployerApplicationsCopyTest.php
-// lists every string here.
+// Wording for the staff side of employer applications and their set-up (DYN-CR-002, PHASES.md
+// P1-D4 and P1-D5). Not in CONTENT.md. Approved by Innocent on 14 December 2026.
+// tests/Unit/AdminEmployerApplicationsCopyTest.php lists every string here.
 
 export const employerApplicationsText = {
     heading: 'Employer applications',

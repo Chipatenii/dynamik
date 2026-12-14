@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-// Messages for the KYC document screens (PHASES.md P1-06). Not in CONTENT.md, so they
-// await Innocent's approval. They follow BRAND_UI.md section 4.
+// Messages for the KYC document screens (PHASES.md P1-06). Not in CONTENT.md. Approved by
+// Innocent on 14 December 2026. They follow BRAND_UI.md section 4.
 
 return [
 

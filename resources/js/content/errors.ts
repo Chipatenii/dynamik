@@ -1,5 +1,5 @@
-// Wording for the error pages (SECURITY.md item 12). Not in CONTENT.md, so it awaits
-// Innocent's approval. tests/Unit/ErrorCopyTest.php lists every string here.
+// Wording for the error pages (SECURITY.md item 12). Not in CONTENT.md. Approved by
+// Innocent on 14 December 2026. tests/Unit/ErrorCopyTest.php lists every string here.
 
 export const errorText = {
     reference: 'Reference',
