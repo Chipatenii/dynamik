@@ -29,7 +29,7 @@ return [
     'staff_created' => 'The staff account was created. We emailed them a link to set their password.',
     'staff_created_no_email' => 'The staff account was created, but we could not send the email. Use Send a new link.',
     'staff_updated' => 'The staff account was saved.',
-    'cannot_change_self' => 'You cannot disable your own account, change your own role or reset your own 2FA. Ask another admin.',
+    'cannot_change_self' => 'You cannot disable your own account, change your own role or right to approve employers, or reset your own 2FA. Ask another admin.',
     'member_disabled' => 'This account is disabled. Turn it on before sending a link.',
     'email_failed' => 'We could not send the email. Try again in a few minutes.',
     'link_sent' => 'We emailed a new link.',
@@ -151,5 +151,18 @@ return [
     'registered_name_required' => 'Enter the name the number is registered to.',
     'registered_name_too_long' => 'Use at most 255 characters for the name.',
     'paid_on_required' => 'Enter the date the money was sent.',
+
+    // Employer applications (DYN-CR-002, PHASES.md P1-D4). Awaiting Innocent's approval.
+    'application_not_open' => 'This application is not waiting for a decision.',
+    'applicant_reason_required' => 'Enter the reason the applicant will see.',
+    'application_cannot_approve' => 'Accept every file and check that nothing is missing before you approve this application.',
+    'application_approved' => 'The application was approved. The applicant was told.',
+    'application_changes_requested' => 'The application was sent back for changes. The applicant was told.',
+    'application_rejected' => 'The application was rejected. The applicant was told.',
+    'incorporation_date_required' => 'Enter the incorporation date from the certificate.',
+    'incorporation_date_future' => 'The incorporation date cannot be in the future.',
+    'mail_application_button' => 'Open the staff portal',
+    'mail_application_submitted_subject' => 'An employer application is waiting for your review',
+    'mail_application_submitted_text' => ':company applied to become a partner employer. The application is waiting for your review.',
 
 ];

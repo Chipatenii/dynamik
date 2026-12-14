@@ -15,6 +15,8 @@ export const adminNavText = {
     advances: 'Advances',
     payouts: 'Payouts',
     deductions: 'Deduction lists',
+    // Employer self-registration (DYN-CR-002). Awaiting Innocent's approval.
+    employerApplications: 'Employer applications',
     logout: 'Log out',
 };
 
@@ -98,6 +100,10 @@ export const staffAdminText = {
     roleLabel: 'Role',
     activeLabel: 'Account is active',
     activeHelper: 'A disabled account is logged out at once and cannot log in.',
+    // Employer approvals (DYN-CR-002, SYSTEM_DESIGN.md section 6.6). Awaiting Innocent's approval.
+    approveEmployersLabel: 'Can approve employers',
+    approveEmployersHelper: 'For the CEO and the COO. They decide on employer applications.',
+    approvesEmployers: 'Approves employers',
     createButton: 'Add staff member',
     saveButton: 'Save changes',
     sendLink: 'Send a new link',

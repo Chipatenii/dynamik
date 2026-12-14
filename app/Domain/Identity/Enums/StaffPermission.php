@@ -21,4 +21,7 @@ enum StaffPermission: string
     // Approving and paying out are separate, so one person can't do both (SYSTEM_DESIGN.md section 8).
     case ReviewAdvances = 'review advances';
     case RecordPayouts = 'record payouts';
+    // Given to a staff member by an admin, not by a role: the CEO and the COO approve
+    // employer applications (SYSTEM_DESIGN.md section 6.6, DYN-CR-002).
+    case ApproveEmployers = 'approve employers';
 }

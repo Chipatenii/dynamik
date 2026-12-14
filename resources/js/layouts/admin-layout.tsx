@@ -5,7 +5,8 @@ import { PageSection } from '@/components/page-section';
 import { type PortalPage, PortalHeader } from '@/components/portal-header';
 import { adminNavText } from '@/content/admin';
 
-type NavItem = PortalPage & { permission: string | null };
+// A page shows when the staff member has any of its permissions, or always when it has none.
+type NavItem = PortalPage & { permission: string | string[] | null };
 
 // Links show only when the staff member's role allows the page. The server checks the
 // permission again on every request (SECURITY.md item 5).
@@ -17,6 +18,11 @@ const navigation: NavItem[] = [
     { label: adminNavText.payouts, routeName: 'admin.payouts.index', permission: 'record payouts' },
     { label: adminNavText.deductions, routeName: 'admin.deductions.index', permission: 'view advances' },
     { label: adminNavText.employers, routeName: 'admin.employers.index', permission: 'manage employers' },
+    {
+        label: adminNavText.employerApplications,
+        routeName: 'admin.employer-applications.index',
+        permission: ['approve employers', 'manage employers'],
+    },
     { label: adminNavText.pricing, routeName: 'admin.pricing.index', permission: 'manage pricing' },
     { label: adminNavText.staff, routeName: 'admin.staff.index', permission: 'manage staff' },
     { label: adminNavText.activity, routeName: 'admin.activity.index', permission: 'view activity log' },
@@ -34,7 +40,11 @@ export default function AdminLayout({ title, children }: { title: string; childr
                 menuId="staff-menu"
                 homeRoute="admin.home"
                 navLabel={adminNavText.label}
-                pages={navigation.filter((item) => item.permission === null || permissions.includes(item.permission))}
+                pages={navigation.filter(
+                    (item) =>
+                        item.permission === null ||
+                        [item.permission].flat().some((permission) => permissions.includes(permission)),
+                )}
                 who={staff?.name ?? null}
                 logoutRoute="admin.logout"
                 logoutLabel={adminNavText.logout}

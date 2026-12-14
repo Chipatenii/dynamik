@@ -28,6 +28,8 @@ final class StaffMemberRequest extends FormRequest
         $rules = [
             'name' => ['required', 'string', 'max:255'],
             'role' => ['required', 'string', Rule::enum(StaffRole::class)],
+            // Left out, the tick stays as it is.
+            'can_approve_employers' => ['sometimes', 'boolean'],
         ];
 
         if ($this->isMethod('post')) {
@@ -54,6 +56,11 @@ final class StaffMemberRequest extends FormRequest
             'role.required' => Text::get('admin.role_required'),
             'role.enum' => Text::get('admin.role_required'),
         ];
+    }
+
+    public function canApproveEmployers(): ?bool
+    {
+        return $this->has('can_approve_employers') ? $this->boolean('can_approve_employers') : null;
     }
 
     public function role(): StaffRole

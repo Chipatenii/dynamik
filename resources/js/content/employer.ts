@@ -7,6 +7,8 @@ export const employerNavText = {
     employees: 'Employees',
     // PHASES.md P1-X2 and P1-C5. Awaiting Innocent's approval.
     deductions: 'Deductions',
+    // Employer self-registration (DYN-CR-002). Awaiting Innocent's approval.
+    application: 'Your application',
     logout: 'Log out',
 };
 

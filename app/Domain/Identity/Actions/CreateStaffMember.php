@@ -8,6 +8,7 @@ use App\Domain\Identity\Enums\Portal;
 use App\Domain\Identity\Enums\StaffRole;
 use App\Domain\Identity\Enums\UserType;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\StaffAccounts;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -20,9 +21,9 @@ final readonly class CreateStaffMember
 {
     public function __construct(private SendPasswordLink $sendLink) {}
 
-    public function handle(string $name, string $email, StaffRole $role, bool $sendInvitation = true): User
+    public function handle(string $name, string $email, StaffRole $role, bool $sendInvitation = true, bool $canApproveEmployers = false): User
     {
-        $user = DB::transaction(function () use ($name, $email, $role): User {
+        $user = DB::transaction(function () use ($name, $email, $role, $canApproveEmployers): User {
             $user = new User;
             $user->type = UserType::Staff;
             $user->name = $name;
@@ -35,6 +36,10 @@ final readonly class CreateStaffMember
             $user->assignRole($role->value);
 
             activity()->performedOn($user)->event('role_assigned')->withProperties(['attributes' => ['role' => $role->value]])->log('role_assigned');
+
+            if ($canApproveEmployers) {
+                StaffAccounts::setApprovesEmployers($user, true);
+            }
 
             return $user;
         });

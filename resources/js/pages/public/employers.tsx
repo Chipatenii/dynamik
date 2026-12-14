@@ -45,7 +45,7 @@ export default function Employers() {
                     </a>
                 </p>
                 <div className="mt-6">
-                    <ButtonLink href={route('contact')}>{employers.button}</ButtonLink>
+                    <ButtonLink href={route('employer.register')}>{employers.button}</ButtonLink>
                 </div>
             </PageSection>
         </PublicLayout>

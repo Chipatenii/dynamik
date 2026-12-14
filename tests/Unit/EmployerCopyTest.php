@@ -61,6 +61,8 @@ it('uses only the listed wording', function (): void {
         'Payday',
         'Amount',
         'of',
+        // Employer self-registration (DYN-CR-002, 12 December 2026). Awaiting Innocent's approval.
+        'Your application',
     ]);
 });
 

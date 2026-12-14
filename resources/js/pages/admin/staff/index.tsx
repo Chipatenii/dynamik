@@ -11,6 +11,7 @@ type StaffRow = {
     name: string;
     email: string | null;
     role: StaffRole | null;
+    approvesEmployers: boolean;
     active: boolean;
     twoFactor: boolean;
     passwordSet: boolean;
@@ -19,7 +20,7 @@ type StaffRow = {
 const cell = 'border-b border-border px-4 py-3 text-left align-top';
 
 // Staff accounts and roles, for admins (PHASES.md P1-09).
-export default function StaffIndex({ staff }: { staff: StaffRow[] }) {
+export default function StaffIndex({ members }: { members: StaffRow[] }) {
     return (
         <AdminLayout title={staffAdminText.heading}>
             <div className="space-y-6">
@@ -48,11 +49,18 @@ export default function StaffIndex({ staff }: { staff: StaffRow[] }) {
                             </tr>
                         </thead>
                         <tbody>
-                            {staff.map((member) => (
+                            {members.map((member) => (
                                 <tr key={member.id}>
                                     <td className={cell}>{member.name}</td>
                                     <td className={`${cell} break-all`}>{member.email}</td>
-                                    <td className={cell}>{member.role === null ? '' : staffRoleLabel(member.role)}</td>
+                                    <td className={cell}>
+                                        <p>{member.role === null ? '' : staffRoleLabel(member.role)}</p>
+                                        {member.approvesEmployers && (
+                                            <p className="text-caption text-ink-muted">
+                                                {staffAdminText.approvesEmployers}
+                                            </p>
+                                        )}
+                                    </td>
                                     <td className={cell}>
                                         <div className="flex flex-wrap gap-2">
                                             <StatusBadge tone={member.active ? 'success' : 'danger'}>

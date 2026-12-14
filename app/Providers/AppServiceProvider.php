@@ -6,7 +6,11 @@ namespace App\Providers;
 
 use App\Domain\Applications\Models\Advance;
 use App\Domain\Applications\Policies\AdvancePolicy;
+use App\Domain\Employers\Models\EmployerApplication;
+use App\Domain\Employers\Models\EmployerDocument;
 use App\Domain\Employers\Models\EmployerUser;
+use App\Domain\Employers\Policies\EmployerApplicationPolicy;
+use App\Domain\Employers\Policies\EmployerDocumentPolicy;
 use App\Domain\Identity\Enums\Portal;
 use App\Domain\Identity\Enums\UserType;
 use App\Domain\Identity\Models\Borrower;
@@ -96,6 +100,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Borrower::class, BorrowerPolicy::class);
         Gate::policy(KycDocument::class, KycDocumentPolicy::class);
         Gate::policy(Advance::class, AdvancePolicy::class);
+        Gate::policy(EmployerApplication::class, EmployerApplicationPolicy::class);
+        Gate::policy(EmployerDocument::class, EmployerDocumentPolicy::class);
 
         // Any active staff member may open the staff portal's own pages, such as their
         // sessions. Everything else needs a role's permission (SECURITY.md item 5).
@@ -169,6 +175,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('loan-estimator', static fn (Request $request): Limit => Limit::perMinute(30)->by((string) $request->ip()));
         RateLimiter::for('borrower-register', static fn (Request $request): Limit => Limit::perMinutes(15, 10)->by((string) $request->ip()));
         RateLimiter::for('otp-verify', static fn (Request $request): Limit => Limit::perMinute(10)->by((string) $request->ip()));
+        // Employer self-registration (DYN-CR-002): the same limit as borrower sign-up.
+        RateLimiter::for('employer-register', static fn (Request $request): Limit => Limit::perMinutes(15, 10)->by((string) $request->ip()));
     }
 
     // A number counts once however it is typed. Anything else counts as typed.

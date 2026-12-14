@@ -12,4 +12,6 @@ enum OtpPurpose: string
     case NewDevice = 'new_device';
     // Accepting an advance offer (SYSTEM_DESIGN.md section 6.4).
     case OfferAcceptance = 'offer_acceptance';
+    // Confirming an employer applicant's mobile number (DYN-CR-002).
+    case EmployerRegistration = 'employer_registration';
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Identity\Support;
 
+use App\Domain\Identity\Enums\StaffPermission;
 use App\Domain\Identity\Models\User;
 use Illuminate\Contracts\Auth\UserProvider;
 use Illuminate\Support\Facades\Auth;
@@ -35,5 +36,23 @@ final class StaffAccounts
     public static function endSessions(User $user): void
     {
         DB::table('sessions')->where('user_id', $user->id)->delete();
+    }
+
+    /**
+     * The "Can approve employers" tick (SYSTEM_DESIGN.md section 6.6): a permission of its
+     * own, not part of a role, logged like a role change.
+     */
+    public static function setApprovesEmployers(User $user, bool $approves): void
+    {
+        $permission = StaffPermission::ApproveEmployers->value;
+
+        if ($approves) {
+            $user->givePermissionTo($permission);
+        } else {
+            $user->revokePermissionTo($permission);
+        }
+
+        $event = $approves ? 'permission_given' : 'permission_removed';
+        activity()->performedOn($user)->event($event)->withProperties(['attributes' => ['permission' => $permission]])->log($event);
     }
 }

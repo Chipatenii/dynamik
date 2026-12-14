@@ -136,3 +136,17 @@ it('lets only admins manage staff', function (StaffRole $role): void {
     expect(User::query()->where('email', 'test@example.com')->exists())->toBeFalse()
         ->and($member->refresh()->hasRole('viewer'))->toBeTrue();
 })->with([StaffRole::LoanOfficer, StaffRole::Accounts, StaffRole::Viewer]);
+
+it('keeps the admin menu on the staff list, which uses its own prop name', function (): void {
+    $admin = staffMember();
+    staffMember(StaffRole::Viewer);
+
+    // "staff" is the shared prop with the logged-in member's name and permissions for the menu.
+    $this->actingAs($admin, 'staff')->get('/admin/staff')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('admin/staff/index')
+            ->where('staff.name', $admin->name)
+            ->where('staff.permissions', fn ($permissions): bool => collect($permissions)->contains('manage staff'))
+            ->has('members', 2));
+});

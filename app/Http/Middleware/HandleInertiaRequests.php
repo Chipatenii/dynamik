@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Domain\Employers\Models\Employer;
+use App\Domain\Employers\Models\EmployerApplication;
 use App\Domain\Employers\Support\CurrentEmployer;
 use App\Domain\Identity\Models\User;
 use Illuminate\Http\Request;
@@ -71,6 +72,8 @@ class HandleInertiaRequests extends Middleware
                 return [
                     'name' => $user->name,
                     'employer' => $employerId === null ? null : Employer::query()->whereKey($employerId)->value('name'),
+                    // An applicant sees only their application until Dynamik approves it (DYN-CR-002).
+                    'applicant' => $employerId === 0 && EmployerApplication::query()->where('user_id', $user->id)->exists(),
                 ];
             },
             // The logged-in borrower's name, for the borrower portal menu. Nothing else: the

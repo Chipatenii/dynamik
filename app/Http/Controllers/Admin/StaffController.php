@@ -34,14 +34,16 @@ final class StaffController extends Controller
     {
         Gate::authorize(StaffPermission::ManageStaff->value);
 
-        $staff = User::query()->where('type', UserType::Staff->value)->with('roles')->orderBy('name')->get();
+        $staff = User::query()->where('type', UserType::Staff->value)->with(['roles', 'permissions'])->orderBy('name')->get();
 
+        // Named "members", not "staff": "staff" is the shared prop the admin menu is built from.
         return Inertia::render('admin/staff/index', [
-            'staff' => $staff->map(fn (User $member): array => [
+            'members' => $staff->map(fn (User $member): array => [
                 'id' => $member->id,
                 'name' => $member->name,
                 'email' => $member->email,
                 'role' => $member->getRoleNames()->first(),
+                'approvesEmployers' => $member->permissions->contains('name', StaffPermission::ApproveEmployers->value),
                 'active' => $member->is_active,
                 'twoFactor' => $member->two_factor_confirmed_at !== null,
                 'passwordSet' => $member->email_verified_at !== null,
@@ -60,7 +62,7 @@ final class StaffController extends Controller
     {
         Gate::authorize(StaffPermission::ManageStaff->value);
 
-        $member = $create->handle($request->string('name')->toString(), $request->string('email')->toString(), $request->role(), sendInvitation: false);
+        $member = $create->handle($request->string('name')->toString(), $request->string('email')->toString(), $request->role(), sendInvitation: false, canApproveEmployers: $request->canApproveEmployers() === true);
 
         try {
             $sendLink->handle($member, Portal::Staff, invitation: true);
@@ -83,6 +85,7 @@ final class StaffController extends Controller
                 'name' => $member->name,
                 'email' => $member->email,
                 'role' => $member->getRoleNames()->first(),
+                'canApproveEmployers' => $member->hasDirectPermission(StaffPermission::ApproveEmployers->value),
                 'active' => $member->is_active,
                 'twoFactor' => $member->two_factor_confirmed_at !== null,
             ],
@@ -95,7 +98,7 @@ final class StaffController extends Controller
         Gate::authorize(StaffPermission::ManageStaff->value);
 
         try {
-            $update->handle(CurrentStaff::user($request), $member, $request->string('name')->toString(), $request->role(), $request->boolean('active'));
+            $update->handle(CurrentStaff::user($request), $member, $request->string('name')->toString(), $request->role(), $request->boolean('active'), $request->canApproveEmployers());
         } catch (StaffChangeRefused) {
             return back()->withErrors(['active' => Text::get('admin.cannot_change_self')]);
         }

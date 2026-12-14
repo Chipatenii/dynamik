@@ -147,6 +147,21 @@ Route::prefix('admin')->name('admin.')->middleware(NoIndex::class)->group(functi
             Route::post('employer-users/{employerUser}/reset-two-factor', [Admin\EmployerUserController::class, 'resetTwoFactor'])->name('employer-users.reset-two-factor');
         });
 
+        // Employer applications (DYN-CR-002, PHASES.md P1-D4). Staff who approve or manage
+        // employers see them; only the approve employers permission reviews and decides.
+        Route::middleware(PermissionMiddleware::using('approve employers|manage employers', 'staff'))->group(function (): void {
+            Route::get('employer-applications', [Admin\EmployerApplicationController::class, 'index'])->name('employer-applications.index');
+            Route::get('employer-applications/{application}', [Admin\EmployerApplicationController::class, 'show'])->name('employer-applications.show');
+            Route::get('employer-applications/documents/{document}', [Admin\EmployerApplicationController::class, 'document'])->middleware('signed')->name('employer-applications.documents.show');
+        });
+
+        Route::middleware(PermissionMiddleware::using('approve employers', 'staff'))->group(function (): void {
+            Route::post('employer-applications/documents/{document}/review', [Admin\EmployerApplicationController::class, 'reviewDocument'])->name('employer-applications.documents.review');
+            Route::post('employer-applications/{application}/approve', [Admin\EmployerApplicationController::class, 'approve'])->name('employer-applications.approve');
+            Route::post('employer-applications/{application}/request-changes', [Admin\EmployerApplicationController::class, 'requestChanges'])->name('employer-applications.request-changes');
+            Route::post('employer-applications/{application}/reject', [Admin\EmployerApplicationController::class, 'reject'])->name('employer-applications.reject');
+        });
+
         Route::middleware(PermissionMiddleware::using('manage pricing', 'staff'))->group(function (): void {
             Route::get('pricing', [Admin\PricingController::class, 'index'])->name('pricing.index');
             Route::post('pricing', [Admin\PricingController::class, 'storeDefault'])->name('pricing.store');
@@ -195,10 +210,29 @@ Route::prefix('employer')->name('employer.')->middleware(NoIndex::class)->group(
         Route::post('forgot-password', [Portal\PasswordResetController::class, 'store'])->middleware('throttle:employer-password-reset')->name('password.email');
         Route::get('reset-password/{token}', [Portal\PasswordResetController::class, 'edit'])->name('password.reset');
         Route::post('reset-password', [Portal\PasswordResetController::class, 'update'])->middleware('throttle:employer-reset-submit')->name('password.update');
+
+        // Employer self-registration (DYN-CR-002, PHASES.md P1-D1). The account is created only
+        // after the mobile number is confirmed with an SMS code.
+        Route::get('register', [EmployerPortal\ApplicantRegistrationController::class, 'create'])->name('register');
+        Route::post('register', [EmployerPortal\ApplicantRegistrationController::class, 'store'])->middleware('throttle:employer-register')->name('register.store');
+        Route::get('register/verify', [EmployerPortal\ApplicantRegistrationController::class, 'verification'])->name('register.verify');
+        Route::post('register/verify', [EmployerPortal\ApplicantRegistrationController::class, 'verify'])->middleware('throttle:otp-verify')->name('register.verify.store');
+        Route::post('register/resend', [EmployerPortal\ApplicantRegistrationController::class, 'resend'])->middleware('throttle:employer-register')->name('register.resend');
+        Route::get('register/sent', [EmployerPortal\ApplicantRegistrationController::class, 'sent'])->name('register.sent');
     });
 
     Route::middleware(['auth:employer', 'active:employer', 'portal.2fa:employer'])->group(function (): void {
         Route::get('/', EmployerPortal\HomeController::class)->name('home');
+
+        // The partnership application and its documents (PHASES.md P1-D2 and P1-D3). Files
+        // are served only through the signed show route.
+        Route::get('application', [EmployerPortal\ApplicationController::class, 'show'])->name('application.show');
+        Route::put('application', [EmployerPortal\ApplicationController::class, 'update'])->name('application.update');
+        Route::post('application/submit', [EmployerPortal\ApplicationController::class, 'submit'])->name('application.submit');
+        Route::post('application/documents', [EmployerPortal\ApplicationDocumentController::class, 'store'])->middleware('throttle:uploads')->name('application.documents.store');
+        Route::get('application/documents/{document}', [EmployerPortal\ApplicationDocumentController::class, 'show'])->middleware('signed')->name('application.documents.show');
+        Route::delete('application/documents/{document}', [EmployerPortal\ApplicationDocumentController::class, 'destroy'])->name('application.documents.destroy');
+
         Route::post('logout', [Portal\LoginController::class, 'destroy'])->name('logout');
         Route::get('two-factor/recovery-codes', [Portal\TwoFactorController::class, 'recoveryCodes'])->name('two-factor.recovery-codes');
         Route::get('employees', [EmployerPortal\EmployeeController::class, 'index'])->name('employees.index');

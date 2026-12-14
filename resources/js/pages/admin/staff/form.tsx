@@ -12,6 +12,7 @@ type Member = {
     name: string;
     email: string | null;
     role: StaffRole | null;
+    canApproveEmployers: boolean;
     active: boolean;
     twoFactor: boolean;
 };
@@ -67,6 +68,7 @@ export default function StaffForm({ member, roles }: Props) {
         name: member?.name ?? '',
         email: member?.email ?? '',
         role: member?.role ?? '',
+        can_approve_employers: member?.canApproveEmployers ?? false,
         active: member?.active ?? true,
     });
     const heading = member === null ? staffAdminText.createHeading : staffAdminText.editHeading;
@@ -147,6 +149,27 @@ export default function StaffForm({ member, roles }: Props) {
                             <p className="mt-2 text-caption text-danger">{form.errors.role}</p>
                         )}
                     </fieldset>
+                    <div>
+                        <label className="flex min-h-11 items-center gap-3 text-body text-ink">
+                            <input
+                                type="checkbox"
+                                name="can_approve_employers"
+                                checked={form.data.can_approve_employers}
+                                onChange={(event) => {
+                                    form.setData('can_approve_employers', event.target.checked);
+                                }}
+                                aria-describedby="can_approve_employers-helper"
+                                className={`size-5 accent-emerald ${focusRing}`}
+                            />
+                            {staffAdminText.approveEmployersLabel}
+                        </label>
+                        <p id="can_approve_employers-helper" className="text-caption text-ink-muted">
+                            {staffAdminText.approveEmployersHelper}
+                        </p>
+                        {form.errors.can_approve_employers !== undefined && (
+                            <p className="mt-2 text-caption text-danger">{form.errors.can_approve_employers}</p>
+                        )}
+                    </div>
                     {member !== null && (
                         <div>
                             <label className="flex min-h-11 items-center gap-3 text-body text-ink">

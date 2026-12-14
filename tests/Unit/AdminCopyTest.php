@@ -86,6 +86,11 @@ it('uses only the listed wording in the staff portal', function (): void {
         'Role',
         'Account is active',
         'A disabled account is logged out at once and cannot log in.',
+        // Employer approvals (DYN-CR-002, 14 December 2026). Awaiting Innocent's approval.
+        'Can approve employers',
+        'For the CEO and the COO. They decide on employer applications.',
+        'Approves employers',
+        'Employer applications',
         'Add staff member',
         'Save changes',
         'Send a new link',

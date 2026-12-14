@@ -28,6 +28,9 @@ const EMPLOYER_GUEST_ROUTES = [
     'employer.login', 'employer.login.store', 'employer.two-factor.challenge', 'employer.two-factor.verify',
     'employer.two-factor.setup', 'employer.two-factor.confirm', 'employer.password.request', 'employer.password.email',
     'employer.password.reset', 'employer.password.update',
+    // Employer self-registration (DYN-CR-002, PHASES.md P1-D1).
+    'employer.register', 'employer.register.store', 'employer.register.verify', 'employer.register.verify.store',
+    'employer.register.resend', 'employer.register.sent',
 ];
 
 it('logs employer users in with a password and an authenticator code', function (): void {

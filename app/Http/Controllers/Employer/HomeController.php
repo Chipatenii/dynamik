@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Employer;
 
+use App\Domain\Employers\Models\EmployerApplication;
+use App\Domain\Employers\Models\EmployerUser;
 use App\Domain\Identity\Enums\AccountStatus;
 use App\Domain\Identity\Models\Borrower;
 use App\Http\Controllers\Controller;
 use App\Http\Support\AccountCounts;
 use App\Http\Support\EmployeeView;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -22,8 +26,16 @@ final class HomeController extends Controller
     // The oldest few waiting employees, to confirm from the home page.
     private const WAITING_SHOWN = 5;
 
-    public function __invoke(): Response
+    public function __invoke(Request $request): Response|RedirectResponse
     {
+        // An applicant has no employer yet, only their application (DYN-CR-002).
+        $userId = $request->user('employer')?->getAuthIdentifier();
+
+        if (! EmployerUser::query()->where('user_id', $userId)->exists()
+            && EmployerApplication::query()->where('user_id', $userId)->exists()) {
+            return redirect()->route('employer.application.show');
+        }
+
         Gate::authorize('use-employer-portal');
 
         $counts = AccountCounts::byStatus();
