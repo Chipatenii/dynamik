@@ -20,6 +20,7 @@ type Employer = {
     maxTenureMonths: number;
     payrollCutoffDays: number;
     status: Status;
+    maxPortalUsers: number;
 };
 
 type Props = {
@@ -28,7 +29,7 @@ type Props = {
     statuses: Status[];
 };
 
-// Adding or changing an employer and its payroll settings (PHASES.md P1-X1 and P1-C4).
+// Adding or changing an employer and its payroll settings (PHASES.md P1-X1, P1-C4 and P1-D5).
 export default function EmployerForm({ employer, repaymentMethods, statuses }: Props) {
     const form = useForm({
         name: employer?.name ?? '',
@@ -40,6 +41,7 @@ export default function EmployerForm({ employer, repaymentMethods, statuses }: P
         max_tenure_months: String(employer?.maxTenureMonths ?? 1),
         payroll_cutoff_days: String(employer?.payrollCutoffDays ?? 7),
         status: employer?.status ?? 'active',
+        max_portal_users: String(employer?.maxPortalUsers ?? 2),
     });
     const heading = employer === null ? employersText.createHeading : employersText.editHeading;
     const payroll = form.data.repayment_method === 'payroll_deduction';
@@ -125,6 +127,10 @@ export default function EmployerForm({ employer, repaymentMethods, statuses }: P
                             })}
                         </div>
                     )}
+                    {text('max_portal_users', employersText.maxPortalUsersLabel, {
+                        helper: employersText.maxPortalUsersHelper,
+                        numeric: true,
+                    })}
                     <SelectField
                         id="status"
                         name="status"

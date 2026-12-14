@@ -7,6 +7,6 @@ namespace App\Domain\Employers\Exceptions;
 use RuntimeException;
 
 /**
- * SYSTEM_DESIGN.md section 4: at most two active portal users per employer.
+ * SYSTEM_DESIGN.md section 4: at most max_portal_users active portal users per employer.
  */
 final class EmployerUserLimitReached extends RuntimeException {}

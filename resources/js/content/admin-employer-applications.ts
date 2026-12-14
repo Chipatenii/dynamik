@@ -49,4 +49,26 @@ export const employerApplicationsText = {
     rejectIntro: 'Turn the application down. This cannot be undone.',
     rejectButton: 'Reject application',
     viewOnly: 'Only the CEO and the COO can review files and decide.',
+    setUpIntro: 'Set up the employer to give its contacts the employer portal.',
+    setUpButton: 'Set up employer',
+    openEmployer: 'Open employer',
+};
+
+// Setting up the employer of an approved application (PHASES.md P1-D5). The MOU and payroll
+// fields use the labels of the employer form in content/admin.ts.
+export const employerSetUpText = {
+    heading: 'Set up employer',
+    intro: 'Enter the MOU and payroll settings and upload the signed MOU. When you save, the employer is active and the HR and payroll contacts become its portal users.',
+    backToApplication: 'Back to the application',
+    mouHeading: 'MOU details',
+    settingsHeading: 'Payroll settings',
+    usersHeading: 'Portal users',
+    usersIntro:
+        "The applicant already has a login. We email the other contact a link to set their password. If one person is both contacts, enter the applicant's email address and they keep one login.",
+    applicantLabel: 'Applicant',
+    roles: {
+        hr: 'HR contact',
+        payroll: 'Payroll contact',
+    },
+    submitButton: 'Set up employer',
 };

@@ -12,6 +12,7 @@ use App\Domain\Employers\Models\Employer;
 use App\Domain\Employers\Models\EmployerApplication;
 use App\Domain\Employers\Models\EmployerUser;
 use App\Domain\Identity\Enums\AccountStatus;
+use App\Domain\Identity\Enums\StaffPermission;
 use App\Domain\Identity\Enums\StaffRole;
 use App\Domain\Identity\Enums\UserType;
 use App\Domain\Identity\Models\Borrower;
@@ -202,4 +203,24 @@ function submittedApplication(ApplicantRole $role = ApplicantRole::Hr, string $p
     test()->actingAs($user, 'employer')->post('/employer/application/submit')->assertSessionHasNoErrors();
 
     return applicationOf($user);
+}
+
+// An application the CEO or COO approved, every file accepted (PHASES.md P1-D4).
+function approvedApplication(ApplicantRole $role = ApplicantRole::Hr, string $phone = APPLICANT_PHONE, string $email = APPLICANT_EMAIL): EmployerApplication
+{
+    $application = submittedApplication($role, $phone, $email);
+    $approver = staffMember(StaffRole::Viewer);
+    $approver->givePermissionTo(StaffPermission::ApproveEmployers->value);
+
+    foreach ($application->documents()->get() as $document) {
+        test()->actingAs($approver, 'staff')
+            ->post("/admin/employer-applications/documents/{$document->id}/review", ['decision' => 'accepted'])
+            ->assertSessionHasNoErrors();
+    }
+
+    test()->actingAs($approver, 'staff')
+        ->post("/admin/employer-applications/{$application->id}/approve", ['incorporation_date' => '2015-03-31'])
+        ->assertSessionHasNoErrors();
+
+    return $application->refresh();
 }

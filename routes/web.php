@@ -142,6 +142,10 @@ Route::prefix('admin')->name('admin.')->middleware(NoIndex::class)->group(functi
             Route::get('employers/{employer}/edit', [Admin\EmployerController::class, 'edit'])->name('employers.edit');
             Route::put('employers/{employer}', [Admin\EmployerController::class, 'update'])->name('employers.update');
             Route::post('employers/{employer}/users', [Admin\EmployerUserController::class, 'store'])->name('employers.users.store');
+            Route::post('employers/{employer}/mou', [Admin\EmployerMouController::class, 'store'])->middleware('throttle:uploads')->name('employers.mou.store');
+            Route::get('employers/{employer}/mou', [Admin\EmployerMouController::class, 'show'])->middleware('signed')->name('employers.mou.show');
+            Route::get('employer-applications/{application}/set-up', [Admin\EmployerSetUpController::class, 'create'])->name('employer-applications.set-up');
+            Route::post('employer-applications/{application}/set-up', [Admin\EmployerSetUpController::class, 'store'])->middleware('throttle:uploads')->name('employer-applications.set-up.store');
             Route::put('employer-users/{employerUser}', [Admin\EmployerUserController::class, 'update'])->name('employer-users.update');
             Route::post('employer-users/{employerUser}/link', [Admin\EmployerUserController::class, 'sendLink'])->name('employer-users.link');
             Route::post('employer-users/{employerUser}/reset-two-factor', [Admin\EmployerUserController::class, 'resetTwoFactor'])->name('employer-users.reset-two-factor');

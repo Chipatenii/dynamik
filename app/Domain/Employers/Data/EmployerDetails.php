@@ -23,6 +23,7 @@ final readonly class EmployerDetails
         public int $maxTenureMonths,
         public int $payrollCutoffDays,
         public EmployerStatus $status,
+        public int $maxPortalUsers,
     ) {}
 
     /**
@@ -41,6 +42,7 @@ final readonly class EmployerDetails
             'max_tenure_months' => $this->repaymentMethod === RepaymentMethod::PayrollDeduction ? $this->maxTenureMonths : 1,
             'payroll_cutoff_days' => $this->payrollCutoffDays,
             'status' => $this->status,
+            'max_portal_users' => $this->maxPortalUsers,
         ];
     }
 }

@@ -9,6 +9,7 @@ use App\Domain\Employers\Actions\UpdateEmployer;
 use App\Domain\Employers\Enums\EmployerStatus;
 use App\Domain\Employers\Enums\RepaymentMethod;
 use App\Domain\Employers\Models\Employer;
+use App\Domain\Employers\Models\EmployerApplication;
 use App\Domain\Employers\Models\EmployerUser;
 use App\Domain\Identity\Enums\StaffPermission;
 use App\Domain\Pricing\Models\PricingPlan;
@@ -18,12 +19,14 @@ use App\Http\Support\PricingView;
 use App\Support\LusakaTime;
 use App\Support\Text;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * MOU partners and their payroll settings (PHASES.md P1-X1 and P1-C4), for admins.
+ * MOU partners and their payroll settings (PHASES.md P1-X1, P1-C4 and P1-D5), for admins.
  */
 final class EmployerController extends Controller
 {
@@ -65,15 +68,24 @@ final class EmployerController extends Controller
         Gate::authorize(StaffPermission::ManageEmployers->value);
 
         $users = EmployerUser::query()->with('user')->where('employer_id', $employer->id)->orderBy('id')->get();
+        $applicationId = EmployerApplication::query()->where('employer_id', $employer->id)->value('id');
 
         return Inertia::render('admin/employers/show', [
             'employer' => [
                 ...$this->fields($employer),
                 'id' => $employer->id,
             ],
+            // A short-lived signed link, so a copied address stops working (CLAUDE.md section 6, rule 14).
+            'signedMou' => $employer->signed_mou_uploaded_at === null ? null : [
+                'uploadedOn' => LusakaTime::formatForTable($employer->signed_mou_uploaded_at),
+                'url' => URL::temporarySignedRoute('admin.employers.mou.show', now()->addMinutes(Config::integer('kyc.link_minutes')), ['employer' => $employer->id]),
+            ],
+            'applicationUrl' => is_int($applicationId) ? route('admin.employer-applications.show', $applicationId) : null,
+            'maxFileMegabytes' => intdiv(Config::integer('kyc.max_file_kilobytes'), 1024),
             'users' => $users->map(fn (EmployerUser $link): array => [
                 'id' => $link->id,
                 'name' => $link->user->name,
+                'role' => $link->role?->value,
                 'email' => $link->user->email,
                 'active' => $link->user->is_active,
                 'passwordSet' => $link->user->email_verified_at !== null,
@@ -116,6 +128,7 @@ final class EmployerController extends Controller
             'maxTenureMonths' => $employer->max_tenure_months,
             'payrollCutoffDays' => $employer->payroll_cutoff_days,
             'status' => $employer->status->value,
+            'maxPortalUsers' => $employer->max_portal_users,
         ];
     }
 

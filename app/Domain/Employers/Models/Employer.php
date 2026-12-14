@@ -32,6 +32,13 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property int $payroll_cutoff_days
  * @property ContractExpiryRule $contract_expiry_rule Retired on 11 December 2026, see ContractExpiryRule.
  * @property EmployerStatus $status
+ * @property int $max_portal_users Most active portal users, 2 to 10 (PHASES.md P1-D5).
+ * @property string|null $signed_mou_path On the private disk, never public.
+ * @property string|null $signed_mou_mime_type
+ * @property int|null $signed_mou_size_bytes
+ * @property string|null $signed_mou_sha256
+ * @property int|null $signed_mou_uploaded_by
+ * @property CarbonImmutable|null $signed_mou_uploaded_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
@@ -55,6 +62,7 @@ final class Employer extends Model
         'max_tenure_months',
         'payroll_cutoff_days',
         'status',
+        'max_portal_users',
     ];
 
     /**
@@ -65,6 +73,7 @@ final class Employer extends Model
         'payroll_cutoff_days' => 7,
         'contract_expiry_rule' => 'not_applicable',
         'status' => 'active',
+        'max_portal_users' => 2,
     ];
 
     /**
@@ -81,6 +90,10 @@ final class Employer extends Model
             'payroll_cutoff_days' => 'integer',
             'contract_expiry_rule' => ContractExpiryRule::class,
             'status' => EmployerStatus::class,
+            'max_portal_users' => 'integer',
+            'signed_mou_size_bytes' => 'integer',
+            'signed_mou_uploaded_by' => 'integer',
+            'signed_mou_uploaded_at' => 'immutable_datetime',
         ];
     }
 
@@ -113,12 +126,31 @@ final class Employer extends Model
         return new PayrollTerms($this->payday_day, $this->payroll_cutoff_days, $this->max_tenure_months);
     }
 
+    public function hasSignedMou(): bool
+    {
+        return $this->signed_mou_path !== null;
+    }
+
+    // The extension the signed MOU is downloaded with, from its checked type.
+    public function signedMouExtension(): string
+    {
+        return match ($this->signed_mou_mime_type) {
+            'image/png' => 'png',
+            'image/jpeg' => 'jpg',
+            default => 'pdf',
+        };
+    }
+
     /**
-     * SYSTEM_DESIGN.md section 8, Audit: every change to an employer is recorded.
+     * SYSTEM_DESIGN.md section 8, Audit: every change to an employer is recorded, and each
+     * signed MOU upload by its hash, who uploaded it and when. The file path is not.
      */
     public function getActivitylogOptions(): LogOptions
     {
-        return LogOptions::defaults()->logOnly($this->fillable)->logOnlyDirty()->dontSubmitEmptyLogs();
+        return LogOptions::defaults()
+            ->logOnly([...$this->fillable, 'signed_mou_sha256', 'signed_mou_uploaded_by', 'signed_mou_uploaded_at'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
     }
 
     protected static function newFactory(): EmployerFactory

@@ -198,6 +198,8 @@ export const employersText = {
     maxTenureHelper: 'For payroll deduction, 1 to 12 months',
     cutoffLabel: 'Payroll cut-off in days',
     cutoffHelper: 'A payout closer than this to payday is first deducted on the following payday',
+    maxPortalUsersLabel: 'Most active portal users',
+    maxPortalUsersHelper: 'From 2 to 10',
     statusLabel: 'Status',
     saveButton: 'Save employer',
     createButton: 'Add employer',
@@ -212,8 +214,11 @@ export const employersText = {
     },
     settingsHeading: 'Payroll settings',
     usersHeading: 'Employer portal users',
-    usersIntro:
-        'At most two active users. Each sets their own password from an emailed link and uses an authenticator app.',
+    usersIntro: 'Each sets their own password from an emailed link and uses an authenticator app.',
+    roles: {
+        hr: 'HR contact',
+        payroll: 'Payroll contact',
+    },
     noUsers: 'No users yet.',
     addUserHeading: 'Add a user',
     userNameLabel: 'Full name',
@@ -232,6 +237,14 @@ export const employersText = {
     userInvited: 'Password not set',
     pricingHeading: 'Pricing for this employer',
     pricingIntro: 'Without its own pricing, this employer uses the default pricing.',
+    signedMouHeading: 'Signed MOU',
+    signedMouNone: 'No signed MOU uploaded yet.',
+    signedMouUploadedOn: 'Uploaded on',
+    downloadMou: 'Download signed MOU',
+    signedMouLabel: 'Signed MOU file',
+    uploadMouButton: 'Upload signed MOU',
+    replaceMouButton: 'Replace signed MOU',
+    applicationLink: 'Open the application',
 };
 
 export const pricingText = {

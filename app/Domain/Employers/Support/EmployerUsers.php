@@ -9,8 +9,12 @@ use App\Domain\Employers\Models\EmployerUser;
 
 final class EmployerUsers
 {
-    // SYSTEM_DESIGN.md section 4: at most two active portal users per employer.
-    public const MAX_ACTIVE = 2;
+    // SYSTEM_DESIGN.md section 4: at most max_portal_users active portal users per employer
+    // (2 by default, PHASES.md P1-D5).
+    public static function hasRoom(Employer $employer): bool
+    {
+        return self::activeCount($employer) < $employer->max_portal_users;
+    }
 
     public static function activeCount(Employer $employer): int
     {

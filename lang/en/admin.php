@@ -83,13 +83,14 @@ return [
     'repayment_method_required' => 'Choose how this employer\'s staff repay.',
     'max_tenure_range' => 'Enter a maximum tenure of 1 to 12 months.',
     'cutoff_range' => 'Enter a payroll cut-off of 1 to 30 days.',
+    'max_portal_users_range' => 'Enter a number of portal users from 2 to 10.',
     'employer_status_required' => 'Choose whether the employer is active.',
     'employer_created' => 'The employer was added. It uses the default pricing until you add its own.',
     'employer_updated' => 'The employer was saved.',
     'employer_user_added' => 'The employer user was added. We emailed them a link to set their password.',
     'employer_user_added_no_email' => 'The employer user was added, but we could not send the email. Use Send a new link.',
     'phone_taken' => 'Another Dynamik account already uses this mobile number. Leave it empty or use another number.',
-    'employer_user_limit' => 'An employer can have at most two active users. Turn one off first.',
+    'employer_user_limit' => 'This employer already has as many active users as it allows. Turn one off first, or raise the limit in Edit employer.',
     'employer_user_updated' => 'The employer user was saved.',
     'percent_format' => 'Enter a percentage from 0 to 100 with at most two decimals, for example 11 or 0.5.',
     'amount_format' => 'Enter an amount in kwacha using digits and one decimal point, for example 500.00.',
@@ -165,4 +166,11 @@ return [
     'mail_application_submitted_subject' => 'An employer application is waiting for your review',
     'mail_application_submitted_text' => ':company applied to become a partner employer. The application is waiting for your review.',
 
+    // Setting up an approved employer and its signed MOU (PHASES.md P1-D5).
+    'signed_mou_required' => 'Upload the signed MOU.',
+    'signed_mou_saved' => 'The signed MOU was saved.',
+    'contact_email_taken' => 'Another Dynamik account already uses this email address. Use another address.',
+    'employer_set_up' => 'The employer was set up and its portal users were emailed. It uses the default pricing until you add its own.',
+    'employer_set_up_no_email' => 'The employer was set up, but we could not email the second contact. Use Send a new link.',
+    'employer_set_up_refused' => 'This employer cannot be set up. The application is not approved, or its employer was already set up.',
 ];

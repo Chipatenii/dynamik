@@ -83,5 +83,7 @@ return [
     'mail_application_rejected_text' => 'Dynamik reviewed the partner employer application for :company and did not approve it. Log in to see the reason.',
     'mail_application_approved_subject' => 'Your partner employer application was approved',
     'mail_application_approved_text' => 'Dynamik approved the partner employer application for :company. We will contact you about the partnership agreement.',
+    'mail_employer_ready_subject' => 'Your Dynamik employer account is ready',
+    'mail_employer_ready_text' => 'Dynamik set up :company as a partner employer. Log in to the employer portal to confirm your employees when they register.',
 
 ];

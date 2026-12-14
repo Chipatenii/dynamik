@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Gate;
 use Throwable;
 
 /**
- * An employer's portal users, at most two active (PHASES.md P1-X2), for admins.
+ * An employer's portal users, at most max_portal_users active (PHASES.md P1-X2 and P1-D5), for admins.
  */
 final class EmployerUserController extends Controller
 {

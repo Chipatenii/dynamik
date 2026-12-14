@@ -1,12 +1,15 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
-import type { SubmitEvent } from 'react';
+import { Download } from 'lucide-react';
+import { type SubmitEvent, useState } from 'react';
 import { PricingVersionForm, type PricingVersion, PricingVersionsTable } from '@/components/admin/pricing-versions';
 import { ButtonLink } from '@/components/button-link';
+import { FileField } from '@/components/form/file-field';
 import { StatusMessage } from '@/components/form/status-message';
 import { SubmitButton } from '@/components/form/submit-button';
 import { TextField } from '@/components/form/text-field';
 import { StatusBadge } from '@/components/status-badge';
 import { employersText } from '@/content/admin';
+import { documentsText } from '@/content/kyc';
 import AdminLayout from '@/layouts/admin-layout';
 
 type Employer = {
@@ -20,11 +23,13 @@ type Employer = {
     maxTenureMonths: number;
     payrollCutoffDays: number;
     status: keyof typeof employersText.statuses;
+    maxPortalUsers: number;
 };
 
 type PortalUser = {
     id: number;
     name: string;
+    role: keyof typeof employersText.roles | null;
     email: string | null;
     active: boolean;
     passwordSet: boolean;
@@ -33,12 +38,17 @@ type PortalUser = {
 
 type Props = {
     employer: Employer;
+    signedMou: { uploadedOn: string; url: string } | null;
+    applicationUrl: string | null;
+    maxFileMegabytes: number;
     users: PortalUser[];
     pricing: PricingVersion[];
     today: string;
 };
 
 const panel = 'space-y-4 rounded-lg border border-border bg-white p-6';
+const downloadLink =
+    'inline-flex min-h-11 items-center gap-2 rounded-md border border-emerald bg-white px-4 text-body text-emerald hover:border-emerald-dark hover:text-emerald-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald';
 
 function Detail({ label, value }: { label: string; value: string }) {
     return (
@@ -58,6 +68,7 @@ function UserRow({ user }: { user: PortalUser }) {
         <li className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-4">
             <div>
                 <p className="text-body text-ink">{user.name}</p>
+                {user.role !== null && <p className="text-caption text-ink-muted">{employersText.roles[user.role]}</p>}
                 <p className="text-caption break-all text-ink-muted">{user.email}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                     <StatusBadge tone={user.active ? 'success' : 'neutral'}>
@@ -106,6 +117,53 @@ function UserRow({ user }: { user: PortalUser }) {
                 </form>
             </div>
         </li>
+    );
+}
+
+// Uploading or replacing the signed MOU (PHASES.md P1-D5). Optional for employers added
+// directly, required when an employer is set up from an application.
+function SignedMouForm({
+    employerId,
+    replacing,
+    maxFileMegabytes,
+}: {
+    employerId: number;
+    replacing: boolean;
+    maxFileMegabytes: number;
+}) {
+    // A new key empties the file input after an upload.
+    const [inputKey, setInputKey] = useState(0);
+    const form = useForm<{ signed_mou: File | null }>({ signed_mou: null });
+
+    function submit(event: SubmitEvent<HTMLFormElement>) {
+        event.preventDefault();
+        form.post(route('admin.employers.mou.store', employerId), {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                form.reset();
+                setInputKey((key) => key + 1);
+            },
+        });
+    }
+
+    return (
+        <form onSubmit={submit} noValidate className="space-y-4 border-t border-border pt-6">
+            <FileField
+                key={inputKey}
+                id="signed_mou"
+                name="signed_mou"
+                label={employersText.signedMouLabel}
+                onChange={(file) => {
+                    form.setData('signed_mou', file);
+                }}
+                error={form.errors.signed_mou}
+                helper={`${documentsText.fileHelperStart} ${String(maxFileMegabytes)} ${documentsText.fileHelperEnd}`}
+            />
+            <SubmitButton processing={form.processing} variant="secondary">
+                {replacing ? employersText.replaceMouButton : employersText.uploadMouButton}
+            </SubmitButton>
+        </form>
     );
 }
 
@@ -167,9 +225,17 @@ function AddUserForm({ employerId }: { employerId: number }) {
     );
 }
 
-// One employer: details, payroll settings, portal users and pricing (PHASES.md P1-X1 to
-// P1-X3 and P1-C4).
-export default function EmployerShow({ employer, users, pricing, today }: Props) {
+// One employer: details, payroll settings, signed MOU, portal users and pricing (PHASES.md
+// P1-X1 to P1-X3, P1-C4 and P1-D5).
+export default function EmployerShow({
+    employer,
+    signedMou,
+    applicationUrl,
+    maxFileMegabytes,
+    users,
+    pricing,
+    today,
+}: Props) {
     const { errors } = usePage().props;
     const payroll = employer.repaymentMethod === 'payroll_deduction';
 
@@ -209,10 +275,41 @@ export default function EmployerShow({ employer, users, pricing, today }: Props)
                         {payroll && (
                             <Detail label={employersText.cutoffLabel} value={String(employer.payrollCutoffDays)} />
                         )}
+                        <Detail label={employersText.maxPortalUsersLabel} value={String(employer.maxPortalUsers)} />
                     </dl>
-                    <ButtonLink href={route('admin.employers.edit', employer.id)} variant="secondary">
-                        {employersText.editButton}
-                    </ButtonLink>
+                    <div className="flex flex-wrap gap-3">
+                        <ButtonLink href={route('admin.employers.edit', employer.id)} variant="secondary">
+                            {employersText.editButton}
+                        </ButtonLink>
+                        {applicationUrl !== null && (
+                            <ButtonLink href={applicationUrl} variant="secondary">
+                                {employersText.applicationLink}
+                            </ButtonLink>
+                        )}
+                    </div>
+                </section>
+
+                <section aria-labelledby="mou-heading" className={panel}>
+                    <h2 id="mou-heading" className="text-section-heading text-ink">
+                        {employersText.signedMouHeading}
+                    </h2>
+                    {signedMou === null ? (
+                        <p className="text-body text-ink-muted">{employersText.signedMouNone}</p>
+                    ) : (
+                        <div className="space-y-3">
+                            <p className="text-caption text-ink-muted tabular-nums">{`${employersText.signedMouUploadedOn} ${signedMou.uploadedOn}`}</p>
+                            {/* A plain link, so the browser downloads the file. The signed address expires after a few minutes. */}
+                            <a href={signedMou.url} className={downloadLink}>
+                                <Download aria-hidden="true" className="size-4" />
+                                {employersText.downloadMou}
+                            </a>
+                        </div>
+                    )}
+                    <SignedMouForm
+                        employerId={employer.id}
+                        replacing={signedMou !== null}
+                        maxFileMegabytes={maxFileMegabytes}
+                    />
                 </section>
 
                 <section aria-labelledby="users-heading" className={panel}>

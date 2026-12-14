@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
- * Gives an employer a portal login (PHASES.md P1-X2), at most two active per employer. The
+ * Gives an employer a portal login (PHASES.md P1-X2), within its max_portal_users. The
  * user chooses their own password from the emailed link, so nobody else ever knows it.
  */
 final class AddEmployerUser
@@ -28,7 +28,7 @@ final class AddEmployerUser
         return DB::transaction(function () use ($employer, $name, $email, $phone): User {
             $employer = Employer::query()->lockForUpdate()->findOrFail($employer->id);
 
-            if (EmployerUsers::activeCount($employer) >= EmployerUsers::MAX_ACTIVE) {
+            if (! EmployerUsers::hasRoom($employer)) {
                 throw new EmployerUserLimitReached;
             }
 

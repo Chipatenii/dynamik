@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Employers\Models;
 
+use App\Domain\Employers\Enums\ApplicantRole;
 use App\Domain\Identity\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
@@ -17,6 +18,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property int $id
  * @property int $employer_id
  * @property int $user_id
+ * @property ApplicantRole|null $role Which contact the user is, for a self-registered employer (PHASES.md P1-D5).
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read Employer $employer The foreign key is required.
@@ -29,7 +31,17 @@ final class EmployerUser extends Model
     /**
      * @var list<string>
      */
-    protected $fillable = ['employer_id', 'user_id'];
+    protected $fillable = ['employer_id', 'user_id', 'role'];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'role' => ApplicantRole::class,
+        ];
+    }
 
     /**
      * @return BelongsTo<Employer, $this>
@@ -49,6 +61,6 @@ final class EmployerUser extends Model
 
     public function getActivitylogOptions(): LogOptions
     {
-        return LogOptions::defaults()->logOnly(['employer_id', 'user_id'])->logOnlyDirty()->dontSubmitEmptyLogs();
+        return LogOptions::defaults()->logOnly(['employer_id', 'user_id', 'role'])->logOnlyDirty()->dontSubmitEmptyLogs();
     }
 }

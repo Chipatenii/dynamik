@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Employers\Notifications;
 
 use App\Domain\Employers\Enums\ApplicationStatus;
+use App\Domain\Employers\Models\Employer;
 use App\Domain\Employers\Models\EmployerApplication;
 use App\Domain\Identity\Enums\StaffPermission;
 use App\Domain\Identity\Enums\UserType;
@@ -43,6 +44,16 @@ final class ApplicationNotifier
 
         if ($event !== null && is_string($email)) {
             Mail::to($email)->queue((new EmployerApplicationMail($application, 'employer', $event, route('employer.application.show')))->afterCommit());
+        }
+    }
+
+    // The applicant, once Dynamik has set up their employer (PHASES.md P1-D5).
+    public function employerReady(EmployerApplication $application, Employer $employer): void
+    {
+        $email = User::query()->whereKey($application->user_id)->value('email');
+
+        if (is_string($email)) {
+            Mail::to($email)->queue((new EmployerReadyMail($employer, route('employer.home')))->afterCommit());
         }
     }
 }

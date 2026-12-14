@@ -42,6 +42,7 @@ function employerDetails(array $overrides = []): array
         'max_tenure_months' => '6',
         'payroll_cutoff_days' => '7',
         'status' => 'active',
+        'max_portal_users' => '2',
     ], $overrides);
 }
 
@@ -88,6 +89,9 @@ it('checks employer details', function (array $details, string $field, string $m
     'a payday of 32' => [['payday_day' => '32'], 'payday_day', 'Enter the payday as a day of the month from 1 to 31.'],
     'a tenure over 12 months' => [['max_tenure_months' => '13'], 'max_tenure_months', 'Enter a maximum tenure of 1 to 12 months.'],
     'a cut-off of 0' => [['payroll_cutoff_days' => '0'], 'payroll_cutoff_days', 'Enter a payroll cut-off of 1 to 30 days.'],
+    'one portal user' => [['max_portal_users' => '1'], 'max_portal_users', 'Enter a number of portal users from 2 to 10.'],
+    'eleven portal users' => [['max_portal_users' => '11'], 'max_portal_users', 'Enter a number of portal users from 2 to 10.'],
+    'no portal user limit' => [['max_portal_users' => ''], 'max_portal_users', 'Enter a number of portal users from 2 to 10.'],
 ]);
 
 it('lets only admins manage employers and pricing', function (StaffRole $role): void {
@@ -118,7 +122,7 @@ it('adds employer portal users with an emailed link, at most two active', functi
     $this->post("/admin/employers/{$employer->id}/users", ['name' => 'Test HR', 'email' => 'third@example.com', 'phone' => '0970000950'])
         ->assertSessionHasErrors(['phone' => 'Another Dynamik account already uses this mobile number. Leave it empty or use another number.']);
     $this->post("/admin/employers/{$employer->id}/users", ['name' => 'Test HR', 'email' => 'third@example.com'])
-        ->assertSessionHasErrors(['users' => 'An employer can have at most two active users. Turn one off first.']);
+        ->assertSessionHasErrors(['users' => 'This employer already has as many active users as it allows. Turn one off first, or raise the limit in Edit employer.']);
 
     $user = User::query()->where('email', 'first@example.com')->sole();
 
@@ -147,7 +151,34 @@ it('turns an employer user off, ending their sessions, and on again within the l
     employerPortalUser($employer);
 
     $this->put("/admin/employer-users/{$link->id}", ['active' => true])
-        ->assertSessionHasErrors(['users' => 'An employer can have at most two active users. Turn one off first.']);
+        ->assertSessionHasErrors(['users' => 'This employer already has as many active users as it allows. Turn one off first, or raise the limit in Edit employer.']);
+});
+
+it('lets an admin raise the portal user limit, which adding and turning on users follow', function (): void {
+    $employer = Employer::factory()->create(['mou_reference' => 'TEST-MOU-001']);
+    employerPortalUser($employer);
+    $off = employerPortalUser($employer, attributes: ['is_active' => false]);
+    employerPortalUser($employer);
+    $this->actingAs(staffMember(), 'staff');
+
+    $this->post("/admin/employers/{$employer->id}/users", ['name' => 'Test Third', 'email' => 'third@example.com'])
+        ->assertSessionHasErrors('users');
+
+    $this->put("/admin/employers/{$employer->id}", employerDetails(['max_portal_users' => '3']))->assertSessionHasNoErrors();
+
+    expect($employer->refresh()->max_portal_users)->toBe(3)
+        ->and(Activity::query()->where('subject_type', $employer->getMorphClass())->where('event', 'updated')->latest('id')->first()?->getExtraProperty('attributes'))
+        ->toMatchArray(['max_portal_users' => 3]);
+
+    $this->post("/admin/employers/{$employer->id}/users", ['name' => 'Test Third', 'email' => 'third@example.com'])
+        ->assertSessionHasNoErrors();
+
+    $link = EmployerUser::query()->where('user_id', $off->id)->sole();
+    $this->put("/admin/employer-users/{$link->id}", ['active' => true])
+        ->assertSessionHasErrors(['users' => 'This employer already has as many active users as it allows. Turn one off first, or raise the limit in Edit employer.']);
+
+    $this->get("/admin/employers/{$employer->id}/edit")
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('employer.maxPortalUsers', 3));
 });
 
 it('resets a lost authenticator app for an employer user, so they set up 2FA again at their next login', function (): void {

@@ -27,7 +27,7 @@ final class SetEmployerUserActive
             $employer = Employer::query()->lockForUpdate()->findOrFail($link->employer_id);
             $user = User::query()->lockForUpdate()->findOrFail($link->user_id);
 
-            if ($active && ! $user->is_active && EmployerUsers::activeCount($employer) >= EmployerUsers::MAX_ACTIVE) {
+            if ($active && ! $user->is_active && ! EmployerUsers::hasRoom($employer)) {
                 throw new EmployerUserLimitReached;
             }
 

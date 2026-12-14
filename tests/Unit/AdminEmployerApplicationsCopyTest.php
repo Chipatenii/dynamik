@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-// The staff side of employer applications (DYN-CR-002, PHASES.md P1-D4) is not in CONTENT.md,
-// so every string is listed here for Innocent's approval (CLAUDE.md section 6A, rule 10).
+// The staff side of employer applications and their set-up (DYN-CR-002, PHASES.md P1-D4 and
+// P1-D5) is not in CONTENT.md, so every string is listed here for Innocent's approval
+// (CLAUDE.md section 6A, rule 10).
 
 it('uses only the listed wording', function (): void {
     expect(typescriptStrings('resources/js/content/admin-employer-applications.ts'))->toEqualCanonicalizing([
@@ -48,6 +49,20 @@ it('uses only the listed wording', function (): void {
         'Turn the application down. This cannot be undone.',
         'Reject application',
         'Only the CEO and the COO can review files and decide.',
+        'Set up the employer to give its contacts the employer portal.',
+        'Set up employer',
+        'Open employer',
+        'Set up employer',
+        'Enter the MOU and payroll settings and upload the signed MOU. When you save, the employer is active and the HR and payroll contacts become its portal users.',
+        'Back to the application',
+        'MOU details',
+        'Payroll settings',
+        'Portal users',
+        "The applicant already has a login. We email the other contact a link to set their password. If one person is both contacts, enter the applicant's email address and they keep one login.",
+        'Applicant',
+        'HR contact',
+        'Payroll contact',
+        'Set up employer',
     ]);
 });
 

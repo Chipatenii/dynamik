@@ -1,6 +1,7 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { Download } from 'lucide-react';
 import { type SubmitEvent, useId, useState } from 'react';
+import { ButtonLink } from '@/components/button-link';
 import { StatusMessage } from '@/components/form/status-message';
 import { SubmitButton } from '@/components/form/submit-button';
 import { TextField } from '@/components/form/text-field';
@@ -38,6 +39,8 @@ type Props = {
     };
     canReview: boolean;
     canApprove: boolean;
+    canSetUp: boolean;
+    employerUrl: string | null;
     today: string;
     documents: { type: EmployerDocumentType; required: boolean; documents: ReviewDocument[] }[];
 };
@@ -336,7 +339,14 @@ function ApproveForm({ applicationId, canApprove }: { applicationId: number; can
 
 // One employer application for staff (DYN-CR-002, PHASES.md P1-D4). Only approvers see the
 // review controls; the server checks the permission again on every action.
-export default function EmployerApplicationReview({ application, canReview, canApprove, documents }: Props) {
+export default function EmployerApplicationReview({
+    application,
+    canReview,
+    canApprove,
+    canSetUp,
+    employerUrl,
+    documents,
+}: Props) {
     const { errors } = usePage().props;
     const title = String(application.answers.legal_name ?? text.heading);
 
@@ -389,6 +399,25 @@ export default function EmployerApplicationReview({ application, canReview, canA
                         </div>
                     )}
                 </dl>
+
+                {canSetUp && (
+                    <section
+                        aria-label={text.setUpButton}
+                        className="space-y-4 rounded-lg border border-border bg-white p-6"
+                    >
+                        <p className="text-body text-ink">{text.setUpIntro}</p>
+                        <ButtonLink href={route('admin.employer-applications.set-up', application.id)}>
+                            {text.setUpButton}
+                        </ButtonLink>
+                    </section>
+                )}
+                {employerUrl !== null && (
+                    <div>
+                        <ButtonLink href={employerUrl} variant="secondary">
+                            {text.openEmployer}
+                        </ButtonLink>
+                    </div>
+                )}
 
                 {groups.map((group) => (
                     <section

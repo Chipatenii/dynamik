@@ -86,7 +86,9 @@ final class EmployerApplicationController extends Controller
         // A draft is not with Dynamik yet.
         abort_if($application->status === ApplicationStatus::Draft, 404);
 
-        $canReview = CurrentStaff::user($request)->can(StaffPermission::ApproveEmployers->value) && ApplicationReview::isOpen($application);
+        $staff = CurrentStaff::user($request);
+        $canReview = $staff->can(StaffPermission::ApproveEmployers->value) && ApplicationReview::isOpen($application);
+        $managesEmployers = $staff->can(StaffPermission::ManageEmployers->value);
         $documents = $application->documents()->orderBy('id')->get();
         $linkExpires = now()->addMinutes(Config::integer('kyc.link_minutes'));
         $reviewer = $application->reviewed_by === null ? null : User::query()->whereKey($application->reviewed_by)->value('name');
@@ -106,6 +108,9 @@ final class EmployerApplicationController extends Controller
             ],
             'canReview' => $canReview,
             'canApprove' => $canReview && ApplicationReview::canApprove($application),
+            // After approval, staff who manage employers set the employer up (PHASES.md P1-D5).
+            'canSetUp' => $managesEmployers && $application->status === ApplicationStatus::Approved && $application->employer_id === null,
+            'employerUrl' => $managesEmployers && $application->employer_id !== null ? route('admin.employers.show', $application->employer_id) : null,
             'today' => LusakaTime::today()->toDateString(),
             'documents' => array_map(static fn (EmployerDocumentType $type): array => [
                 'type' => $type->value,
