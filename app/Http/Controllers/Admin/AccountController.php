@@ -44,8 +44,9 @@ final class AccountController extends Controller
             ->paginate(25)
             ->withQueryString();
 
+        // Named "filter", not "status": "status" is the shared flash message prop.
         return Inertia::render('admin/accounts', [
-            'status' => $status?->value,
+            'filter' => $status?->value,
             'borrowers' => $borrowers->through(fn (Borrower $borrower): array => [
                 'id' => $borrower->id,
                 'name' => $borrower->user->name,

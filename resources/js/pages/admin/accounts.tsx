@@ -23,14 +23,20 @@ const cell = 'border-b border-border px-4 py-3 text-left align-top';
 const statuses: AccountStatus[] = ['pending_employer', 'pending_lender', 'active', 'rejected', 'suspended'];
 
 // Every borrower account for staff (SYSTEM_DESIGN.md section 6.1, PHASES.md P1-08).
-export default function Accounts({ status, borrowers }: { status: AccountStatus | null; borrowers: Paginated<Row> }) {
+export default function Accounts({
+    filter: current,
+    borrowers,
+}: {
+    filter: AccountStatus | null;
+    borrowers: Paginated<Row>;
+}) {
     const filter = (value: AccountStatus | null, label: string) => (
         <Link
             key={label}
             href={route('admin.accounts.index', value === null ? {} : { status: value })}
-            aria-current={status === value ? 'page' : undefined}
+            aria-current={current === value ? 'page' : undefined}
             className={`inline-flex min-h-11 items-center rounded-md border px-4 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald ${
-                status === value ? 'border-emerald bg-emerald-tint text-ink' : 'border-border bg-white text-ink'
+                current === value ? 'border-emerald bg-emerald-tint text-ink' : 'border-border bg-white text-ink'
             }`}
         >
             {label}

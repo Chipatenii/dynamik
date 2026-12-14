@@ -50,8 +50,9 @@ final class AdvanceController extends Controller
             ->paginate(25)
             ->withQueryString();
 
+        // Named "filter", not "status": "status" is the shared flash message prop.
         return Inertia::render('admin/advances/index', [
-            'status' => $status?->value,
+            'filter' => $status?->value,
             'advances' => $advances->through(fn (Advance $advance): array => AdvanceView::summary($advance) + [
                 'name' => $advance->borrower->user->name,
                 'employer' => $advance->employer->name,

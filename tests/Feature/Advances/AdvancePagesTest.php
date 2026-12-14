@@ -236,3 +236,15 @@ it('makes demo advances in local development only', function (): void {
 
     expect(Advance::query()->latest('id')->first()?->status)->toBe(AdvanceStatus::OfficerReview);
 });
+
+it('keeps the shared message on the advance list, with the filter under its own name', function (): void {
+    $this->actingAs(staffMember(StaffRole::LoanOfficer), 'staff');
+
+    // "status" is the shared flash message prop, so the filter must not use that name.
+    $this->get('/admin/advances?status=offered')
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('filter', 'offered')->where('status', null));
+    $this->withSession(['status' => 'Test saved message.'])->get('/admin/advances?status=offered')
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('filter', 'offered')->where('status', 'Test saved message.'));
+    $this->get('/admin/advances')
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('filter', null));
+});

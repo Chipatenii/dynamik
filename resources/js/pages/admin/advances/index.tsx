@@ -23,14 +23,20 @@ const filters: AdvanceStatus[] = [
 ];
 
 // Every advance for staff (PHASES.md P1-C6, SYSTEM_DESIGN.md section 6.2).
-export default function Advances({ status, advances }: { status: AdvanceStatus | null; advances: Paginated<Row> }) {
+export default function Advances({
+    filter: current,
+    advances,
+}: {
+    filter: AdvanceStatus | null;
+    advances: Paginated<Row>;
+}) {
     const filter = (value: AdvanceStatus | null, label: string) => (
         <Link
             key={label}
             href={route('admin.advances.index', value === null ? {} : { status: value })}
-            aria-current={status === value ? 'page' : undefined}
+            aria-current={current === value ? 'page' : undefined}
             className={`inline-flex min-h-11 items-center rounded-md border px-4 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald ${
-                status === value ? 'border-emerald bg-emerald-tint text-ink' : 'border-border bg-white text-ink'
+                current === value ? 'border-emerald bg-emerald-tint text-ink' : 'border-border bg-white text-ink'
             }`}
         >
             {label}

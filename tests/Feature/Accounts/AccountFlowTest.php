@@ -187,3 +187,15 @@ it('lists accounts for staff who may view borrowers, filtered by status', functi
     Auth::forgetGuards();
     $this->actingAs(staffMember(StaffRole::Viewer), 'staff')->get('/admin/accounts')->assertForbidden();
 });
+
+it('keeps the shared message on the account list, with the filter under its own name', function (): void {
+    $this->actingAs(staffMember(StaffRole::LoanOfficer), 'staff');
+
+    // "status" is the shared flash message prop, so the filter must not use that name.
+    $this->get('/admin/accounts?status=active')
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('filter', 'active')->where('status', null));
+    $this->withSession(['status' => 'Test saved message.'])->get('/admin/accounts?status=active')
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('filter', 'active')->where('status', 'Test saved message.'));
+    $this->get('/admin/accounts')
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('filter', null));
+});
