@@ -97,7 +97,7 @@ Offered to the client at no charge. It extends the existing employer setup and p
 | P1-D1 | Employer signup on the public site: account, email and phone verification, 2FA, password reset | `SYSTEM_DESIGN.md` section 6.6 |
 | P1-D2 | Partnership application form with the confirmed fields, saved as a draft and submitted for review | `SYSTEM_DESIGN.md` section 6.6 |
 | P1-D3 | Company document uploads (KYB) on the private disk, with the same upload rules as borrower KYC, for the confirmed documents | `SYSTEM_DESIGN.md` section 6.6, `SECURITY.md` items 9 and 14 |
-| P1-D4 | Review by the CEO or COO (`approve_employers` permission): approve, reject, or request changes with a reason; the reviewer records the incorporation date from the certificate. Statuses: Draft, Submitted, Changes requested, Approved, Rejected | `SYSTEM_DESIGN.md` section 6.6 |
+| P1-D4 | Review by the CEO or COO (`approve employers` permission): approve, reject, or request changes with a reason; the reviewer records the incorporation date from the certificate. Statuses: Draft, Submitted, Changes requested, Approved, Rejected | `SYSTEM_DESIGN.md` section 6.6 |
 | P1-D5 | Activation once the signed MOU is uploaded: the HR and payroll contacts become the portal users (`max_portal_users`, default 2, editable by an admin); Dynamik sets the MOU, payday, cut-off, tenure, repayment method and rates | `SYSTEM_DESIGN.md` sections 4 and 6.6 |
 
 **Not included:** online e-signatures (signed agreements and declarations are uploaded as documents), weekly or fortnightly payroll, and anything in the reporting add-ons in section 4.
