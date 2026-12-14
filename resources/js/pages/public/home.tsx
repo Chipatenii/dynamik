@@ -15,7 +15,7 @@ export default function Home() {
     return (
         <PublicLayout title={appName}>
             <PageSection tone="tint">
-                <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.15fr] lg:gap-12">
+                <div className="grid items-center gap-8 lg:grid-cols-hero lg:gap-12">
                     <div>
                         <h1 className="text-page-title text-ink">{home.heading}</h1>
                         <p className="mt-4 max-w-xl text-body text-ink">{home.text}</p>

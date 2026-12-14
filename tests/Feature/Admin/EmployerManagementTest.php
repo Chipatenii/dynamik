@@ -135,6 +135,15 @@ it('adds employer portal users with an emailed link, at most two active', functi
         && str_contains($mail->url, '/employer/reset-password/'));
 });
 
+it('names any Dynamik account, not only staff, when an employer user\'s email is taken', function (): void {
+    $employer = Employer::factory()->create();
+    employerPortalUser($employer, attributes: ['email' => 'taken@example.com']);
+
+    $this->actingAs(staffMember(), 'staff')
+        ->post("/admin/employers/{$employer->id}/users", ['name' => 'Test HR', 'email' => 'taken@example.com'])
+        ->assertSessionHasErrors(['email' => 'Another Dynamik account already uses this email address. Use another address.']);
+});
+
 it('turns an employer user off, ending their sessions, and on again within the limit', function (): void {
     $employer = Employer::factory()->create();
     $first = employerPortalUser($employer);

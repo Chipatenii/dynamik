@@ -45,6 +45,12 @@
     --radius-md: 10px;
     --radius-lg: 16px;
 
+    /* Layout sizes with no default utility, named instead of written as arbitrary values
+       (CLAUDE.md section 9). Used as max-w-drawer, max-w-popover and grid-cols-hero. */
+    --max-width-drawer: 85vw;
+    --max-width-popover: calc(100vw - 2rem);
+    --grid-template-columns-hero: 1fr 1.15fr;
+
     /* BRAND_UI.md section 5, motion. */
     --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }

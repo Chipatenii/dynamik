@@ -153,6 +153,17 @@ it('sets up an approved employer as active, with the signed MOU and both contact
         ->assertInertia(fn (AssertableInertia $page) => $page->where('canSetUp', false)->where('employerUrl', route('admin.employers.show', $employer->id)));
 });
 
+it('sends the applicant to the employer portal, not their old application, once the employer is set up', function (): void {
+    $application = approvedApplication();
+    $applicant = User::query()->findOrFail($application->user_id);
+
+    $this->actingAs($applicant, 'employer')->get('/employer/application')->assertOk();
+
+    $this->actingAs(staffMember(), 'staff')->post("/admin/employer-applications/{$application->id}/set-up", setUpForm())->assertSessionHasNoErrors();
+
+    $this->actingAs($applicant, 'employer')->get('/employer/application')->assertRedirect('/employer');
+});
+
 it('gives a payroll applicant their login and the HR contact a new one', function (): void {
     $application = approvedApplication(ApplicantRole::Payroll, '+260970000457', 'payroll.applicant@example.com');
     $admin = staffMember();

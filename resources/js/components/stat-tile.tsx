@@ -43,7 +43,7 @@ export function StatTile({ label, value, icon: Icon, href, attention = false }: 
     return (
         <Link
             href={href}
-            className={`${shape} hover:border-emerald motion-safe:transition-[translate,border-color] motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 ${focusRing}`}
+            className={`${shape} hover:border-emerald motion-safe:transition motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 ${focusRing}`}
         >
             {body}
         </Link>

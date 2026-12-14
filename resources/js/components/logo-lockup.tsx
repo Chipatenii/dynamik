@@ -12,7 +12,7 @@ export function LogoLockup({ title }: { title: string }) {
             aria-label={title}
             width={180}
             height={53}
-            className="block h-auto w-[180px]"
+            className="block h-auto w-45"
         >
             <path
                 className="fill-sky"

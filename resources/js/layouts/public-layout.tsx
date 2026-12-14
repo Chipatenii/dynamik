@@ -137,7 +137,7 @@ function NavMenu({
             <ul
                 id={id}
                 hidden={!open}
-                className={`absolute top-full z-20 mt-2 w-64 max-w-[calc(100vw-2rem)] space-y-1 rounded-md border border-border bg-white p-2 shadow-md ${
+                className={`absolute top-full z-20 mt-2 w-64 max-w-popover space-y-1 rounded-md border border-border bg-white p-2 shadow-md ${
                     group.align === 'end' ? 'right-0' : 'left-0'
                 }`}
             >
@@ -292,7 +292,7 @@ export default function PublicLayout({ title, children }: { title: string; child
                         closeMenu();
                     }
                 }}
-                className="my-0 mr-0 ml-auto h-dvh max-h-none w-80 max-w-[85vw] border-0 bg-white p-0 text-ink shadow-md backdrop:bg-ink/50 motion-safe:transition-[translate] motion-safe:duration-200 motion-safe:starting:open:translate-x-full"
+                className="my-0 mr-0 ml-auto h-dvh max-h-none w-80 max-w-drawer border-0 bg-white p-0 text-ink shadow-md backdrop:bg-ink/50 motion-safe:transition-transform motion-safe:duration-200 motion-safe:starting:open:translate-x-full"
             >
                 <div className="flex h-full flex-col">
                     <div className="flex items-center justify-between gap-3 border-b border-border px-4">

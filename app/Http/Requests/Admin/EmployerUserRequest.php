@@ -43,7 +43,7 @@ final class EmployerUserRequest extends FormRequest
             'email.required' => Text::get('admin.email_required'),
             'email.email' => Text::get('admin.email_format'),
             'email.max' => Text::get('admin.email_format'),
-            'email.unique' => Text::get('admin.email_taken'),
+            'email.unique' => Text::get('admin.contact_email_taken'),
             'phone.max' => Text::get('borrower.phone_format'),
         ];
     }

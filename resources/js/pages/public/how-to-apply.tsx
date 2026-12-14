@@ -21,7 +21,7 @@ export default function HowToApply() {
                         return (
                             <li
                                 key={step.title}
-                                className="rounded-lg border border-border bg-white p-4 hover:border-emerald motion-safe:transition-[translate,border-color] motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 sm:p-6"
+                                className="rounded-lg border border-border bg-white p-4 hover:border-emerald motion-safe:transition motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 sm:p-6"
                             >
                                 <div aria-hidden="true" className="mb-4 flex items-start justify-between gap-4">
                                     {Icon && (

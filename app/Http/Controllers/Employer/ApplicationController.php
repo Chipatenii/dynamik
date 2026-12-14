@@ -40,8 +40,9 @@ final class ApplicationController extends Controller
         $user = self::user($request);
         $application = EmployerApplication::query()->where('user_id', $user->id)->first();
 
-        // A portal user added by Dynamik has no application of their own.
-        if ($application === null) {
+        // A portal user added by Dynamik has no application of their own, and once Dynamik
+        // sets up the employer (PHASES.md P1-D5) the applicant uses the portal instead.
+        if ($application === null || $application->employer_id !== null) {
             return redirect()->route('employer.home');
         }
 
