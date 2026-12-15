@@ -184,7 +184,14 @@ Always put a plain-language label next to every amount ("Outstanding balance", "
 
 - **Borrower dashboard leads with the outstanding balance and the next repayment** (amount and date), then the action to repay, placed directly next to the amount it applies to.
 - Mobile-first. Design at 360 px wide first, then scale up. Side gutters 16 px on mobile, 24 px on desktop.
-- One primary action per screen.
+- One primary action per screen. Keep it beside the heading when space permits and below it on phones.
+- Group a title with its short introduction using `PageHeading`. Use 16 px of padding inside standard panels on phones and 24 px on larger screens.
+
+### Portal navigation
+
+- From 1024 px, staff see a collapsible sidebar grouped by task. Filter links by permission before grouping. Show the active section on detail pages and keep a route back to the parent list.
+- Employer and borrower portals keep their shorter menus in one row. Keep the full account name and log out action available in the account menu.
+- Below 1024 px, use a labelled menu button and a modal drawer. Keep the same permitted links and account actions. Escape closes the drawer and returns focus to its trigger.
 
 ### Spacing and shape
 
@@ -210,9 +217,20 @@ Always put a plain-language label next to every amount ("Outstanding balance", "
 - Helper text in muted ink under the input. Errors in danger colour under the input, with the field outlined in danger.
 - Error messages say what to do: "Enter a 9-digit NRC number in the format 123456/78/9."
 - Money inputs show "ZMW" as a fixed prefix and accept digits and one decimal point only.
+- Use a fixed % suffix for rate fields. Include units in accessible labels. Associate field errors with their controls.
+- Stack related form actions on phones in the same order as the keyboard sequence. Keep cancellation distinct from a destructive action.
+
+### Pricing
+
+- Lead with the rates active today in Lusaka. Identify inherited default rates on employer pages. Show the next scheduled change first and put earlier versions in a closed history section.
+- Keep the form closed until staff choose to add pricing. Show the selected start date and a comparison with the active rates before saving. Editing and cancellation must leave existing versions unchanged.
+- Staff must be able to correct invalid entries without starting again. The server validates and saves the final values.
 
 ### Tables and lists
 
+- Use `ResponsiveTable` for tabular records. With less than 54 rem of available container width, each row becomes a labelled card. Keep column headers accessible, retain totals and render each action once.
+- Keep dates, amounts and badges legible. Let long names and references wrap. Keep every field visible without sideways scrolling.
+- For long status lists, show the active value on the closed filter and offer all choices in a single control. Keep a clear way to return to all records.
 - Right-align amounts. Tabular figures.
 - Status shown as a labelled badge (Active, Overdue, Repaid, Declined) using emerald-tint, sky-tint, danger or neutral backgrounds with ink text.
 - Data-heavy pages show skeleton loaders, not blank space or a spinner over the whole page.
@@ -248,6 +266,10 @@ Always put a plain-language label next to every amount ("Outstanding balance", "
 
 ## 8. Review checklist for every screen
 
+- [ ] Check 360, 390, 430, 768, 1024 and 1440 px widths with empty and populated data. Check long names, large amounts and validation errors.
+- [ ] No clipped content, overlapping actions, wrapped navigation rows or horizontal scrolling in record lists. Check staff screens with the sidebar open and closed.
+- [ ] Tab through the controls. Check visible focus, accessible names, the active section, Escape and focus return. Test a restricted role.
+- [ ] Check pricing on either side of Lusaka midnight, including a scheduled employer override, review, cancel and error recovery when applicable.
 - [ ] Only brand and approved functional colours; no default Tailwind palette.
 - [ ] Open Sans, type scale followed, nothing below 14 px.
 - [ ] Headings in plain sentence case; no em dashes, colons, semicolons, pipes, arrows, emoji or exclamation marks.
