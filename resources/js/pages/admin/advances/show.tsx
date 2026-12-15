@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { ReasonForm } from '@/components/admin/reason-form';
 import { FigureList } from '@/components/figure-list';
 import { StatusMessage } from '@/components/form/status-message';
+import { FormActions } from '@/components/form/form-actions';
 import { SubmitButton } from '@/components/form/submit-button';
 import { type BadgeTone, StatusBadge } from '@/components/status-badge';
 import { accountsText, advancesText, employersText, payoutsText } from '@/content/admin';
@@ -174,7 +175,7 @@ export default function AdvanceShow({
                 {canDecide && (
                     <Panel id="decision-heading" heading={advancesText.decisionHeading}>
                         <p className="text-body text-ink">{advancesText.decisionIntro}</p>
-                        <div className="flex flex-wrap items-start gap-3">
+                        <FormActions>
                             <form
                                 onSubmit={(event) => {
                                     event.preventDefault();
@@ -189,7 +190,7 @@ export default function AdvanceShow({
                                 cancelLabel={advancesText.cancel}
                                 action={route('admin.advances.decline', advance.id)}
                             />
-                        </div>
+                        </FormActions>
                     </Panel>
                 )}
 

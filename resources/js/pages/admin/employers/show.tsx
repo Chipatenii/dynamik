@@ -6,6 +6,7 @@ import type { PricingVersion } from '@/types/pricing';
 import { ButtonLink } from '@/components/button-link';
 import { FileField } from '@/components/form/file-field';
 import { StatusMessage } from '@/components/form/status-message';
+import { FormActions } from '@/components/form/form-actions';
 import { SubmitButton } from '@/components/form/submit-button';
 import { TextField } from '@/components/form/text-field';
 import { StatusBadge } from '@/components/status-badge';
@@ -50,7 +51,7 @@ type Props = {
 
 const panel = 'space-y-4 rounded-lg border border-border bg-white p-4 md:p-6';
 const downloadLink =
-    'inline-flex min-h-11 items-center gap-2 rounded-md border border-emerald bg-white px-4 text-body text-emerald hover:border-emerald-dark hover:text-emerald-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald';
+    'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border py-2 text-center sm:w-auto border-emerald bg-white px-4 text-body text-emerald hover:border-emerald-dark hover:text-emerald-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald';
 
 function Detail({ label, value }: { label: string; value: string }) {
     return (
@@ -82,7 +83,7 @@ function UserRow({ user }: { user: PortalUser }) {
                     )}
                 </div>
             </div>
-            <div className="flex flex-wrap gap-3">
+            <FormActions>
                 <form
                     onSubmit={(event) => {
                         event.preventDefault();
@@ -117,7 +118,7 @@ function UserRow({ user }: { user: PortalUser }) {
                         {user.active ? employersText.turnOff : employersText.turnOn}
                     </SubmitButton>
                 </form>
-            </div>
+            </FormActions>
         </li>
     );
 }
@@ -280,7 +281,7 @@ export default function EmployerShow({
                         )}
                         <Detail label={employersText.maxPortalUsersLabel} value={String(employer.maxPortalUsers)} />
                     </dl>
-                    <div className="flex flex-wrap gap-3">
+                    <FormActions>
                         <ButtonLink href={route('admin.employers.edit', employer.id)} variant="secondary">
                             {employersText.editButton}
                         </ButtonLink>
@@ -289,7 +290,7 @@ export default function EmployerShow({
                                 {employersText.applicationLink}
                             </ButtonLink>
                         )}
-                    </div>
+                    </FormActions>
                 </section>
 
                 <section aria-labelledby="mou-heading" className={panel}>

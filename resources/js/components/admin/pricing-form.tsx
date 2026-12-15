@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { type SubmitEvent, useEffect, useRef, useState } from 'react';
+import { FormActions } from '@/components/form/form-actions';
 import { SubmitButton } from '@/components/form/submit-button';
 import { TextField } from '@/components/form/text-field';
 import { pricingText as text } from '@/content/admin';
@@ -182,7 +183,7 @@ export function PricingForm({ action, today, current }: Props) {
                     </dl>
                 </>
             )}
-            <div className="flex flex-wrap gap-3">
+            <FormActions>
                 <SubmitButton processing={form.processing}>{editing ? text.reviewButton : text.addButton}</SubmitButton>
                 {!editing && (
                     <button
@@ -199,7 +200,7 @@ export function PricingForm({ action, today, current }: Props) {
                 <button type="button" className={secondary} disabled={form.processing} onClick={close}>
                     {text.cancel}
                 </button>
-            </div>
+            </FormActions>
         </form>
     );
 }

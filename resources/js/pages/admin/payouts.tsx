@@ -88,7 +88,7 @@ function CheckName({ account }: { account: Account }) {
                 form.post(route('admin.payout-accounts.verify', account.id), { preserveScroll: true });
             }}
             noValidate
-            className="flex flex-wrap items-end gap-3"
+            className="flex flex-col gap-3 sm:flex-row sm:items-end"
         >
             <div className="min-w-0 flex-1">
                 <TextField

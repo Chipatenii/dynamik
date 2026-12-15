@@ -8,7 +8,7 @@ type Props = {
 };
 
 const base =
-    'inline-flex min-h-11 items-center justify-center rounded-md border px-6 text-center text-body font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald';
+    'inline-flex min-h-11 w-full items-center justify-center rounded-md border px-6 py-2 sm:w-auto text-center text-body font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald';
 
 // BRAND_UI.md section 5, Buttons.
 const variants = {

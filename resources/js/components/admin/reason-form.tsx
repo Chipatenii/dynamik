@@ -1,10 +1,11 @@
 import { useForm } from '@inertiajs/react';
 import { useId, useState } from 'react';
+import { FormActions } from '@/components/form/form-actions';
 import { SubmitButton } from '@/components/form/submit-button';
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald';
-const dangerButton = `inline-flex min-h-11 items-center justify-center rounded-md border border-danger bg-white px-6 text-body font-semibold text-danger ${focusRing}`;
-const secondaryButton = `inline-flex min-h-11 items-center justify-center rounded-md border border-emerald bg-white px-6 text-body font-semibold text-emerald hover:border-emerald-dark hover:text-emerald-dark ${focusRing}`;
+const dangerButton = `inline-flex min-h-11 w-full items-center justify-center rounded-md border py-2 text-center sm:w-auto border-danger bg-white px-6 text-body font-semibold text-danger ${focusRing}`;
+const secondaryButton = `inline-flex min-h-11 w-full items-center justify-center rounded-md border py-2 text-center sm:w-auto border-emerald bg-white px-6 text-body font-semibold text-emerald hover:border-emerald-dark hover:text-emerald-dark ${focusRing}`;
 
 // A step that needs a reason, such as declining an advance or a failed payout. The button
 // opens the reason field first, so it is never done by one stray tap.
@@ -67,7 +68,7 @@ export function ReasonForm({
                     {form.errors.reason}
                 </p>
             )}
-            <div className="flex flex-wrap gap-3">
+            <FormActions>
                 <SubmitButton processing={form.processing} variant="danger">
                     {label}
                 </SubmitButton>
@@ -80,7 +81,7 @@ export function ReasonForm({
                 >
                     {cancelLabel}
                 </button>
-            </div>
+            </FormActions>
         </form>
     );
 }

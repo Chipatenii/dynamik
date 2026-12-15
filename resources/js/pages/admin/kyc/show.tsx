@@ -2,6 +2,7 @@ import { Link, useForm, usePage } from '@inertiajs/react';
 import { Download } from 'lucide-react';
 import { type SubmitEvent, useId, useState } from 'react';
 import { StatusMessage } from '@/components/form/status-message';
+import { FormActions } from '@/components/form/form-actions';
 import { SubmitButton } from '@/components/form/submit-button';
 import { StatusBadge } from '@/components/status-badge';
 import { accountsText, kycReviewText } from '@/content/admin';
@@ -47,8 +48,8 @@ type Props = {
 };
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald';
-const secondaryButton = `inline-flex min-h-11 items-center gap-2 rounded-md border border-emerald bg-white px-4 text-body text-emerald hover:border-emerald-dark hover:text-emerald-dark ${focusRing}`;
-const dangerButton = `inline-flex min-h-11 items-center rounded-md border border-danger bg-white px-4 text-body text-danger disabled:cursor-not-allowed disabled:border-border disabled:text-ink-muted ${focusRing}`;
+const secondaryButton = `inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border py-2 text-center sm:w-auto border-emerald bg-white px-4 text-body text-emerald hover:border-emerald-dark hover:text-emerald-dark ${focusRing}`;
+const dangerButton = `inline-flex min-h-11 w-full items-center justify-center rounded-md border py-2 text-center sm:w-auto border-danger bg-white px-4 text-body text-danger disabled:cursor-not-allowed disabled:border-border disabled:text-ink-muted ${focusRing}`;
 
 function ReviewControls({ document }: { document: ReviewDocument }) {
     const id = useId();
@@ -94,8 +95,10 @@ function ReviewControls({ document }: { document: ReviewDocument }) {
                         {reject.errors.reason}
                     </p>
                 )}
-                <div className="flex flex-wrap gap-3">
-                    <SubmitButton processing={reject.processing}>{kycReviewText.confirmReject}</SubmitButton>
+                <FormActions>
+                    <SubmitButton processing={reject.processing} variant="danger">
+                        {kycReviewText.confirmReject}
+                    </SubmitButton>
                     <button
                         type="button"
                         onClick={() => {
@@ -106,13 +109,13 @@ function ReviewControls({ document }: { document: ReviewDocument }) {
                     >
                         {kycReviewText.cancel}
                     </button>
-                </div>
+                </FormActions>
             </form>
         );
     }
 
     return (
-        <div className="flex flex-wrap gap-3">
+        <FormActions>
             <form
                 onSubmit={(event) => {
                     event.preventDefault();
@@ -132,7 +135,7 @@ function ReviewControls({ document }: { document: ReviewDocument }) {
             >
                 {kycReviewText.reject}
             </button>
-        </div>
+        </FormActions>
     );
 }
 
@@ -220,10 +223,15 @@ function ReasonAction({
                     form.setData('reason', event.target.value);
                 }}
                 aria-invalid={form.errors.reason !== undefined}
+                aria-describedby={form.errors.reason === undefined ? undefined : `${id}-error`}
                 className={`block w-full rounded-sm border bg-white p-3 text-body text-ink ${focusRing} ${form.errors.reason === undefined ? 'border-border' : 'border-danger'}`}
             />
-            {form.errors.reason !== undefined && <p className="text-caption text-danger">{form.errors.reason}</p>}
-            <div className="flex flex-wrap gap-3">
+            {form.errors.reason !== undefined && (
+                <p id={`${id}-error`} className="text-caption text-danger">
+                    {form.errors.reason}
+                </p>
+            )}
+            <FormActions>
                 <SubmitButton processing={form.processing} variant="danger">
                     {saveLabel}
                 </SubmitButton>
@@ -236,7 +244,7 @@ function ReasonAction({
                 >
                     {accountsText.cancel}
                 </button>
-            </div>
+            </FormActions>
         </form>
     );
 }
@@ -371,7 +379,7 @@ export default function KycReview({
                 {canReview && (
                     <section className="space-y-4 rounded-lg border border-border bg-white p-4 md:p-6">
                         <p className="text-body text-ink">{kycReviewText.finishIntro}</p>
-                        <div className="flex flex-wrap gap-3">
+                        <FormActions>
                             <FinishButton
                                 label={kycReviewText.approve}
                                 routeName="admin.kyc.approve"
@@ -386,7 +394,7 @@ export default function KycReview({
                                 enabled={canReturn}
                                 variant="danger"
                             />
-                        </div>
+                        </FormActions>
                     </section>
                 )}
                 {(canRejectAccount || canSuspend || canReinstate) && (

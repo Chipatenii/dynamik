@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useId } from 'react';
 import { FigureList } from '@/components/figure-list';
 import { StatusMessage } from '@/components/form/status-message';
+import { FormActions } from '@/components/form/form-actions';
 import { SubmitButton } from '@/components/form/submit-button';
 import { TextField } from '@/components/form/text-field';
 import { PageSection } from '@/components/page-section';
@@ -113,7 +114,7 @@ function AcceptOffer({
                     {errors.code}
                 </p>
             )}
-            <div className="flex flex-wrap gap-3">
+            <FormActions>
                 <form
                     onSubmit={(event) => {
                         event.preventDefault();
@@ -134,7 +135,7 @@ function AcceptOffer({
                         {advanceText.reject}
                     </SubmitButton>
                 </form>
-            </div>
+            </FormActions>
         </div>
     );
 }
