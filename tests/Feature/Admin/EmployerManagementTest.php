@@ -238,6 +238,42 @@ it('adds a pricing version that ends the one in force, as exact basis points', f
         ->and(PricingPlans::inForce(null, CarbonImmutable::parse('2027-04-01'))->application_fee_bps)->toBe(450);
 });
 
+it('distinguishes current, scheduled and past pricing on the Lusaka start date', function (): void {
+    $this->actingAs(staffMember(), 'staff');
+    $this->post('/admin/pricing', pricingDetails(['effective_from' => '2027-03-25']))->assertSessionHasNoErrors();
+
+    $this->get('/admin/pricing')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('versions.0.scheduled', true)
+        ->where('versions.0.inForce', false)
+        ->where('versions.1.inForce', true));
+
+    $this->travelTo(CarbonImmutable::parse('2027-03-24 22:00:00', 'UTC'));
+    $this->get('/admin/pricing')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('versions.0.scheduled', false)
+        ->where('versions.0.inForce', true)
+        ->where('versions.1.scheduled', false)
+        ->where('versions.1.inForce', false));
+});
+
+it('shows the default rates for an employer until its own pricing starts', function (): void {
+    $employer = Employer::factory()->create();
+    $this->actingAs(staffMember(), 'staff');
+    $this->post("/admin/employers/{$employer->id}/pricing", pricingDetails([
+        'service_fee_percent' => '9',
+        'effective_from' => '2027-03-25',
+    ]))->assertSessionHasNoErrors();
+
+    $this->get("/admin/employers/{$employer->id}")->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('defaultPricing.serviceFee', '11%')
+        ->where('pricing.0.scheduled', true));
+
+    $this->travelTo(CarbonImmutable::parse('2027-03-25 00:00:00', 'Africa/Lusaka'));
+    $this->get("/admin/employers/{$employer->id}")->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('defaultPricing', null)
+        ->where('pricing.0.serviceFee', '9%')
+        ->where('pricing.0.inForce', true));
+});
+
 it('never rewrites past pricing or clashes with a version already scheduled', function (): void {
     $this->actingAs(staffMember(), 'staff');
 
