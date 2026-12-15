@@ -1,7 +1,8 @@
 import { useHttp } from '@inertiajs/react';
-import { type SubmitEvent, useId, useState } from 'react';
+import { type SubmitEvent, useEffect, useId, useReducer, useRef } from 'react';
 import { SubmitButton } from '@/components/form/submit-button';
 import { chargeLabels, salaryAdvances } from '@/content/site';
+import { estimateState, type Estimate } from '@/lib/estimate-state';
 import { estimatorText } from '@/content/ui';
 
 type RepaymentType = 'payroll' | 'direct';
@@ -12,19 +13,6 @@ type EstimateForm = {
     tenure_months: string;
     payday: string;
     repayment_date: string;
-};
-
-// Every amount arrives already formatted by the server's LoanCalculator and
-// MoneyFormatter. This component never works out or formats money itself
-// (CLAUDE.md section 4, rule 6).
-type Estimate = {
-    amount: string;
-    applicationFee: string;
-    youReceive: string;
-    charges: string;
-    monthlyRepayment: string | null;
-    totalRepayment: string;
-    firstRepaymentDate: string;
 };
 
 type Props = {
@@ -76,7 +64,9 @@ function Row({ label, value, emphasis = false }: { label: string; value: string;
 
 export function LoanEstimator({ earliestDate, latestDate, maxTenureMonths }: Props) {
     const id = useId();
-    const [failed, setFailed] = useState(false);
+    const [state, dispatch] = useReducer(estimateState, { status: 'idle' });
+    const sequence = useRef(0);
+    const panel = useRef<HTMLFormElement>(null);
     const form = useHttp<EstimateForm, Estimate>({
         repayment_type: 'payroll',
         amount: '',
@@ -85,23 +75,49 @@ export function LoanEstimator({ earliestDate, latestDate, maxTenureMonths }: Pro
         repayment_date: '',
     });
 
-    const errors = form.errors;
-    const estimate = !failed && !form.hasErrors ? form.response : null;
+    const errors = state.status === 'invalid' ? state.errors : {};
+    const estimate = state.status === 'success' ? state.estimate : null;
+    useEffect(() => {
+        if (state.status === 'invalid') panel.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    }, [state]);
     const payroll = form.data.repayment_type === 'payroll';
     const months = Array.from({ length: maxTenureMonths }, (_, index) => index + 1);
     const days = Array.from({ length: 31 }, (_, index) => index + 1);
 
+    function edit<K extends keyof EstimateForm>(field: K, value: EstimateForm[K]) {
+        if (value === form.data[field]) return;
+        dispatch({ type: 'edit' });
+        if (state.status === 'pending') form.cancel();
+        form.setData((data) => ({ ...data, [field]: value }));
+    }
+
     function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
-        setFailed(false);
+        if (state.status === 'pending') return;
 
-        void form.post(route('salary-advances.estimate')).catch(() => {
-            setFailed(true);
-        });
+        const request = ++sequence.current;
+        dispatch({ type: 'submit', request });
+        void form
+            .post(route('salary-advances.estimate'), {
+                onSuccess: (quote) => {
+                    dispatch({ type: 'finish', request, feedback: { status: 'success', estimate: quote } });
+                },
+                onError: (messages) => {
+                    dispatch({ type: 'finish', request, feedback: { status: 'invalid', errors: messages } });
+                },
+            })
+            .catch(() => {
+                dispatch({ type: 'finish', request, feedback: { status: 'failed' } });
+            });
     }
 
     return (
-        <form onSubmit={submit} noValidate className="rounded-lg border border-border bg-white p-4 sm:p-6 md:p-8">
+        <form
+            ref={panel}
+            onSubmit={submit}
+            noValidate
+            className="rounded-lg border border-border bg-white p-4 sm:p-6 md:p-8"
+        >
             <fieldset>
                 <legend className="text-body text-ink">{salaryAdvances.howYouRepayLabel}</legend>
                 <div className="mt-2 flex flex-wrap gap-x-6">
@@ -112,9 +128,10 @@ export function LoanEstimator({ earliestDate, latestDate, maxTenureMonths }: Pro
                                 name="repayment_type"
                                 value={type}
                                 checked={form.data.repayment_type === type}
+                                aria-invalid={errors.repayment_type !== undefined}
+                                aria-describedby={errors.repayment_type === undefined ? undefined : `${id}-type-error`}
                                 onChange={() => {
-                                    form.setData('repayment_type', type);
-                                    form.clearErrors();
+                                    edit('repayment_type', type);
                                 }}
                                 className={`size-5 accent-emerald ${focusRing}`}
                             />
@@ -148,7 +165,7 @@ export function LoanEstimator({ earliestDate, latestDate, maxTenureMonths }: Pro
                             autoComplete="off"
                             value={form.data.amount}
                             onChange={(event) => {
-                                form.setData('amount', tidyAmount(event.target.value));
+                                edit('amount', tidyAmount(event.target.value));
                             }}
                             aria-invalid={errors.amount !== undefined}
                             aria-describedby={`${id}-currency${errors.amount === undefined ? '' : ` ${id}-amount-error`}`}
@@ -171,9 +188,10 @@ export function LoanEstimator({ earliestDate, latestDate, maxTenureMonths }: Pro
                                 name="tenure_months"
                                 value={form.data.tenure_months}
                                 onChange={(event) => {
-                                    form.setData('tenure_months', event.target.value);
+                                    edit('tenure_months', event.target.value);
                                 }}
                                 aria-invalid={errors.tenure_months !== undefined}
+                                aria-describedby={errors.tenure_months === undefined ? undefined : `${id}-tenure-error`}
                                 className={fieldStyle(errors.tenure_months)}
                             >
                                 {months.map((month) => (
@@ -193,10 +211,14 @@ export function LoanEstimator({ earliestDate, latestDate, maxTenureMonths }: Pro
                                 name="payday"
                                 value={form.data.payday}
                                 onChange={(event) => {
-                                    form.setData('payday', event.target.value);
+                                    edit('payday', event.target.value);
                                 }}
                                 aria-invalid={errors.payday !== undefined}
-                                aria-describedby={`${id}-payday-helper`}
+                                aria-describedby={
+                                    errors.payday === undefined
+                                        ? `${id}-payday-helper`
+                                        : `${id}-payday-helper ${id}-payday-error`
+                                }
                                 className={fieldStyle(errors.payday)}
                             >
                                 <option value="">{estimatorText.paydayChoose}</option>
@@ -225,7 +247,7 @@ export function LoanEstimator({ earliestDate, latestDate, maxTenureMonths }: Pro
                             max={latestDate}
                             value={form.data.repayment_date}
                             onChange={(event) => {
-                                form.setData('repayment_date', event.target.value);
+                                edit('repayment_date', event.target.value);
                             }}
                             aria-invalid={errors.repayment_date !== undefined}
                             aria-describedby={errors.repayment_date === undefined ? undefined : `${id}-date-error`}
@@ -237,11 +259,11 @@ export function LoanEstimator({ earliestDate, latestDate, maxTenureMonths }: Pro
             </div>
 
             <div className="mt-6">
-                <SubmitButton processing={form.processing}>{estimatorText.button}</SubmitButton>
+                <SubmitButton processing={state.status === 'pending'}>{estimatorText.button}</SubmitButton>
             </div>
 
             <div aria-live="polite">
-                {failed && <p className="mt-6 text-body text-danger">{estimatorText.failed}</p>}
+                {state.status === 'failed' && <p className="mt-6 text-body text-danger">{estimatorText.failed}</p>}
 
                 {estimate !== null && (
                     <div className="mt-8 border-t border-border pt-6">
