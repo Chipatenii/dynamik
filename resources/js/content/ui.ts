@@ -49,3 +49,10 @@ export const employerGroups = {
     people: 'Employees',
     hr: 'Human resources',
 };
+
+export const lendingQuestions = {
+    assessment: 'How do you assess my application?',
+    identity: 'How do you check my identity?',
+    data: 'How do you handle my information?',
+    collections: 'How do you keep collections fair?',
+};

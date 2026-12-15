@@ -122,6 +122,10 @@ it('uses only the listed interface wording in ui.ts', function (): void {
         'Close list',
         'Employees',
         'Human resources',
+        'How do you assess my application?',
+        'How do you check my identity?',
+        'How do you handle my information?',
+        'How do you keep collections fair?',
     ]);
 });
 
