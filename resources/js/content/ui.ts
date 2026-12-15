@@ -26,6 +26,8 @@ export const layoutText = {
     // Approved by Innocent on 24 November 2026.
     openMenu: 'Open menu',
     closeMenu: 'Close menu',
+    statusFilter: 'Status',
+    closeFilters: 'Close filters',
     // The header's loans group and button, from Innocent on 2 December 2026.
     loanTypes: 'Our loans',
     apply: 'Apply',

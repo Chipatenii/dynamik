@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { type SubmitEvent, useId, useState } from 'react';
+import { FormActions } from '@/components/form/form-actions';
 import { SubmitButton } from '@/components/form/submit-button';
 import { StatusBadge } from '@/components/status-badge';
 import { employeesText } from '@/content/employer';
@@ -43,16 +44,18 @@ function Decision({ employee }: { employee: Employee }) {
                         reject.setData('reason', event.target.value);
                     }}
                     aria-invalid={reject.errors.reason !== undefined}
-                    aria-describedby={`${id}-helper`}
+                    aria-describedby={`${id}-helper${reject.errors.reason === undefined ? '' : ` ${id}-error`}`}
                     className={`block w-full rounded-sm border bg-white p-3 text-body text-ink ${focusRing} ${reject.errors.reason === undefined ? 'border-border' : 'border-danger'}`}
                 />
                 <p id={`${id}-helper`} className="text-caption text-ink-muted">
                     {employeesText.reasonHelper}
                 </p>
                 {reject.errors.reason !== undefined && (
-                    <p className="text-caption text-danger">{reject.errors.reason}</p>
+                    <p id={`${id}-error`} className="text-caption text-danger">
+                        {reject.errors.reason}
+                    </p>
                 )}
-                <div className="flex flex-wrap gap-3">
+                <FormActions>
                     <SubmitButton processing={reject.processing} variant="danger">
                         {employeesText.saveReason}
                     </SubmitButton>
@@ -61,17 +64,17 @@ function Decision({ employee }: { employee: Employee }) {
                         onClick={() => {
                             setRejecting(false);
                         }}
-                        className={`inline-flex min-h-11 items-center rounded-md border border-emerald bg-white px-4 text-body text-emerald ${focusRing}`}
+                        className={`inline-flex min-h-11 w-full items-center justify-center rounded-md border border-emerald bg-white px-4 py-2 text-center text-body text-emerald sm:w-auto ${focusRing}`}
                     >
                         {employeesText.cancel}
                     </button>
-                </div>
+                </FormActions>
             </form>
         );
     }
 
     return (
-        <div className="flex flex-wrap gap-3">
+        <FormActions>
             <form
                 onSubmit={(event) => {
                     event.preventDefault();
@@ -85,11 +88,11 @@ function Decision({ employee }: { employee: Employee }) {
                 onClick={() => {
                     setRejecting(true);
                 }}
-                className={`inline-flex min-h-11 items-center rounded-md border border-danger bg-white px-4 text-body text-danger ${focusRing}`}
+                className={`inline-flex min-h-11 w-full items-center justify-center rounded-md border border-danger bg-white px-4 py-2 text-center text-body text-danger sm:w-auto ${focusRing}`}
             >
                 {employeesText.reject}
             </button>
-        </div>
+        </FormActions>
     );
 }
 
@@ -99,7 +102,7 @@ export function EmployeeCard({ employee, headingLevel = 'h2' }: { employee: Empl
     const Heading = headingLevel;
 
     return (
-        <div className="space-y-4 rounded-lg border border-border bg-white p-6">
+        <div className="space-y-4 rounded-lg border border-border bg-white p-4 md:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <Heading className="text-card-heading text-ink">{employee.name}</Heading>
                 <StatusBadge tone={accountStatusTone[employee.status]}>

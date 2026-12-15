@@ -14,7 +14,9 @@ const tones: Record<BadgeTone, string> = {
 
 export function StatusBadge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
     return (
-        <span className={`inline-flex items-center rounded-sm border px-2 py-1 text-caption ${tones[tone]}`}>
+        <span
+            className={`inline-flex w-fit max-w-full shrink-0 items-center rounded-sm border px-2 py-1 text-caption whitespace-nowrap ${tones[tone]}`}
+        >
             {children}
         </span>
     );

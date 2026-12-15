@@ -46,7 +46,7 @@ type Fields = {
 
 type TextKey = Exclude<keyof Fields, 'repayment_method' | 'signed_mou'>;
 
-const panel = 'space-y-6 rounded-lg border border-border bg-white p-6';
+const panel = 'space-y-6 rounded-lg border border-border bg-white p-4 md:p-6';
 
 // Setting up the employer of an approved application (PHASES.md P1-D5): the MOU and payroll
 // settings, the signed MOU and the second contact. The server checks everything again.

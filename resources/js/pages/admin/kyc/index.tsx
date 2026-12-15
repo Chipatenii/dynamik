@@ -1,4 +1,5 @@
-import { Link } from '@inertiajs/react';
+import { RecordLink, ResponsiveTable } from '@/components/responsive-table';
+import { ListMessage, PageHeading } from '@/components/page-heading';
 import { StatusMessage } from '@/components/form/status-message';
 import { Pager } from '@/components/pager';
 import { kycReviewText } from '@/content/admin';
@@ -14,64 +15,47 @@ type QueueRow = {
     pendingCount: number;
 };
 
-const cell = 'border-b border-border px-4 py-3 text-left align-top';
-
 export default function KycQueue({ borrowers }: { borrowers: Paginated<QueueRow> }) {
     return (
         <AdminLayout title={kycReviewText.queueHeading}>
             <div className="space-y-6">
-                <h1 className="text-page-title text-ink">{kycReviewText.queueHeading}</h1>
-                <p className="text-body text-ink">{kycReviewText.queueIntro}</p>
+                <PageHeading title={kycReviewText.queueHeading} intro={kycReviewText.queueIntro} />
                 <StatusMessage />
                 {borrowers.data.length === 0 ? (
-                    <p className="rounded-lg border border-border bg-white p-6 text-body text-ink">
-                        {kycReviewText.empty}
-                    </p>
+                    <ListMessage>{kycReviewText.empty}</ListMessage>
                 ) : (
-                    <div className="overflow-x-auto rounded-lg border border-border bg-white">
-                        <table className="w-full text-body text-ink">
-                            <thead>
-                                <tr>
-                                    <th scope="col" className={`${cell} font-semibold`}>
-                                        {kycReviewText.nameColumn}
-                                    </th>
-                                    <th scope="col" className={`${cell} font-semibold`}>
-                                        {kycReviewText.phoneColumn}
-                                    </th>
-                                    <th scope="col" className={`${cell} font-semibold`}>
-                                        {kycReviewText.waitingColumn}
-                                    </th>
-                                    <th scope="col" className={`${cell} text-right font-semibold`}>
-                                        {kycReviewText.pendingColumn}
-                                    </th>
-                                    <th scope="col" className={`${cell} font-semibold`}>
-                                        {kycReviewText.actionColumn}
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {borrowers.data.map((row) => (
-                                    <tr key={row.id}>
-                                        <td className={cell}>
-                                            <p>{row.name}</p>
-                                            <p className="text-caption text-ink-muted">{row.employer}</p>
-                                        </td>
-                                        <td className={`${cell} tabular-nums`}>{row.phone}</td>
-                                        <td className={`${cell} tabular-nums`}>{row.waitingSince}</td>
-                                        <td className={`${cell} text-right tabular-nums`}>{row.pendingCount}</td>
-                                        <td className={cell}>
-                                            <Link
-                                                href={route('admin.kyc.show', row.id)}
-                                                className="inline-flex min-h-11 items-center text-emerald underline underline-offset-4 hover:text-emerald-dark"
-                                            >
-                                                {kycReviewText.reviewLink}
-                                            </Link>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                    <ResponsiveTable
+                        rows={borrowers.data}
+                        rowKey={(row) => row.id}
+                        columns={[
+                            {
+                                heading: kycReviewText.nameColumn,
+                                format: 'title',
+                                render: (row) => (
+                                    <>
+                                        <p>{row.name}</p>
+                                        <p className="text-caption font-normal text-ink-muted">{row.employer}</p>
+                                    </>
+                                ),
+                            },
+                            { heading: kycReviewText.phoneColumn, render: (row) => row.phone },
+                            { heading: kycReviewText.waitingColumn, format: 'date', render: (row) => row.waitingSince },
+                            {
+                                heading: kycReviewText.pendingColumn,
+                                format: 'number',
+                                render: (row) => row.pendingCount,
+                            },
+                            {
+                                heading: kycReviewText.actionColumn,
+                                format: 'action',
+                                render: (row) => (
+                                    <RecordLink href={route('admin.kyc.show', row.id)}>
+                                        {kycReviewText.reviewLink}
+                                    </RecordLink>
+                                ),
+                            },
+                        ]}
+                    />
                 )}
                 <Pager
                     previous={borrowers.prev_page_url}

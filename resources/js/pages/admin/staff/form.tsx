@@ -30,7 +30,7 @@ function MemberActions({ member }: { member: Member }) {
     const reset = useForm({});
 
     return (
-        <section className="space-y-4 rounded-lg border border-border bg-white p-6">
+        <section className="space-y-4 rounded-lg border border-border bg-white p-4 md:p-6">
             {(errors.link ?? errors.twoFactor) !== undefined && (
                 <p className="text-caption text-danger">{errors.link ?? errors.twoFactor}</p>
             )}
@@ -94,7 +94,11 @@ export default function StaffForm({ member, roles }: Props) {
                 </Link>
                 <h1 className="text-page-title text-ink">{heading}</h1>
                 <StatusMessage />
-                <form onSubmit={submit} noValidate className="space-y-6 rounded-lg border border-border bg-white p-6">
+                <form
+                    onSubmit={submit}
+                    noValidate
+                    className="space-y-6 rounded-lg border border-border bg-white p-4 md:p-6"
+                >
                     <TextField
                         id="name"
                         name="name"

@@ -99,6 +99,8 @@ it('uses only the listed interface wording in ui.ts', function (): void {
         'Skip to main content',
         'Open menu',
         'Close menu',
+        'Status',
+        'Close filters',
         // The header's loans group and button, from Innocent on 2 December 2026.
         'Our loans',
         'Apply',

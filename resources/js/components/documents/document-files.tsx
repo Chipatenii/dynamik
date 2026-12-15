@@ -1,6 +1,7 @@
 import { router, useForm } from '@inertiajs/react';
 import { Download, FileText, LoaderCircle, Trash2 } from 'lucide-react';
 import { type SubmitEvent, useId, useState } from 'react';
+import { FormActions } from '@/components/form/form-actions';
 import { SubmitButton } from '@/components/form/submit-button';
 import { StatusBadge } from '@/components/status-badge';
 import { documentsText } from '@/content/kyc';
@@ -65,7 +66,7 @@ export function UploadForm({
                     }}
                     aria-invalid={error !== undefined}
                     aria-describedby={`${id}-helper${error === undefined ? '' : ` ${id}-error`}`}
-                    className={`mt-2 block w-full rounded-sm border bg-white p-2 text-body text-ink file:mr-4 file:min-h-10 file:rounded-sm file:border-0 file:bg-emerald-tint file:px-4 file:text-body file:text-ink ${focusRing} ${
+                    className={`mt-2 block w-full min-w-0 rounded-sm border bg-white p-2 text-body text-ink file:mr-4 file:min-h-11 file:rounded-sm file:border-0 file:bg-emerald-tint file:px-4 file:text-body file:text-ink ${focusRing} ${
                         error === undefined ? 'border-border' : 'border-danger'
                     }`}
                 />
@@ -109,7 +110,7 @@ function RemoveButton({ removeUrl }: { removeUrl: string }) {
                         },
                     });
                 }}
-                className={`relative inline-flex min-h-11 items-center gap-2 rounded-md border border-danger bg-white px-4 text-body text-danger disabled:cursor-not-allowed disabled:border-border disabled:text-ink-muted ${focusRing}`}
+                className={`relative inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-danger bg-white px-4 py-2 text-center text-body text-danger disabled:cursor-not-allowed disabled:border-border disabled:text-ink-muted sm:w-auto ${focusRing}`}
             >
                 <span className={`inline-flex items-center gap-2 ${processing ? 'opacity-0' : ''}`}>
                     <Trash2 aria-hidden="true" className="size-4" />
@@ -152,17 +153,17 @@ export function DocumentRow({
                     <span className="font-semibold">{documentsText.reasonLabel}</span> {document.rejectionReason}
                 </p>
             )}
-            <div className="flex flex-wrap gap-3">
+            <FormActions>
                 {/* A plain link, so the browser downloads the file. The signed address expires after a few minutes. */}
                 <a
                     href={document.url}
-                    className={`inline-flex min-h-11 items-center gap-2 rounded-md border border-emerald bg-white px-4 text-body text-emerald hover:border-emerald-dark hover:text-emerald-dark ${focusRing}`}
+                    className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-emerald bg-white px-4 py-2 text-center text-body text-emerald hover:border-emerald-dark hover:text-emerald-dark sm:w-auto ${focusRing}`}
                 >
                     <Download aria-hidden="true" className="size-4" />
                     {documentsText.download}
                 </a>
                 {document.canRemove && <RemoveButton removeUrl={removeUrl} />}
-            </div>
+            </FormActions>
         </li>
     );
 }

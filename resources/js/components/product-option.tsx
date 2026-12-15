@@ -13,7 +13,7 @@ type Props = {
 // One column of a CONTENT.md comparison table, shown as a card with its requirements list.
 export function ProductOption({ title, details, requirementsHeading, requirements }: Props) {
     return (
-        <article className="rounded-md border border-border bg-white p-6">
+        <article className="rounded-md border border-border bg-white p-4 md:p-6">
             <h2 className="text-card-heading text-ink">{title}</h2>
             <dl className="mt-4 space-y-4">
                 {details.map((detail) => (

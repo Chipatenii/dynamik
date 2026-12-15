@@ -22,7 +22,7 @@ export function SelectField({ id, name, label, value, options, onChange, placeho
             .join(' ') || undefined;
 
     return (
-        <div>
+        <div className="min-w-0">
             <label htmlFor={id} className="block text-body text-ink">
                 {label}
             </label>
@@ -35,7 +35,7 @@ export function SelectField({ id, name, label, value, options, onChange, placeho
                 }}
                 aria-invalid={error !== undefined}
                 aria-describedby={describedBy}
-                className={`mt-2 block h-11 w-full rounded-sm border bg-white px-3 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald ${
+                className={`mt-2 block h-11 w-full min-w-0 rounded-sm border bg-white px-3 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald ${
                     error === undefined ? 'border-border' : 'border-danger'
                 }`}
             >

@@ -87,7 +87,11 @@ export default function EmployerForm({ employer, repaymentMethods, statuses }: P
                     {employersText.backToList}
                 </Link>
                 <h1 className="text-page-title text-ink">{heading}</h1>
-                <form onSubmit={submit} noValidate className="space-y-6 rounded-lg border border-border bg-white p-6">
+                <form
+                    onSubmit={submit}
+                    noValidate
+                    className="space-y-6 rounded-lg border border-border bg-white p-4 md:p-6"
+                >
                     {text('name', employersText.nameLabel)}
                     {text('mou_reference', employersText.mouReferenceLabel)}
                     <div className="grid gap-6 md:grid-cols-2">

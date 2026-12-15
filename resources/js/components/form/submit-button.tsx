@@ -23,7 +23,7 @@ export function SubmitButton({ processing, variant = 'primary', disabled = false
             type="submit"
             disabled={processing || disabled}
             aria-busy={processing}
-            className={`relative inline-flex min-h-11 items-center justify-center rounded-md border px-6 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald disabled:cursor-not-allowed disabled:border-border disabled:bg-border disabled:text-ink-muted ${variants[variant]}`}
+            className={`relative inline-flex min-h-11 w-full items-center justify-center rounded-md border px-6 py-2 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald disabled:cursor-not-allowed disabled:border-border disabled:bg-border disabled:text-ink-muted sm:w-auto ${variants[variant]}`}
         >
             <span className={processing ? 'opacity-0' : undefined}>{children}</span>
             {processing && <LoaderCircle aria-hidden="true" className="absolute size-5 animate-spin" />}

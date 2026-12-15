@@ -12,6 +12,10 @@ type Props = {
     autoComplete?: string;
     inputMode?: HTMLAttributes<HTMLInputElement>['inputMode'];
     maxLength?: number;
+    unit?: '%' | 'ZMW' | undefined;
+    required?: boolean;
+    pattern?: string | undefined;
+    min?: string | undefined;
 };
 
 // BRAND_UI.md section 5, Forms: the label sits above the input, helper text in muted ink
@@ -28,6 +32,10 @@ export function TextField({
     autoComplete,
     inputMode,
     maxLength,
+    unit,
+    required,
+    pattern,
+    min,
 }: Props) {
     const describedBy =
         [helper === undefined ? null : `${id}-helper`, error === undefined ? null : `${id}-error`]
@@ -35,27 +43,41 @@ export function TextField({
             .join(' ') || undefined;
 
     return (
-        <div>
+        <div className="min-w-0">
             <label htmlFor={id} className="block text-body text-ink">
                 {label}
+                {unit && <span className="sr-only"> ({unit})</span>}
             </label>
-            <input
-                id={id}
-                name={name}
-                type={type}
-                value={value}
-                onChange={(event) => {
-                    onChange(event.target.value);
-                }}
-                autoComplete={autoComplete}
-                inputMode={inputMode}
-                maxLength={maxLength}
-                aria-invalid={error !== undefined}
-                aria-describedby={describedBy}
-                className={`mt-2 block h-11 w-full rounded-sm border bg-white px-3 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald ${
-                    error === undefined ? 'border-border' : 'border-danger'
-                }`}
-            />
+            <div className="relative mt-2">
+                {unit && (
+                    <span
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute inset-y-0 flex items-center text-body text-ink-muted ${unit === 'ZMW' ? 'left-3' : 'right-3'}`}
+                    >
+                        {unit}
+                    </span>
+                )}
+                <input
+                    id={id}
+                    name={name}
+                    type={type}
+                    value={value}
+                    onChange={(event) => {
+                        onChange(event.target.value);
+                    }}
+                    autoComplete={autoComplete}
+                    inputMode={inputMode}
+                    maxLength={maxLength}
+                    required={required}
+                    pattern={pattern}
+                    min={min}
+                    aria-invalid={error !== undefined}
+                    aria-describedby={describedBy}
+                    className={`block h-11 w-full min-w-0 rounded-sm border bg-white ${unit === 'ZMW' ? 'pr-3 pl-16 tabular-nums' : unit === '%' ? 'pr-10 pl-3 tabular-nums' : 'px-3'} text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald ${
+                        error === undefined ? 'border-border' : 'border-danger'
+                    }`}
+                />
+            </div>
             {helper !== undefined && (
                 <p id={`${id}-helper`} className="mt-2 text-caption text-ink-muted">
                     {helper}

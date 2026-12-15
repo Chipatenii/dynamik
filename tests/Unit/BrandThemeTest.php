@@ -56,6 +56,29 @@ it('writes no hex colours inline in components', function (): void {
     }
 });
 
+// BRAND_UI.md section 5. One table implementation keeps header associations,
+// actions and totals together when a list switches to cards.
+it('uses the shared responsive component for tables on app screens', function (): void {
+    $tables = [];
+
+    foreach (frontendSourceFiles() as $file) {
+        if (! str_ends_with($file, '.tsx')) {
+            continue;
+        }
+
+        $source = (string) file_get_contents($file);
+        if (preg_match('/<table[\s>]/', $source) === 1) {
+            $tables[] = $file;
+        }
+
+        if (str_contains($source, 'ResponsiveTable')) {
+            expect($source)->not->toMatch('/\boverflow-x-(auto|scroll)\b/', "Sideways scrolling in {$file}");
+        }
+    }
+
+    expect($tables)->toBe([dirname(__DIR__, 2).'/resources/js/components/responsive-table.tsx']);
+});
+
 // BRAND_UI.md section 7: emails use the brand colours only.
 it('uses only brand colours in emails', function (): void {
     $palette = ['#00885a', '#00704a', '#e6f4ee', '#75d0ff', '#eaf7ff', '#ffffff', '#10271f', '#4a5f57', '#d5deda', '#f6f8f7', '#b42318', '#93370d'];

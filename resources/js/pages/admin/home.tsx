@@ -33,7 +33,7 @@ type Props = {
     activity: { id: number; when: string | null; who: string | null; event: string; subject: string | null }[] | null;
 };
 
-const panel = 'rounded-lg border border-border bg-white p-6';
+const panel = 'rounded-lg border border-border bg-white p-4 md:p-6';
 const textLink =
     'inline-flex min-h-11 items-center text-body text-emerald underline underline-offset-4 hover:text-emerald-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald';
 const tileGrid = 'grid grid-cols-2 gap-4 xl:grid-cols-3';
@@ -176,7 +176,10 @@ export default function AdminHome({ accounts, employers, staffWithoutTwoFactor, 
                                         [pricingText.applicationFeeColumn, pricing.applicationFee],
                                         [pricingText.serviceFeeColumn, pricing.serviceFee],
                                         [pricingText.interestColumn, pricing.interest],
-                                        [pricingText.limitColumn, pricing.limitShare],
+                                        [
+                                            pricingText.limitColumn,
+                                            [pricing.limitShare, pricingText.limitUnit].join(' '),
+                                        ],
                                         [pricingText.minimumColumn, pricing.minAmount],
                                         [pricingText.fromColumn, pricing.effectiveFrom],
                                     ].map(([label, value]) => (

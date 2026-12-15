@@ -1,6 +1,7 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { useId } from 'react';
 import { ReasonForm } from '@/components/admin/reason-form';
+import { PageHeading } from '@/components/page-heading';
 import { StatusMessage } from '@/components/form/status-message';
 import { SubmitButton } from '@/components/form/submit-button';
 import { TextField } from '@/components/form/text-field';
@@ -31,7 +32,7 @@ type Props = {
     accounts: (Account & { name: string; addedOn: string | null })[];
 };
 
-const panel = 'rounded-lg border border-border bg-white p-6';
+const panel = 'rounded-lg border border-border bg-white p-4 md:p-6';
 
 // Recording one manual payout: the provider's reference and the day the money was sent.
 function RecordPayout({ advanceId, today }: { advanceId: number; today: string }) {
@@ -87,7 +88,7 @@ function CheckName({ account }: { account: Account }) {
                 form.post(route('admin.payout-accounts.verify', account.id), { preserveScroll: true });
             }}
             noValidate
-            className="flex flex-wrap items-end gap-3"
+            className="flex flex-col gap-3 sm:flex-row sm:items-end"
         >
             <div className="min-w-0 flex-1">
                 <TextField
@@ -114,10 +115,7 @@ export default function Payouts({ today, payouts, accounts }: Props) {
     return (
         <AdminLayout title={payoutsText.heading}>
             <div className="space-y-10">
-                <div className="space-y-2">
-                    <h1 className="text-page-title text-ink">{payoutsText.heading}</h1>
-                    <p className="text-body text-ink">{payoutsText.intro}</p>
-                </div>
+                <PageHeading title={payoutsText.heading} intro={payoutsText.intro} />
                 <StatusMessage />
 
                 <section aria-labelledby="queue-heading" className="space-y-4">

@@ -1,4 +1,5 @@
 import { DocumentRow, type UploadedDocument, UploadForm } from '@/components/documents/document-files';
+import { PageHeading } from '@/components/page-heading';
 import { StatusMessage } from '@/components/form/status-message';
 import { PageSection } from '@/components/page-section';
 import { StatusBadge } from '@/components/status-badge';
@@ -25,10 +26,9 @@ type Props = {
 export default function Documents({ kycStatus, canChange, maxFileMegabytes, types }: Props) {
     return (
         <BorrowerLayout title={documentsText.heading}>
-            <PageSection tone="surface">
+            <PageSection tone="surface" compact>
                 <div className="mx-auto max-w-3xl space-y-6">
-                    <h1 className="text-page-title text-ink">{documentsText.heading}</h1>
-                    <p className="text-body text-ink">{documentsText.intro}</p>
+                    <PageHeading title={documentsText.heading} intro={documentsText.intro} />
                     <StatusMessage />
 
                     <div className="space-y-3 rounded-lg border border-border bg-white p-4 sm:p-6">

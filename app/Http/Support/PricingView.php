@@ -21,7 +21,11 @@ final class PricingView
      */
     public static function version(PricingPlan $plan): array
     {
-        $today = LusakaTime::today();
+        // The effective dates are calendar dates. A UTC midnight cast is two hours
+        // later than Lusaka midnight on the same date.
+        $today = LusakaTime::today()->toDateString();
+        $start = $plan->effective_from->toDateString();
+        $end = $plan->effective_to?->toDateString();
 
         return [
             'id' => $plan->id,
@@ -32,7 +36,8 @@ final class PricingView
             'minAmount' => MoneyFormatter::format(Money::ofMinor($plan->min_amount_ngwee, 'ZMW')),
             'effectiveFrom' => LusakaTime::formatForTable($plan->effective_from),
             'effectiveTo' => $plan->effective_to === null ? null : LusakaTime::formatForTable($plan->effective_to),
-            'inForce' => $plan->effective_from->lessThanOrEqualTo($today) && ($plan->effective_to === null || $plan->effective_to->greaterThanOrEqualTo($today)),
+            'scheduled' => $start > $today,
+            'inForce' => $start <= $today && ($end === null || $end >= $today),
         ];
     }
 

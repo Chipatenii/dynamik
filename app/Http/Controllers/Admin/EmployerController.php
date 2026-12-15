@@ -13,6 +13,7 @@ use App\Domain\Employers\Models\EmployerApplication;
 use App\Domain\Employers\Models\EmployerUser;
 use App\Domain\Identity\Enums\StaffPermission;
 use App\Domain\Pricing\Models\PricingPlan;
+use App\Domain\Pricing\Support\PricingPlans;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\EmployerRequest;
 use App\Http\Support\PricingView;
@@ -70,6 +71,10 @@ final class EmployerController extends Controller
         $users = EmployerUser::query()->with('user')->where('employer_id', $employer->id)->orderBy('id')->get();
         $applicationId = EmployerApplication::query()->where('employer_id', $employer->id)->value('id');
 
+        $pricing = PricingPlan::query()->where('employer_id', $employer->id)->orderByDesc('effective_from')->get()
+            ->map(fn (PricingPlan $plan): array => PricingView::version($plan));
+        $showDefault = Gate::allows(StaffPermission::ManagePricing->value) && ! $pricing->contains('inForce', true);
+
         return Inertia::render('admin/employers/show', [
             'employer' => [
                 ...$this->fields($employer),
@@ -91,8 +96,8 @@ final class EmployerController extends Controller
                 'passwordSet' => $link->user->email_verified_at !== null,
                 'twoFactor' => $link->user->two_factor_confirmed_at !== null,
             ])->all(),
-            'pricing' => PricingPlan::query()->where('employer_id', $employer->id)->orderByDesc('effective_from')->get()
-                ->map(fn (PricingPlan $plan): array => PricingView::version($plan))->all(),
+            'pricing' => $pricing->all(),
+            'defaultPricing' => $showDefault ? PricingView::version(PricingPlans::inForce(null, LusakaTime::today())) : null,
             'today' => LusakaTime::today()->toDateString(),
         ]);
     }

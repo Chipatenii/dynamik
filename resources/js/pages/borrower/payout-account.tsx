@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { StatusMessage } from '@/components/form/status-message';
+import { PageHeading } from '@/components/page-heading';
 import { SelectField } from '@/components/form/select-field';
 import { SubmitButton } from '@/components/form/submit-button';
 import { TextField } from '@/components/form/text-field';
@@ -15,7 +16,7 @@ type Props = {
     account: { provider: Provider; ending: string; state: PayoutAccountState } | null;
 };
 
-const panel = 'rounded-lg border border-border bg-white p-6';
+const panel = 'rounded-lg border border-border bg-white p-4 md:p-6';
 const stateTone: Record<PayoutAccountState, BadgeTone> = { waiting: 'info', matches: 'success', different: 'danger' };
 
 // The mobile money number the borrower is paid on (PHASES.md P1-C6). Dynamik checks it is
@@ -25,10 +26,9 @@ export default function PayoutAccount({ account }: Props) {
 
     return (
         <BorrowerLayout title={payoutAccountText.heading}>
-            <PageSection tone="surface">
+            <PageSection tone="surface" compact>
                 <div className="mx-auto max-w-2xl space-y-6">
-                    <h1 className="text-page-title text-ink">{payoutAccountText.heading}</h1>
-                    <p className="text-body text-ink">{payoutAccountText.intro}</p>
+                    <PageHeading title={payoutAccountText.heading} intro={payoutAccountText.intro} />
                     <StatusMessage />
 
                     <section aria-labelledby="current-heading" className={`${panel} space-y-3`}>
