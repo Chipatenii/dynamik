@@ -1,3 +1,4 @@
+import { ResponsiveTable } from '@/components/responsive-table';
 import { Pager } from '@/components/pager';
 import { activityText, kycReviewText } from '@/content/admin';
 import AdminLayout from '@/layouts/admin-layout';
@@ -15,8 +16,6 @@ type ActivityRow = {
     new: Values;
     ipAddress: string | null;
 };
-
-const cell = 'border-b border-border px-4 py-3 text-left align-top';
 
 function formatValue(value: unknown): string {
     if (value === null || value === undefined) {
@@ -52,48 +51,34 @@ export default function Activity({ activities }: { activities: Paginated<Activit
                         {activityText.empty}
                     </p>
                 ) : (
-                    <div className="overflow-x-auto rounded-lg border border-border bg-white">
-                        <table className="w-full text-body text-ink">
-                            <thead>
-                                <tr>
-                                    <th scope="col" className={`${cell} font-semibold`}>
-                                        {activityText.whenColumn}
-                                    </th>
-                                    <th scope="col" className={`${cell} font-semibold`}>
-                                        {activityText.whoColumn}
-                                    </th>
-                                    <th scope="col" className={`${cell} font-semibold`}>
-                                        {activityText.recordColumn}
-                                    </th>
-                                    <th scope="col" className={`${cell} font-semibold`}>
-                                        {activityText.whatColumn}
-                                    </th>
-                                    <th scope="col" className={`${cell} font-semibold`}>
-                                        {activityText.ipColumn}
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {activities.data.map((row) => (
-                                    <tr key={row.id}>
-                                        <td className={`${cell} whitespace-nowrap tabular-nums`}>{row.when}</td>
-                                        <td className={cell}>{row.who ?? activityText.system}</td>
-                                        <td className={cell}>{row.subject}</td>
-                                        <td className={`${cell} space-y-1`}>
-                                            <p>{row.event}</p>
-                                            {row.old !== null && (
-                                                <p className="text-caption text-ink-muted">{`${activityText.before} ${formatValues(row.old)}`}</p>
-                                            )}
-                                            {row.new !== null && (
-                                                <p className="text-caption text-ink-muted">{`${activityText.after} ${formatValues(row.new)}`}</p>
-                                            )}
-                                        </td>
-                                        <td className={`${cell} tabular-nums`}>{row.ipAddress}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                    <ResponsiveTable
+                        rows={activities.data}
+                        rowKey={(row) => row.id}
+                        columns={[
+                            { heading: activityText.whenColumn, format: 'date', render: (row) => row.when },
+                            { heading: activityText.whoColumn, render: (row) => row.who ?? activityText.system },
+                            { heading: activityText.recordColumn, render: (row) => row.subject },
+                            {
+                                heading: activityText.whatColumn,
+                                render: (row) => (
+                                    <div className="space-y-1 text-left">
+                                        <p>{row.event}</p>
+                                        {row.old !== null && (
+                                            <p className="text-caption text-ink-muted">
+                                                {activityText.before} {formatValues(row.old)}
+                                            </p>
+                                        )}
+                                        {row.new !== null && (
+                                            <p className="text-caption text-ink-muted">
+                                                {activityText.after} {formatValues(row.new)}
+                                            </p>
+                                        )}
+                                    </div>
+                                ),
+                            },
+                            { heading: activityText.ipColumn, render: (row) => row.ipAddress },
+                        ]}
+                    />
                 )}
                 <Pager
                     previous={activities.prev_page_url}

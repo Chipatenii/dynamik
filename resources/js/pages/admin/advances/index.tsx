@@ -1,3 +1,4 @@
+import { RecordLink, ResponsiveTable } from '@/components/responsive-table';
 import { Link } from '@inertiajs/react';
 import { StatusMessage } from '@/components/form/status-message';
 import { Pager } from '@/components/pager';
@@ -9,7 +10,6 @@ import type { Paginated } from '@/types/pagination';
 
 type Row = AdvanceSummary & { name: string; employer: string };
 
-const cell = 'border-b border-border px-4 py-3 text-left align-top';
 const filters: AdvanceStatus[] = [
     'officer_review',
     'offered',
@@ -58,56 +58,48 @@ export default function Advances({
                         {advancesText.empty}
                     </p>
                 ) : (
-                    <div className="overflow-x-auto rounded-lg border border-border bg-white">
-                        <table className="w-full text-body text-ink">
-                            <thead>
-                                <tr>
-                                    {[
-                                        advancesText.nameColumn,
-                                        advancesText.amountColumn,
-                                        advancesText.termColumn,
-                                        advancesText.statusColumn,
-                                        advancesText.appliedColumn,
-                                        advancesText.actionColumn,
-                                    ].map((heading) => (
-                                        <th key={heading} scope="col" className={`${cell} font-semibold`}>
-                                            {heading}
-                                        </th>
-                                    ))}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {advances.data.map((row) => (
-                                    <tr key={row.id}>
-                                        <td className={cell}>
-                                            <p>{row.name}</p>
-                                            <p className="text-caption text-ink-muted">{row.employer}</p>
-                                        </td>
-                                        <td className={`${cell} tabular-nums`}>{row.amount}</td>
-                                        <td className={`${cell} tabular-nums`}>
-                                            {row.months !== null
-                                                ? `${String(row.months)} ${row.months === 1 ? advancesText.month : advancesText.months}`
-                                                : `${advancesText.repayOn} ${row.repaymentDate ?? ''}`}
-                                        </td>
-                                        <td className={cell}>
-                                            <StatusBadge tone={advanceStatusTone[row.status]}>
-                                                {advancesText.status[row.status]}
-                                            </StatusBadge>
-                                        </td>
-                                        <td className={`${cell} tabular-nums`}>{row.appliedOn}</td>
-                                        <td className={cell}>
-                                            <Link
-                                                href={route('admin.advances.show', row.id)}
-                                                className="inline-flex min-h-11 items-center text-emerald underline underline-offset-4 hover:text-emerald-dark"
-                                            >
-                                                {advancesText.openLink}
-                                            </Link>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                    <ResponsiveTable
+                        rows={advances.data}
+                        rowKey={(row) => row.id}
+                        columns={[
+                            {
+                                heading: advancesText.nameColumn,
+                                format: 'title',
+                                render: (row) => (
+                                    <>
+                                        <p>{row.name}</p>
+                                        <p className="text-caption font-normal text-ink-muted">{row.employer}</p>
+                                    </>
+                                ),
+                            },
+                            { heading: advancesText.amountColumn, format: 'number', render: (row) => row.amount },
+                            {
+                                heading: advancesText.termColumn,
+                                render: (row) =>
+                                    row.months !== null
+                                        ? `${String(row.months)} ${row.months === 1 ? advancesText.month : advancesText.months}`
+                                        : `${advancesText.repayOn} ${row.repaymentDate ?? ''}`,
+                            },
+                            {
+                                heading: advancesText.statusColumn,
+                                render: (row) => (
+                                    <StatusBadge tone={advanceStatusTone[row.status]}>
+                                        {advancesText.status[row.status]}
+                                    </StatusBadge>
+                                ),
+                            },
+                            { heading: advancesText.appliedColumn, format: 'date', render: (row) => row.appliedOn },
+                            {
+                                heading: advancesText.actionColumn,
+                                format: 'action',
+                                render: (row) => (
+                                    <RecordLink href={route('admin.advances.show', row.id)}>
+                                        {advancesText.openLink}
+                                    </RecordLink>
+                                ),
+                            },
+                        ]}
+                    />
                 )}
                 <Pager
                     previous={advances.prev_page_url}

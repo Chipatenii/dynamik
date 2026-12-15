@@ -1,3 +1,4 @@
+import { ResponsiveTable } from '@/components/responsive-table';
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -63,7 +64,6 @@ type Props = {
 };
 
 const panel = 'rounded-lg border border-border bg-white p-6';
-const cell = 'border-b border-border px-4 py-3 text-left align-top';
 const payoutTone: Record<Props['payouts'][number]['status'], BadgeTone> = {
     requested: 'info',
     confirmed: 'success',
@@ -78,25 +78,6 @@ function Panel({ id, heading, children }: { id: string; heading: string; childre
             </h2>
             {children}
         </section>
-    );
-}
-
-function Table({ headings, children }: { headings: string[]; children: ReactNode }) {
-    return (
-        <div className="overflow-x-auto">
-            <table className="w-full text-body text-ink">
-                <thead>
-                    <tr>
-                        {headings.map((heading) => (
-                            <th key={heading} scope="col" className={`${cell} font-semibold`}>
-                                {heading}
-                            </th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody>{children}</tbody>
-            </table>
-        </div>
     );
 }
 
@@ -268,69 +249,72 @@ export default function AdvanceShow({
 
                 {payouts.length > 0 && (
                     <Panel id="payouts-heading" heading={advancesText.payoutsHeading}>
-                        <Table
-                            headings={[
-                                advancesText.attemptColumn,
-                                advancesText.amountColumn,
-                                advancesText.statusColumn,
-                                advancesText.referenceColumn,
-                                advancesText.paidOnColumn,
+                        <ResponsiveTable
+                            rows={payouts}
+                            rowKey={(row) => row.id}
+                            columns={[
+                                { heading: advancesText.attemptColumn, format: 'number', render: (row) => row.attempt },
+                                { heading: advancesText.amountColumn, format: 'number', render: (row) => row.amount },
+                                {
+                                    heading: advancesText.statusColumn,
+                                    render: (row) => (
+                                        <>
+                                            <StatusBadge tone={payoutTone[row.status]}>
+                                                {advancesText.payoutStatus[row.status]}
+                                            </StatusBadge>
+                                            {row.failureReason !== null && (
+                                                <p className="mt-1 text-caption text-ink-muted">{row.failureReason}</p>
+                                            )}
+                                        </>
+                                    ),
+                                },
+                                { heading: advancesText.referenceColumn, render: (row) => row.reference },
+                                { heading: advancesText.paidOnColumn, format: 'date', render: (row) => row.paidOn },
                             ]}
-                        >
-                            {payouts.map((payout) => (
-                                <tr key={payout.id}>
-                                    <td className={`${cell} tabular-nums`}>{payout.attempt}</td>
-                                    <td className={`${cell} tabular-nums`}>{payout.amount}</td>
-                                    <td className={cell}>
-                                        <StatusBadge tone={payoutTone[payout.status]}>
-                                            {advancesText.payoutStatus[payout.status]}
-                                        </StatusBadge>
-                                        {payout.failureReason !== null && (
-                                            <p className="mt-1 text-caption text-ink-muted">{payout.failureReason}</p>
-                                        )}
-                                    </td>
-                                    <td className={`${cell} wrap-anywhere`}>{payout.reference}</td>
-                                    <td className={`${cell} tabular-nums`}>{payout.paidOn}</td>
-                                </tr>
-                            ))}
-                        </Table>
+                        />
                     </Panel>
                 )}
 
                 {instalments.length > 0 && (
                     <Panel id="schedule-heading" heading={advancesText.scheduleHeading}>
-                        <Table
-                            headings={[
-                                advancesText.instalmentColumn,
-                                advancesText.dueColumn,
-                                advancesText.amountColumn,
+                        <ResponsiveTable
+                            rows={instalments}
+                            rowKey={(row) => row.number}
+                            columns={[
+                                {
+                                    heading: advancesText.instalmentColumn,
+                                    format: 'number',
+                                    render: (row) => row.number,
+                                },
+                                { heading: advancesText.dueColumn, format: 'date', render: (row) => row.dueDate },
+                                { heading: advancesText.amountColumn, format: 'number', render: (row) => row.amount },
                             ]}
-                        >
-                            {instalments.map((row) => (
-                                <tr key={row.number}>
-                                    <td className={`${cell} tabular-nums`}>{row.number}</td>
-                                    <td className={`${cell} tabular-nums`}>{row.dueDate}</td>
-                                    <td className={`${cell} tabular-nums`}>{row.amount}</td>
-                                </tr>
-                            ))}
-                        </Table>
+                        />
                     </Panel>
                 )}
 
                 {ledger.length > 0 && (
                     <Panel id="ledger-heading" heading={advancesText.ledgerHeading}>
                         <p className="text-body text-ink">{advancesText.ledgerIntro}</p>
-                        <Table headings={[advancesText.dateColumn, advancesText.typeColumn, advancesText.amountColumn]}>
-                            {ledger.map((entry) => (
-                                <tr key={entry.id}>
-                                    <td className={`${cell} tabular-nums`}>{entry.date}</td>
-                                    <td className={cell}>{advancesText.ledgerType[entry.type]}</td>
-                                    <td className={`${cell} tabular-nums`}>
-                                        {entry.credit ? `${advancesText.credit} ${entry.amount ?? ''}` : entry.amount}
-                                    </td>
-                                </tr>
-                            ))}
-                        </Table>
+                        <ResponsiveTable
+                            rows={ledger}
+                            rowKey={(row) => row.id}
+                            columns={[
+                                { heading: advancesText.dateColumn, format: 'date', render: (entry) => entry.date },
+                                {
+                                    heading: advancesText.typeColumn,
+                                    render: (entry) => advancesText.ledgerType[entry.type],
+                                },
+                                {
+                                    heading: advancesText.amountColumn,
+                                    format: 'number',
+                                    render: (entry) =>
+                                        entry.credit
+                                            ? [advancesText.credit, entry.amount ?? ''].join(' ')
+                                            : entry.amount,
+                                },
+                            ]}
+                        />
                     </Panel>
                 )}
 

@@ -1,3 +1,4 @@
+import { RecordLink, ResponsiveTable } from '@/components/responsive-table';
 import { Link } from '@inertiajs/react';
 import { StatusMessage } from '@/components/form/status-message';
 import { Pager } from '@/components/pager';
@@ -19,7 +20,6 @@ type Row = {
     registeredOn: string | null;
 };
 
-const cell = 'border-b border-border px-4 py-3 text-left align-top';
 const statuses: AccountStatus[] = ['pending_employer', 'pending_lender', 'active', 'rejected', 'suspended'];
 
 // Every borrower account for staff (SYSTEM_DESIGN.md section 6.1, PHASES.md P1-08).
@@ -58,59 +58,63 @@ export default function Accounts({
                         {accountsText.empty}
                     </p>
                 ) : (
-                    <div className="overflow-x-auto rounded-lg border border-border bg-white">
-                        <table className="w-full text-body text-ink">
-                            <thead>
-                                <tr>
-                                    {[
-                                        accountsText.nameColumn,
-                                        accountsText.employerColumn,
-                                        accountsText.accountColumn,
-                                        accountsText.documentsColumn,
-                                        accountsText.registeredColumn,
-                                        accountsText.actionColumn,
-                                    ].map((heading) => (
-                                        <th key={heading} scope="col" className={`${cell} font-semibold`}>
-                                            {heading}
-                                        </th>
-                                    ))}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {borrowers.data.map((row) => (
-                                    <tr key={row.id}>
-                                        <td className={cell}>
-                                            <p>{row.name}</p>
-                                            <p className="text-caption text-ink-muted tabular-nums">{row.phone}</p>
-                                        </td>
-                                        <td className={cell}>
-                                            <p>{row.employer}</p>
-                                            <p className="text-caption text-ink-muted">{row.employeeNumber}</p>
-                                        </td>
-                                        <td className={cell}>
-                                            <StatusBadge tone={accountStatusTone[row.accountStatus]}>
-                                                {accountsText.status[row.accountStatus]}
-                                            </StatusBadge>
-                                        </td>
-                                        <td className={cell}>
-                                            <StatusBadge tone={kycStatusTone[row.kycStatus]}>
-                                                {kycStatusText.label[row.kycStatus]}
-                                            </StatusBadge>
-                                        </td>
-                                        <td className={`${cell} tabular-nums`}>{row.registeredOn}</td>
-                                        <td className={cell}>
-                                            <Link
-                                                href={route('admin.kyc.show', row.id)}
-                                                className="inline-flex min-h-11 items-center text-emerald underline underline-offset-4 hover:text-emerald-dark"
-                                            >
-                                                {accountsText.openLink}
-                                            </Link>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                    <ResponsiveTable
+                        rows={borrowers.data}
+                        rowKey={(row) => row.id}
+                        columns={[
+                            {
+                                heading: accountsText.nameColumn,
+                                format: 'title',
+                                render: (row) => (
+                                    <>
+                                        <p>{row.name}</p>
+                                        <p className="text-caption font-normal text-ink-muted tabular-nums">
+                                            {row.phone}
+                                        </p>
+                                    </>
+                                ),
+                            },
+                            {
+                                heading: accountsText.employerColumn,
+                                render: (row) => (
+                                    <>
+                                        <p>{row.employer}</p>
+                                        <p className="text-caption text-ink-muted">{row.employeeNumber}</p>
+                                    </>
+                                ),
+                            },
+                            {
+                                heading: accountsText.accountColumn,
+                                render: (row) => (
+                                    <StatusBadge tone={accountStatusTone[row.accountStatus]}>
+                                        {accountsText.status[row.accountStatus]}
+                                    </StatusBadge>
+                                ),
+                            },
+                            {
+                                heading: accountsText.documentsColumn,
+                                render: (row) => (
+                                    <StatusBadge tone={kycStatusTone[row.kycStatus]}>
+                                        {kycStatusText.label[row.kycStatus]}
+                                    </StatusBadge>
+                                ),
+                            },
+                            {
+                                heading: accountsText.registeredColumn,
+                                format: 'date',
+                                render: (row) => row.registeredOn,
+                            },
+                            {
+                                heading: accountsText.actionColumn,
+                                format: 'action',
+                                render: (row) => (
+                                    <RecordLink href={route('admin.kyc.show', row.id)}>
+                                        {accountsText.openLink}
+                                    </RecordLink>
+                                ),
+                            },
+                        ]}
+                    />
                 )}
                 <Pager
                     previous={borrowers.prev_page_url}

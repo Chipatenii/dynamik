@@ -1,3 +1,4 @@
+import { ResponsiveTable } from '@/components/responsive-table';
 import { PageIntro } from '@/components/page-intro';
 import { PageSection } from '@/components/page-section';
 import { about, pageNames } from '@/content/site';
@@ -26,29 +27,18 @@ export default function About() {
                     ))}
                 </div>
 
-                <div className="mt-8 overflow-x-auto rounded-md border border-border bg-white">
-                    <table className="w-full text-left text-body text-ink">
-                        <thead>
-                            <tr className="border-b border-border">
-                                <th scope="col" className="px-6 py-3 font-semibold">
-                                    {about.valueColumn}
-                                </th>
-                                <th scope="col" className="px-6 py-3 font-semibold">
-                                    {about.descriptionColumn}
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border">
-                            {about.values.map((row) => (
-                                <tr key={row.value}>
-                                    <th scope="row" className="px-6 py-3 align-top font-semibold">
-                                        {row.value}
-                                    </th>
-                                    <td className="px-6 py-3">{row.description}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                <div className="mt-8">
+                    <ResponsiveTable
+                        rows={about.values}
+                        rowKey={(row) => row.value}
+                        columns={[
+                            { heading: about.valueColumn, format: 'title', render: (row) => row.value },
+                            {
+                                heading: about.descriptionColumn,
+                                render: (row) => <p className="text-left">{row.description}</p>,
+                            },
+                        ]}
+                    />
                 </div>
             </PageSection>
 
