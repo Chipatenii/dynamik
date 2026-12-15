@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/react';
 import { ChevronDown, LogIn, Mail, MapPin, Menu, Phone, X } from 'lucide-react';
 import { Fragment, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { registerText } from '@/content/borrower';
+import { applicantRegisterText } from '@/content/employer-application';
 import { collateralLoans, company, employers, pageNames, salaryAdvances } from '@/content/site';
 import { layoutText } from '@/content/ui';
 import { emailHref, telephoneHref } from '@/lib/links';
@@ -167,7 +168,10 @@ function NavMenu({
 
 // Keep sign-in separate from starting a new application or enquiry.
 function HeaderActions({ closeMenu }: { closeMenu?: () => void }) {
-    const action = route().current('employers')
+    const employer = route().current('employers') || route().current('employer.*');
+    const signingIn = route().current('borrower.login');
+    const inAccountFlow = route().current('borrower.*') || route().current('employer.*');
+    const action = employer
         ? { name: 'employer.register', label: employers.button }
         : route().current('collateral-backed-loans')
           ? { name: 'contact', label: collateralLoans.button }
@@ -175,21 +179,26 @@ function HeaderActions({ closeMenu }: { closeMenu?: () => void }) {
 
     return (
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-4">
-            <Link
-                href={route('borrower.login')}
-                onClick={closeMenu}
-                className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md text-body font-semibold text-emerald-dark underline-offset-4 hover:underline ${focusRing}`}
-            >
-                <LogIn aria-hidden="true" className="size-4 shrink-0" />
-                {registerText.loginLink}
-            </Link>
-            <Link
-                href={route(action.name)}
-                onClick={closeMenu}
-                className={`public-action inline-flex min-h-11 items-center justify-center rounded-md bg-emerald px-4 py-2 text-center text-body font-semibold text-white hover:bg-emerald-dark ${focusRing}`}
-            >
-                <span>{action.label}</span>
-            </Link>
+            {!signingIn && (
+                <Link
+                    href={route(employer ? 'employer.login' : 'borrower.login')}
+                    aria-label={employer ? applicantRegisterText.loginLink : undefined}
+                    onClick={closeMenu}
+                    className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md text-body font-semibold text-emerald-dark underline-offset-4 hover:underline ${focusRing}`}
+                >
+                    <LogIn aria-hidden="true" className="size-4 shrink-0" />
+                    {employer && inAccountFlow ? applicantRegisterText.loginLink : registerText.loginLink}
+                </Link>
+            )}
+            {(!inAccountFlow || signingIn) && (
+                <Link
+                    href={route(action.name)}
+                    onClick={closeMenu}
+                    className={`public-action inline-flex min-h-11 items-center justify-center rounded-md bg-emerald px-4 py-2 text-center text-body font-semibold text-white hover:bg-emerald-dark ${focusRing}`}
+                >
+                    <span>{signingIn ? registerText.button : action.label}</span>
+                </Link>
+            )}
         </div>
     );
 }
