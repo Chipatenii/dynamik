@@ -151,7 +151,7 @@ function NavMenu({
             <ul
                 id={id}
                 hidden={!open}
-                className={`absolute top-full z-20 mt-2 w-64 max-w-popover space-y-1 rounded-md border border-border bg-white p-2 shadow-md ${
+                className={`public-reveal absolute top-full z-20 mt-2 w-64 max-w-popover space-y-1 rounded-md border border-border bg-white p-2 shadow-md ${
                     group.align === 'end' ? 'right-0' : 'left-0'
                 }`}
             >
@@ -188,7 +188,7 @@ function HeaderActions({ closeMenu }: { closeMenu?: () => void }) {
                 onClick={closeMenu}
                 className={`public-action inline-flex min-h-11 items-center justify-center rounded-md bg-emerald px-4 py-2 text-center text-body font-semibold text-white hover:bg-emerald-dark ${focusRing}`}
             >
-                {action.label}
+                <span>{action.label}</span>
             </Link>
         </div>
     );
@@ -296,7 +296,8 @@ export default function PublicLayout({ title, children }: { title: string; child
                         aria-label={layoutText.openMenu}
                         aria-haspopup="dialog"
                         aria-controls="site-menu"
-                        onClick={() => {
+                        onClick={(event) => {
+                            event.currentTarget.focus();
                             drawer.current?.showModal();
                         }}
                         className={`inline-flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface lg:hidden ${focusRing}`}
@@ -317,7 +318,7 @@ export default function PublicLayout({ title, children }: { title: string; child
                         closeMenu();
                     }
                 }}
-                className="my-0 mr-0 ml-auto h-dvh max-h-none w-80 max-w-drawer border-0 bg-white p-0 text-ink shadow-md backdrop:bg-ink/50 motion-safe:transition-transform motion-safe:duration-200 motion-safe:starting:open:translate-x-full"
+                className="public-dialog public-drawer my-0 mr-0 ml-auto h-dvh max-h-none w-80 max-w-drawer border-0 bg-white p-0 text-ink shadow-md backdrop:bg-ink/50"
             >
                 <div className="flex h-full min-h-96 flex-col">
                     <div className="flex items-center justify-between gap-3 border-b border-border px-4">
