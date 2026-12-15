@@ -34,3 +34,13 @@ export const layoutText = {
     mainNavigation: 'Main',
     footerNavigation: 'Footer',
 };
+
+export const comparisonText = {
+    estimate: 'Estimate charges',
+    payroll: 'Payroll',
+    direct: 'Direct settlement',
+    individual: 'Individual',
+    business: 'Business',
+    view: 'View required documents',
+    close: 'Close list',
+};

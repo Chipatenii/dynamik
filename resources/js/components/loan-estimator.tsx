@@ -1,21 +1,11 @@
-import { useHttp } from '@inertiajs/react';
-import { type SubmitEvent, useEffect, useId, useReducer, useRef } from 'react';
+import { useId } from 'react';
+import type { useLoanEstimate } from '@/lib/use-loan-estimate';
 import { SubmitButton } from '@/components/form/submit-button';
 import { chargeLabels, salaryAdvances } from '@/content/site';
-import { estimateState, type Estimate } from '@/lib/estimate-state';
 import { estimatorText } from '@/content/ui';
 
-type RepaymentType = 'payroll' | 'direct';
-
-type EstimateForm = {
-    repayment_type: RepaymentType;
-    amount: string;
-    tenure_months: string;
-    payday: string;
-    repayment_date: string;
-};
-
 type Props = {
+    model: ReturnType<typeof useLoanEstimate>;
     earliestDate: string;
     latestDate: string;
     maxTenureMonths: number;
@@ -62,54 +52,12 @@ function Row({ label, value, emphasis = false }: { label: string; value: string;
     );
 }
 
-export function LoanEstimator({ earliestDate, latestDate, maxTenureMonths }: Props) {
+export function LoanEstimator({ model, earliestDate, latestDate, maxTenureMonths }: Props) {
     const id = useId();
-    const [state, dispatch] = useReducer(estimateState, { status: 'idle' });
-    const sequence = useRef(0);
-    const panel = useRef<HTMLFormElement>(null);
-    const form = useHttp<EstimateForm, Estimate>({
-        repayment_type: 'payroll',
-        amount: '',
-        tenure_months: '1',
-        payday: '',
-        repayment_date: '',
-    });
-
-    const errors = state.status === 'invalid' ? state.errors : {};
-    const estimate = state.status === 'success' ? state.estimate : null;
-    useEffect(() => {
-        if (state.status === 'invalid') panel.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-    }, [state]);
-    const payroll = form.data.repayment_type === 'payroll';
+    const { panel, data, edit, submit, errors, estimate, status } = model;
+    const payroll = data.repayment_type === 'payroll';
     const months = Array.from({ length: maxTenureMonths }, (_, index) => index + 1);
     const days = Array.from({ length: 31 }, (_, index) => index + 1);
-
-    function edit<K extends keyof EstimateForm>(field: K, value: EstimateForm[K]) {
-        if (value === form.data[field]) return;
-        dispatch({ type: 'edit' });
-        if (state.status === 'pending') form.cancel();
-        form.setData((data) => ({ ...data, [field]: value }));
-    }
-
-    function submit(event: SubmitEvent<HTMLFormElement>) {
-        event.preventDefault();
-        if (state.status === 'pending') return;
-
-        const request = ++sequence.current;
-        dispatch({ type: 'submit', request });
-        void form
-            .post(route('salary-advances.estimate'), {
-                onSuccess: (quote) => {
-                    dispatch({ type: 'finish', request, feedback: { status: 'success', estimate: quote } });
-                },
-                onError: (messages) => {
-                    dispatch({ type: 'finish', request, feedback: { status: 'invalid', errors: messages } });
-                },
-            })
-            .catch(() => {
-                dispatch({ type: 'finish', request, feedback: { status: 'failed' } });
-            });
-    }
 
     return (
         <form
@@ -127,7 +75,7 @@ export function LoanEstimator({ earliestDate, latestDate, maxTenureMonths }: Pro
                                 type="radio"
                                 name="repayment_type"
                                 value={type}
-                                checked={form.data.repayment_type === type}
+                                checked={data.repayment_type === type}
                                 aria-invalid={errors.repayment_type !== undefined}
                                 aria-describedby={errors.repayment_type === undefined ? undefined : `${id}-type-error`}
                                 onChange={() => {
@@ -163,7 +111,7 @@ export function LoanEstimator({ earliestDate, latestDate, maxTenureMonths }: Pro
                             name="amount"
                             inputMode="decimal"
                             autoComplete="off"
-                            value={form.data.amount}
+                            value={data.amount}
                             onChange={(event) => {
                                 edit('amount', tidyAmount(event.target.value));
                             }}
@@ -186,7 +134,7 @@ export function LoanEstimator({ earliestDate, latestDate, maxTenureMonths }: Pro
                             <select
                                 id={`${id}-tenure`}
                                 name="tenure_months"
-                                value={form.data.tenure_months}
+                                value={data.tenure_months}
                                 onChange={(event) => {
                                     edit('tenure_months', event.target.value);
                                 }}
@@ -209,7 +157,7 @@ export function LoanEstimator({ earliestDate, latestDate, maxTenureMonths }: Pro
                             <select
                                 id={`${id}-payday`}
                                 name="payday"
-                                value={form.data.payday}
+                                value={data.payday}
                                 onChange={(event) => {
                                     edit('payday', event.target.value);
                                 }}
@@ -245,7 +193,7 @@ export function LoanEstimator({ earliestDate, latestDate, maxTenureMonths }: Pro
                             type="date"
                             min={earliestDate}
                             max={latestDate}
-                            value={form.data.repayment_date}
+                            value={data.repayment_date}
                             onChange={(event) => {
                                 edit('repayment_date', event.target.value);
                             }}
@@ -259,11 +207,11 @@ export function LoanEstimator({ earliestDate, latestDate, maxTenureMonths }: Pro
             </div>
 
             <div className="mt-6">
-                <SubmitButton processing={state.status === 'pending'}>{estimatorText.button}</SubmitButton>
+                <SubmitButton processing={status === 'pending'}>{estimatorText.button}</SubmitButton>
             </div>
 
             <div aria-live="polite">
-                {state.status === 'failed' && <p className="mt-6 text-body text-danger">{estimatorText.failed}</p>}
+                {status === 'failed' && <p className="mt-6 text-body text-danger">{estimatorText.failed}</p>}
 
                 {estimate !== null && (
                     <div className="mt-8 border-t border-border pt-6">

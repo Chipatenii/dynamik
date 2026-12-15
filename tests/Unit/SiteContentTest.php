@@ -113,6 +113,13 @@ it('uses only the listed interface wording in ui.ts', function (): void {
         'Your payday',
         'Choose a day',
         'The day of the month your salary is paid',
+        'Estimate charges',
+        'Payroll',
+        'Direct settlement',
+        'Individual',
+        'Business',
+        'View required documents',
+        'Close list',
     ]);
 });
 

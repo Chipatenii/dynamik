@@ -1,49 +1,55 @@
+import { BriefcaseBusiness, UserRound } from 'lucide-react';
+import { useState } from 'react';
 import { ButtonLink } from '@/components/button-link';
 import { FactList } from '@/components/fact-list';
 import { PageIntro } from '@/components/page-intro';
 import { PageSection } from '@/components/page-section';
-import { ProductOption } from '@/components/product-option';
+import { ProductComparison } from '@/components/product-option';
 import { collateralLoans, pageNames } from '@/content/site';
+import { comparisonText } from '@/content/ui';
 import PublicLayout from '@/layouts/public-layout';
 
-// Information only until Phase 3 (PHASES.md section 3). There is no online application,
-// and the button leads to the contact page (CONTENT.md section 5).
+const options = collateralLoans.options.map((option, index) => ({
+    ...option,
+    label: index === 0 ? comparisonText.individual : comparisonText.business,
+    icon: index === 0 ? UserRound : BriefcaseBusiness,
+    details: [
+        { label: collateralLoans.purposeLabel, value: option.purpose },
+        { label: collateralLoans.securityLabel, value: option.security },
+        { label: collateralLoans.tenureLabel, value: option.tenure },
+    ],
+}));
+
+// Enquiries go to the team. This product has no online application in Phase 1.
 export default function CollateralBackedLoans() {
+    const [selected, setSelected] = useState(0);
     return (
         <PublicLayout title={pageNames.collateralLoans}>
             <PageIntro
-                pageName={pageNames.collateralLoans}
-                heading={collateralLoans.heading}
+                heading={pageNames.collateralLoans}
                 image="/images/collateral-backed-loans.webp"
-            />
-
-            <PageSection tone="surface">
+                actions={<ButtonLink href={route('contact')}>{collateralLoans.button}</ButtonLink>}
+            >
                 <FactList facts={collateralLoans.facts} />
-
-                <div className="mt-6 grid gap-6 md:grid-cols-2">
-                    {collateralLoans.options.map((option) => (
-                        <ProductOption
-                            key={option.title}
-                            title={option.title}
-                            details={[
-                                { label: collateralLoans.purposeLabel, value: option.purpose },
-                                { label: collateralLoans.securityLabel, value: option.security },
-                                { label: collateralLoans.tenureLabel, value: option.tenure },
-                            ]}
-                            requirementsHeading={option.requirementsHeading}
-                            requirements={option.requirements}
-                        />
-                    ))}
-                </div>
-            </PageSection>
+            </PageIntro>
 
             <PageSection>
-                <div className="max-w-3xl rounded-lg bg-sky-tint p-6 md:p-8">
-                    <p className="text-body text-ink">
-                        <span className="font-bold">{collateralLoans.securedCreditLabel}</span>
-                    </p>
-                    <p className="mt-2 text-body text-ink">{collateralLoans.securedCredit}</p>
-                    <div className="mt-6">
+                <ProductComparison
+                    label={pageNames.collateralLoans}
+                    options={options}
+                    selected={selected}
+                    onSelect={setSelected}
+                />
+                <div
+                    role="region"
+                    aria-label={collateralLoans.securedCreditLabel}
+                    className="mt-8 flex flex-col gap-4 rounded-lg bg-sky-tint p-4 md:flex-row md:items-center md:justify-between md:gap-8 md:p-6"
+                >
+                    <div className="max-w-2xl">
+                        <h2 className="text-card-heading">{collateralLoans.heading}</h2>
+                        <p className="mt-2 text-body text-pretty text-ink">{collateralLoans.securedCredit}</p>
+                    </div>
+                    <div className="shrink-0">
                         <ButtonLink href={route('contact')}>{collateralLoans.button}</ButtonLink>
                     </div>
                 </div>
