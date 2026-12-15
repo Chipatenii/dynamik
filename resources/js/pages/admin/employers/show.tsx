@@ -1,7 +1,7 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { Download } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
-import { PricingVersionForm, type PricingVersion, PricingVersionsTable } from '@/components/admin/pricing-versions';
+import { type PricingVersion, PricingVersions } from '@/components/admin/pricing-versions';
 import { ButtonLink } from '@/components/button-link';
 import { FileField } from '@/components/form/file-field';
 import { StatusMessage } from '@/components/form/status-message';
@@ -43,6 +43,7 @@ type Props = {
     maxFileMegabytes: number;
     users: PortalUser[];
     pricing: PricingVersion[];
+    defaultPricing: PricingVersion | null;
     today: string;
 };
 
@@ -234,9 +235,10 @@ export default function EmployerShow({
     maxFileMegabytes,
     users,
     pricing,
+    defaultPricing,
     today,
 }: Props) {
-    const { errors } = usePage().props;
+    const { errors, staff } = usePage().props;
     const payroll = employer.repaymentMethod === 'payroll_deduction';
 
     return (
@@ -330,18 +332,21 @@ export default function EmployerShow({
                     <AddUserForm employerId={employer.id} />
                 </section>
 
-                <section aria-labelledby="pricing-heading" className={panel}>
+                <section aria-labelledby="pricing-heading" className="space-y-4">
                     <h2 id="pricing-heading" className="text-section-heading text-ink">
                         {employersText.pricingHeading}
                     </h2>
                     <p className="text-body text-ink">{employersText.pricingIntro}</p>
-                    <PricingVersionsTable versions={pricing} />
-                    <div className="border-t border-border pt-6">
-                        <PricingVersionForm
-                            action={route('admin.employers.pricing.store', employer.id)}
-                            today={today}
-                        />
-                    </div>
+                    <PricingVersions
+                        versions={pricing}
+                        defaultPricing={defaultPricing}
+                        action={
+                            staff?.permissions.includes('manage pricing')
+                                ? route('admin.employers.pricing.store', employer.id)
+                                : null
+                        }
+                        today={today}
+                    />
                 </section>
             </div>
         </AdminLayout>

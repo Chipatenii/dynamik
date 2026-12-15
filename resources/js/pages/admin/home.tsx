@@ -176,7 +176,10 @@ export default function AdminHome({ accounts, employers, staffWithoutTwoFactor, 
                                         [pricingText.applicationFeeColumn, pricing.applicationFee],
                                         [pricingText.serviceFeeColumn, pricing.serviceFee],
                                         [pricingText.interestColumn, pricing.interest],
-                                        [pricingText.limitColumn, pricing.limitShare],
+                                        [
+                                            pricingText.limitColumn,
+                                            [pricing.limitShare, pricingText.limitUnit].join(' '),
+                                        ],
                                         [pricingText.minimumColumn, pricing.minAmount],
                                         [pricingText.fromColumn, pricing.effectiveFrom],
                                     ].map(([label, value]) => (
