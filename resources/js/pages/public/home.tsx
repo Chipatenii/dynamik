@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { ShieldCheck, Wallet } from 'lucide-react';
 import { ButtonLink } from '@/components/button-link';
+import { PageIntro } from '@/components/page-intro';
 import { PageSection } from '@/components/page-section';
 import { home, lendingApproach, pageNames } from '@/content/site';
 import PublicLayout from '@/layouts/public-layout';
@@ -14,30 +15,20 @@ const products = [
 export default function Home() {
     return (
         <PublicLayout title={appName}>
-            <PageSection tone="tint">
-                <div className="grid items-center gap-8 lg:grid-cols-hero lg:gap-12">
-                    <div>
-                        <h1 className="text-page-title text-ink">{home.heading}</h1>
-                        <p className="mt-4 max-w-xl text-body text-ink">{home.text}</p>
-                        <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">
-                            <ButtonLink href={route('borrower.register')}>{home.primaryButton}</ButtonLink>
-                            <ButtonLink href="#our-lending-approach" variant="secondary">
-                                {home.secondaryButton}
-                            </ButtonLink>
-                        </div>
-                    </div>
-                    <div className="rounded-lg bg-sky p-2">
-                        <img
-                            src="/images/salary-advance.webp"
-                            alt=""
-                            width={1200}
-                            height={800}
-                            fetchPriority="high"
-                            className="block aspect-3/2 w-full rounded-md object-cover"
-                        />
-                    </div>
-                </div>
-            </PageSection>
+            <PageIntro
+                heading={home.heading}
+                image="/images/salary-advance.webp"
+                actions={
+                    <>
+                        <ButtonLink href={route('borrower.register')}>{home.primaryButton}</ButtonLink>
+                        <ButtonLink href="#our-lending-approach" variant="secondary">
+                            {home.secondaryButton}
+                        </ButtonLink>
+                    </>
+                }
+            >
+                <p>{home.text}</p>
+            </PageIntro>
 
             <PageSection>
                 <div className="max-w-3xl space-y-4 text-body text-ink">
