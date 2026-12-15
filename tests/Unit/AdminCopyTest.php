@@ -8,7 +8,12 @@ declare(strict_types=1);
 it('uses only the listed wording in the staff portal', function (): void {
     expect(typescriptStrings('resources/js/content/admin.ts'))->toEqualCanonicalizing([
         'Staff pages',
-        'Home',
+        'Dashboard',
+        'Borrower management',
+        'Loan management',
+        'Employer management',
+        'Administration',
+        'My account',
         'KYC review',
         'Borrowers',
         'Employers',

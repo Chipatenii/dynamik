@@ -1,57 +1,211 @@
+import { Head, Link, usePage } from '@inertiajs/react';
+import {
+    Banknote,
+    Building2,
+    ChevronRight,
+    ClipboardList,
+    FileSearch,
+    Files,
+    History,
+    LayoutDashboard,
+    MonitorSmartphone,
+    PanelLeftClose,
+    PanelLeftOpen,
+    Percent,
+    UserCog,
+    Users,
+    Wallet,
+} from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { BrandLogo } from '@/components/brand-logo';
-import { Head, usePage } from '@inertiajs/react';
-import type { ReactNode } from 'react';
-import { PageSection } from '@/components/page-section';
-import { type PortalPage, PortalHeader } from '@/components/portal-header';
-import { adminNavText } from '@/content/admin';
+import { isCurrentPage, type PortalPage, PortalHeader, PortalLinks } from '@/components/portal-header';
+import { adminNavText as nav } from '@/content/admin';
+import { layoutText } from '@/content/ui';
 
-// A page shows when the staff member has any of its permissions, or always when it has none.
-type NavItem = PortalPage & { permission: string | string[] | null };
+type NavItem = PortalPage & { permission?: string | string[] };
 
-// Links show only when the staff member's role allows the page. The server checks the
-// permission again on every request (SECURITY.md item 5).
 const navigation: NavItem[] = [
-    { label: adminNavText.home, routeName: 'admin.home', permission: null },
-    { label: adminNavText.kyc, routeName: 'admin.kyc.index', permission: 'view borrowers' },
-    { label: adminNavText.accounts, routeName: 'admin.accounts.index', permission: 'view borrowers' },
-    { label: adminNavText.advances, routeName: 'admin.advances.index', permission: 'view advances' },
-    { label: adminNavText.payouts, routeName: 'admin.payouts.index', permission: 'record payouts' },
-    { label: adminNavText.deductions, routeName: 'admin.deductions.index', permission: 'view advances' },
-    { label: adminNavText.employers, routeName: 'admin.employers.index', permission: 'manage employers' },
+    { label: nav.home, routeName: 'admin.home', icon: LayoutDashboard },
     {
-        label: adminNavText.employerApplications,
+        label: nav.kyc,
+        routeName: 'admin.kyc.index',
+        icon: FileSearch,
+        section: nav.borrowerGroup,
+        permission: 'view borrowers',
+    },
+    {
+        label: nav.accounts,
+        routeName: 'admin.accounts.index',
+        icon: Users,
+        section: nav.borrowerGroup,
+        permission: 'view borrowers',
+    },
+    {
+        label: nav.advances,
+        routeName: 'admin.advances.index',
+        icon: Wallet,
+        section: nav.loanGroup,
+        permission: 'view advances',
+    },
+    {
+        label: nav.payouts,
+        routeName: 'admin.payouts.index',
+        icon: Banknote,
+        section: nav.loanGroup,
+        permission: 'record payouts',
+    },
+    {
+        label: nav.deductions,
+        routeName: 'admin.deductions.index',
+        icon: ClipboardList,
+        section: nav.loanGroup,
+        permission: 'view advances',
+    },
+    {
+        label: nav.employers,
+        routeName: 'admin.employers.index',
+        icon: Building2,
+        section: nav.employerGroup,
+        permission: 'manage employers',
+    },
+    {
+        label: nav.employerApplications,
         routeName: 'admin.employer-applications.index',
+        icon: Files,
+        section: nav.employerGroup,
         permission: ['approve employers', 'manage employers'],
     },
-    { label: adminNavText.pricing, routeName: 'admin.pricing.index', permission: 'manage pricing' },
-    { label: adminNavText.staff, routeName: 'admin.staff.index', permission: 'manage staff' },
-    { label: adminNavText.activity, routeName: 'admin.activity.index', permission: 'view activity log' },
-    { label: adminNavText.sessions, routeName: 'admin.sessions.index', permission: null },
+    {
+        label: nav.pricing,
+        routeName: 'admin.pricing.index',
+        icon: Percent,
+        section: nav.adminGroup,
+        permission: 'manage pricing',
+    },
+    {
+        label: nav.staff,
+        routeName: 'admin.staff.index',
+        icon: UserCog,
+        section: nav.adminGroup,
+        permission: 'manage staff',
+    },
+    {
+        label: nav.activity,
+        routeName: 'admin.activity.index',
+        icon: History,
+        section: nav.adminGroup,
+        permission: 'view activity log',
+    },
+    { label: nav.sessions, routeName: 'admin.sessions.index', icon: MonitorSmartphone, section: nav.personalGroup },
 ];
+
+// Keep the user's layout choice while navigating within this tab.
+function sidebarPreference() {
+    try {
+        return sessionStorage.getItem('staff-sidebar') !== 'closed';
+    } catch {
+        return true;
+    }
+}
 
 export default function AdminLayout({ title, children }: { title: string; children: ReactNode }) {
     const { staff } = usePage().props;
     const permissions = staff?.permissions ?? [];
+    const pages = navigation.filter(
+        (item) =>
+            item.permission === undefined ||
+            [item.permission].flat().some((permission) => permissions.includes(permission)),
+    );
+    const current = pages.find(isCurrentPage);
+    const [expanded, setExpanded] = useState(sidebarPreference);
 
+    function toggleSidebar() {
+        setExpanded(!expanded);
+        try {
+            sessionStorage.setItem('staff-sidebar', expanded ? 'closed' : 'open');
+        } catch {
+            // The toggle also works when the browser blocks storage.
+        }
+    }
+
+    const ToggleIcon = expanded ? PanelLeftClose : PanelLeftOpen;
+    const toggleLabel = expanded ? layoutText.closeMenu : layoutText.openMenu;
     return (
-        <div className="flex min-h-screen flex-col bg-surface">
+        <div className="flex min-h-screen bg-surface">
             <Head title={title} />
-            <PortalHeader
-                menuId="staff-menu"
-                homeRoute="admin.home"
-                navLabel={adminNavText.label}
-                pages={navigation.filter(
-                    (item) =>
-                        item.permission === null ||
-                        [item.permission].flat().some((permission) => permissions.includes(permission)),
-                )}
-                who={staff?.name ?? null}
-                logoutRoute="admin.logout"
-                logoutLabel={adminNavText.logout}
-            />
-            <main id="main" className="flex-1">
-                <PageSection tone="surface">{children}</PageSection>
-            </main>
+            <a href="#main" className="sr-only z-20 bg-white px-4 py-3 focus:not-sr-only focus:absolute">
+                {layoutText.skipLink}
+            </a>
+            <aside
+                id="staff-sidebar"
+                className={`sticky top-0 hidden h-dvh w-68 shrink-0 flex-col border-r border-border bg-white ${expanded ? 'lg:flex' : ''}`}
+            >
+                <div className="px-6">
+                    <BrandLogo href={route('admin.home')} />
+                </div>
+                <nav aria-label={nav.label} className="flex-1 overflow-y-auto px-3 pb-6">
+                    <PortalLinks pages={pages} />
+                </nav>
+            </aside>
+            <div className="min-w-0 flex-1">
+                <PortalHeader
+                    menuId="staff-menu"
+                    homeRoute="admin.home"
+                    navLabel={nav.label}
+                    pages={pages}
+                    who={staff?.name ?? null}
+                    logoutRoute="admin.logout"
+                    logoutLabel={nav.logout}
+                    desktopTrail={
+                        <div className="hidden min-w-0 items-center gap-3 lg:flex">
+                            <button
+                                type="button"
+                                aria-expanded={expanded}
+                                aria-controls="staff-sidebar"
+                                aria-label={toggleLabel}
+                                title={toggleLabel}
+                                onClick={toggleSidebar}
+                                className="inline-flex size-11 shrink-0 items-center justify-center rounded-md hover:bg-surface focus-visible:outline-2 focus-visible:outline-emerald"
+                            >
+                                <ToggleIcon className="size-5" aria-hidden="true" />
+                            </button>
+                            <Link
+                                href={route('admin.home')}
+                                className="inline-flex min-h-11 shrink-0 items-center text-body text-ink-muted hover:underline"
+                            >
+                                {nav.home}
+                            </Link>
+                            {current && current.routeName !== 'admin.home' && (
+                                <>
+                                    <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />
+                                    <Link
+                                        href={route(current.routeName)}
+                                        className="inline-flex min-h-11 shrink-0 items-center text-body font-semibold hover:underline"
+                                    >
+                                        {current.label}
+                                    </Link>
+                                    {!route().current(current.routeName) && (
+                                        <>
+                                            <ChevronRight
+                                                aria-hidden="true"
+                                                className="size-4 shrink-0 text-ink-muted"
+                                            />
+                                            <span className="truncate text-body text-ink-muted">{title}</span>
+                                        </>
+                                    )}
+                                </>
+                            )}
+                        </div>
+                    }
+                />
+                <main
+                    id="main"
+                    tabIndex={-1}
+                    className="mx-auto max-w-7xl px-4 py-6 wrap-anywhere focus:outline-none md:px-6 md:py-8"
+                >
+                    {children}
+                </main>
+            </div>
         </div>
     );
 }

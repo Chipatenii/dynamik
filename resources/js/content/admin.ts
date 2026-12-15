@@ -3,7 +3,12 @@
 
 export const adminNavText = {
     label: 'Staff pages',
-    home: 'Home',
+    home: 'Dashboard',
+    borrowerGroup: 'Borrower management',
+    loanGroup: 'Loan management',
+    employerGroup: 'Employer management',
+    adminGroup: 'Administration',
+    personalGroup: 'My account',
     kyc: 'KYC review',
     accounts: 'Borrowers',
     employers: 'Employers',

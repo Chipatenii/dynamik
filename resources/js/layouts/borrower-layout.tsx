@@ -1,12 +1,14 @@
 import { Head, usePage } from '@inertiajs/react';
+import { Wallet, Files, Smartphone } from 'lucide-react';
+import { layoutText } from '@/content/ui';
 import type { ReactNode } from 'react';
 import { type PortalPage, PortalHeader } from '@/components/portal-header';
 import { dashboardText, portalNavText } from '@/content/borrower';
 
 const navigation: PortalPage[] = [
-    { label: portalNavText.loans, routeName: 'borrower.dashboard' },
-    { label: portalNavText.documents, routeName: 'borrower.documents.index' },
-    { label: portalNavText.payoutAccount, routeName: 'borrower.payout-account.edit' },
+    { label: portalNavText.loans, routeName: 'borrower.dashboard', icon: Wallet, detailRoute: 'borrower.advances.*' },
+    { label: portalNavText.documents, routeName: 'borrower.documents.index', icon: Files },
+    { label: portalNavText.payoutAccount, routeName: 'borrower.payout-account.edit', icon: Smartphone },
 ];
 
 // The logged-in borrower portal, with the same header as the staff and employer portals.
@@ -16,6 +18,9 @@ export default function BorrowerLayout({ title, children }: { title: string; chi
     return (
         <div className="flex min-h-screen flex-col bg-surface">
             <Head title={title} />
+            <a href="#main" className="sr-only z-20 bg-white px-4 py-3 focus:not-sr-only focus:absolute">
+                {layoutText.skipLink}
+            </a>
             <PortalHeader
                 menuId="borrower-menu"
                 homeRoute="borrower.dashboard"
@@ -25,7 +30,7 @@ export default function BorrowerLayout({ title, children }: { title: string; chi
                 logoutRoute="borrower.logout"
                 logoutLabel={dashboardText.logout}
             />
-            <main id="main" className="flex-1">
+            <main id="main" tabIndex={-1} className="min-w-0 flex-1 wrap-anywhere focus:outline-none">
                 {children}
             </main>
         </div>
