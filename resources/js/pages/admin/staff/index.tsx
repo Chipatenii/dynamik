@@ -1,4 +1,5 @@
 import { RecordLink, ResponsiveTable } from '@/components/responsive-table';
+import { PageHeading } from '@/components/page-heading';
 import { ButtonLink } from '@/components/button-link';
 import { StatusMessage } from '@/components/form/status-message';
 import { StatusBadge } from '@/components/status-badge';
@@ -22,9 +23,11 @@ export default function StaffIndex({ members }: { members: StaffRow[] }) {
     return (
         <AdminLayout title={staffAdminText.heading}>
             <div className="space-y-6">
-                <h1 className="text-page-title text-ink">{staffAdminText.heading}</h1>
+                <PageHeading
+                    title={staffAdminText.heading}
+                    action={<ButtonLink href={route('admin.staff.create')}>{staffAdminText.addButton}</ButtonLink>}
+                />
                 <StatusMessage />
-                <ButtonLink href={route('admin.staff.create')}>{staffAdminText.addButton}</ButtonLink>
                 <ResponsiveTable
                     rows={members}
                     rowKey={(row) => row.id}

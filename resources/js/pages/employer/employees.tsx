@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { type Employee, EmployeeCard } from '@/components/employer/employee-card';
+import { ListMessage, PageHeading } from '@/components/page-heading';
 import { StatusMessage } from '@/components/form/status-message';
 import { Pager } from '@/components/pager';
 import { employeesText } from '@/content/employer';
@@ -32,8 +33,7 @@ export default function Employees({ show, employees }: Props) {
     return (
         <EmployerLayout title={employeesText.heading}>
             <div className="max-w-4xl space-y-6">
-                <h1 className="text-page-title text-ink">{employeesText.heading}</h1>
-                <p className="text-body text-ink">{employeesText.intro}</p>
+                <PageHeading title={employeesText.heading} intro={employeesText.intro} />
                 <StatusMessage />
                 {errors.employee !== undefined && (
                     <p role="alert" className="rounded-md border border-danger bg-white p-4 text-body text-danger">
@@ -45,9 +45,7 @@ export default function Employees({ show, employees }: Props) {
                     {tab('all', employeesText.showAll)}
                 </nav>
                 {employees.data.length === 0 && (
-                    <p className="rounded-lg border border-border bg-white p-6 text-body text-ink">
-                        {show === 'waiting' ? employeesText.empty : employeesText.emptyAll}
-                    </p>
+                    <ListMessage>{show === 'waiting' ? employeesText.empty : employeesText.emptyAll}</ListMessage>
                 )}
                 <ul className="space-y-4">
                     {employees.data.map((employee) => (

@@ -3,6 +3,7 @@ import { router } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { useState } from 'react';
 import { StatusMessage } from '@/components/form/status-message';
+import { ListMessage, PageHeading } from '@/components/page-heading';
 import { StatusBadge } from '@/components/status-badge';
 import { sessionsText } from '@/content/admin';
 import AdminLayout from '@/layouts/admin-layout';
@@ -51,18 +52,13 @@ export default function Sessions({ sessions }: { sessions: SessionRow[] }) {
     return (
         <AdminLayout title={sessionsText.heading}>
             <div className="max-w-3xl space-y-6">
-                <h1 className="text-page-title text-ink">{sessionsText.heading}</h1>
-                <p className="text-body text-ink">{sessionsText.intro}</p>
+                <PageHeading title={sessionsText.heading} intro={sessionsText.intro} />
                 <StatusMessage />
                 {errors.session !== undefined && <p className="text-body text-danger">{errors.session}</p>}
-                {sessions.length === 0 && (
-                    <p className="rounded-lg border border-border bg-white p-6 text-body text-ink">
-                        {sessionsText.empty}
-                    </p>
-                )}
+                {sessions.length === 0 && <ListMessage>{sessionsText.empty}</ListMessage>}
                 <ul className="space-y-4">
                     {sessions.map((session) => (
-                        <li key={session.key} className="space-y-2 rounded-lg border border-border bg-white p-6">
+                        <li key={session.key} className="space-y-2 rounded-lg border border-border bg-white p-4 md:p-6">
                             {session.current && <StatusBadge tone="success">{sessionsText.thisDevice}</StatusBadge>}
                             <p className="text-body break-words text-ink">{session.device}</p>
                             <p className="text-caption text-ink-muted tabular-nums">{`${sessionsText.lastActive} ${session.lastActive}`}</p>

@@ -1,4 +1,5 @@
 import { RecordLink, ResponsiveTable } from '@/components/responsive-table';
+import { ListMessage, PageHeading } from '@/components/page-heading';
 import { StatusFilter } from '@/components/status-filter';
 import { StatusMessage } from '@/components/form/status-message';
 import { Pager } from '@/components/pager';
@@ -33,8 +34,7 @@ export default function Advances({
     return (
         <AdminLayout title={advancesText.heading}>
             <div className="space-y-6">
-                <h1 className="text-page-title text-ink">{advancesText.heading}</h1>
-                <p className="text-body text-ink">{advancesText.intro}</p>
+                <PageHeading title={advancesText.heading} intro={advancesText.intro} />
                 <StatusMessage />
                 <StatusFilter
                     options={[null, ...filters].map((value) => ({
@@ -44,9 +44,7 @@ export default function Advances({
                     }))}
                 />
                 {advances.data.length === 0 ? (
-                    <p className="rounded-lg border border-border bg-white p-6 text-body text-ink">
-                        {advancesText.empty}
-                    </p>
+                    <ListMessage>{advancesText.empty}</ListMessage>
                 ) : (
                     <ResponsiveTable
                         rows={advances.data}

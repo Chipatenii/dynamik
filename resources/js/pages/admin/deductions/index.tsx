@@ -1,4 +1,5 @@
 import { RecordLink, ResponsiveTable } from '@/components/responsive-table';
+import { ListMessage, PageHeading } from '@/components/page-heading';
 import { Pager } from '@/components/pager';
 import { deductionsText, kycReviewText } from '@/content/admin';
 import AdminLayout from '@/layouts/admin-layout';
@@ -11,12 +12,9 @@ export default function Deductions({ schedules }: { schedules: Paginated<Row> })
     return (
         <AdminLayout title={deductionsText.heading}>
             <div className="space-y-6">
-                <h1 className="text-page-title text-ink">{deductionsText.heading}</h1>
-                <p className="text-body text-ink">{deductionsText.intro}</p>
+                <PageHeading title={deductionsText.heading} intro={deductionsText.intro} />
                 {schedules.data.length === 0 ? (
-                    <p className="rounded-lg border border-border bg-white p-6 text-body text-ink">
-                        {deductionsText.empty}
-                    </p>
+                    <ListMessage>{deductionsText.empty}</ListMessage>
                 ) : (
                     <ResponsiveTable
                         rows={schedules.data}

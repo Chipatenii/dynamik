@@ -33,7 +33,7 @@ type Props = {
 
 type StepState = 'done' | 'todo' | 'waiting' | 'later';
 
-const panel = 'rounded-lg border border-border bg-white p-6';
+const panel = 'rounded-lg border border-border bg-white p-4 md:p-6';
 
 const documentOrder: DocumentType[] = ['nrc', 'payslip', 'bank_statement', 'proof_of_residence'];
 
@@ -169,7 +169,7 @@ export default function Dashboard(props: Props) {
 
     return (
         <BorrowerLayout title={dashboardText.heading}>
-            <PageSection tone="surface">
+            <PageSection tone="surface" compact>
                 <div className="mx-auto max-w-4xl space-y-6">
                     <h1 className="text-page-title text-ink">{dashboardText.heading}</h1>
                     {props.advances.length === 0 ? (

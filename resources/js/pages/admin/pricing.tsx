@@ -1,4 +1,5 @@
 import { PricingVersions } from '@/components/admin/pricing-versions';
+import { PageHeading } from '@/components/page-heading';
 import type { PricingVersion } from '@/types/pricing';
 import { StatusMessage } from '@/components/form/status-message';
 import { pricingText } from '@/content/admin';
@@ -9,10 +10,7 @@ export default function Pricing({ versions, today }: { versions: PricingVersion[
     return (
         <AdminLayout title={pricingText.heading}>
             <div className="space-y-6">
-                <div className="space-y-2">
-                    <h1 className="text-page-title text-ink">{pricingText.heading}</h1>
-                    <p className="text-body text-ink-muted">{pricingText.intro}</p>
-                </div>
+                <PageHeading title={pricingText.heading} intro={pricingText.intro} />
                 <StatusMessage />
                 <PricingVersions versions={versions} action={route('admin.pricing.store')} today={today} />
             </div>

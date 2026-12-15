@@ -55,7 +55,7 @@ export default function Home() {
                 <p className="mt-4 max-w-2xl text-body text-ink">{lendingApproach.text}</p>
                 <ul className="mt-8 grid gap-6 md:grid-cols-2">
                     {products.map((product) => (
-                        <li key={product.routeName} className="rounded-lg border border-border bg-white p-6 md:p-8">
+                        <li key={product.routeName} className="rounded-lg border border-border bg-white p-4 md:p-8">
                             <span className="mb-4 inline-flex size-11 items-center justify-center rounded-md bg-sky-tint text-emerald-dark">
                                 <product.icon aria-hidden="true" className="size-5" />
                             </span>

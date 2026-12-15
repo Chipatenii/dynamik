@@ -1,4 +1,5 @@
 import { RecordLink, ResponsiveTable } from '@/components/responsive-table';
+import { ListMessage, PageHeading } from '@/components/page-heading';
 import { StatusMessage } from '@/components/form/status-message';
 import { Pager } from '@/components/pager';
 import { kycReviewText } from '@/content/admin';
@@ -18,13 +19,10 @@ export default function KycQueue({ borrowers }: { borrowers: Paginated<QueueRow>
     return (
         <AdminLayout title={kycReviewText.queueHeading}>
             <div className="space-y-6">
-                <h1 className="text-page-title text-ink">{kycReviewText.queueHeading}</h1>
-                <p className="text-body text-ink">{kycReviewText.queueIntro}</p>
+                <PageHeading title={kycReviewText.queueHeading} intro={kycReviewText.queueIntro} />
                 <StatusMessage />
                 {borrowers.data.length === 0 ? (
-                    <p className="rounded-lg border border-border bg-white p-6 text-body text-ink">
-                        {kycReviewText.empty}
-                    </p>
+                    <ListMessage>{kycReviewText.empty}</ListMessage>
                 ) : (
                     <ResponsiveTable
                         rows={borrowers.data}

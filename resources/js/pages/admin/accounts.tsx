@@ -1,4 +1,5 @@
 import { RecordLink, ResponsiveTable } from '@/components/responsive-table';
+import { ListMessage, PageHeading } from '@/components/page-heading';
 import { StatusFilter } from '@/components/status-filter';
 import { StatusMessage } from '@/components/form/status-message';
 import { Pager } from '@/components/pager';
@@ -33,8 +34,7 @@ export default function Accounts({
     return (
         <AdminLayout title={accountsText.heading}>
             <div className="space-y-6">
-                <h1 className="text-page-title text-ink">{accountsText.heading}</h1>
-                <p className="text-body text-ink">{accountsText.intro}</p>
+                <PageHeading title={accountsText.heading} intro={accountsText.intro} />
                 <StatusMessage />
                 <StatusFilter
                     options={[null, ...statuses].map((value) => ({
@@ -44,9 +44,7 @@ export default function Accounts({
                     }))}
                 />
                 {borrowers.data.length === 0 ? (
-                    <p className="rounded-lg border border-border bg-white p-6 text-body text-ink">
-                        {accountsText.empty}
-                    </p>
+                    <ListMessage>{accountsText.empty}</ListMessage>
                 ) : (
                     <ResponsiveTable
                         rows={borrowers.data}

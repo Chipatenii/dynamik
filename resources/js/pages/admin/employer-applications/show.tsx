@@ -2,6 +2,7 @@ import { Link, useForm, usePage } from '@inertiajs/react';
 import { Download } from 'lucide-react';
 import { type SubmitEvent, useId, useState } from 'react';
 import { ButtonLink } from '@/components/button-link';
+import { ListMessage } from '@/components/page-heading';
 import { StatusMessage } from '@/components/form/status-message';
 import { SubmitButton } from '@/components/form/submit-button';
 import { TextField } from '@/components/form/text-field';
@@ -375,7 +376,7 @@ export default function EmployerApplicationReview({
                     </p>
                 )}
 
-                <dl className="grid gap-4 rounded-lg border border-border bg-white p-6 md:grid-cols-3">
+                <dl className="grid gap-4 rounded-lg border border-border bg-white p-4 md:grid-cols-3 md:p-6">
                     <div>
                         <dt className="text-caption text-ink-muted">{text.statusLabel}</dt>
                         <dd>
@@ -403,7 +404,7 @@ export default function EmployerApplicationReview({
                 {canSetUp && (
                     <section
                         aria-label={text.setUpButton}
-                        className="space-y-4 rounded-lg border border-border bg-white p-6"
+                        className="space-y-4 rounded-lg border border-border bg-white p-4 md:p-6"
                     >
                         <p className="text-body text-ink">{text.setUpIntro}</p>
                         <ButtonLink href={route('admin.employer-applications.set-up', application.id)}>
@@ -423,7 +424,7 @@ export default function EmployerApplicationReview({
                     <section
                         key={group.heading}
                         aria-label={group.heading}
-                        className="space-y-4 rounded-lg border border-border bg-white p-6"
+                        className="space-y-4 rounded-lg border border-border bg-white p-4 md:p-6"
                     >
                         <h2 className="text-card-heading text-ink">{group.heading}</h2>
                         {group.heading === applicationText.workforceHeading && !application.staffSplitAddsUp && (
@@ -455,7 +456,7 @@ export default function EmployerApplicationReview({
                     <section
                         key={group.type}
                         aria-labelledby={`review-${group.type}`}
-                        className="space-y-4 rounded-lg border border-border bg-white p-6"
+                        className="space-y-4 rounded-lg border border-border bg-white p-4 md:p-6"
                     >
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <h3 id={`review-${group.type}`} className="text-card-heading text-ink">
@@ -497,7 +498,7 @@ export default function EmployerApplicationReview({
                 {canReview && (
                     <section
                         aria-labelledby="application-decision"
-                        className="space-y-6 rounded-lg border border-border bg-white p-6"
+                        className="space-y-6 rounded-lg border border-border bg-white p-4 md:p-6"
                     >
                         <h2 id="application-decision" className="text-card-heading text-ink">
                             {text.decisionHeading}
@@ -518,9 +519,7 @@ export default function EmployerApplicationReview({
                         />
                     </section>
                 )}
-                {!canReview && application.status === 'submitted' && (
-                    <p className="rounded-lg border border-border bg-white p-6 text-body text-ink">{text.viewOnly}</p>
-                )}
+                {!canReview && application.status === 'submitted' && <ListMessage>{text.viewOnly}</ListMessage>}
             </div>
         </AdminLayout>
     );

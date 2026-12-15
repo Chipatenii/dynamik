@@ -1,4 +1,5 @@
 import { ResponsiveTable } from '@/components/responsive-table';
+import { ListMessage, PageHeading } from '@/components/page-heading';
 import { Pager } from '@/components/pager';
 import { activityText, kycReviewText } from '@/content/admin';
 import AdminLayout from '@/layouts/admin-layout';
@@ -44,12 +45,9 @@ export default function Activity({ activities }: { activities: Paginated<Activit
     return (
         <AdminLayout title={activityText.heading}>
             <div className="space-y-6">
-                <h1 className="text-page-title text-ink">{activityText.heading}</h1>
-                <p className="text-body text-ink">{activityText.intro}</p>
+                <PageHeading title={activityText.heading} intro={activityText.intro} />
                 {activities.data.length === 0 ? (
-                    <p className="rounded-lg border border-border bg-white p-6 text-body text-ink">
-                        {activityText.empty}
-                    </p>
+                    <ListMessage>{activityText.empty}</ListMessage>
                 ) : (
                     <ResponsiveTable
                         rows={activities.data}

@@ -63,7 +63,7 @@ type Props = {
     canDecide: boolean;
 };
 
-const panel = 'rounded-lg border border-border bg-white p-6';
+const panel = 'rounded-lg border border-border bg-white p-4 md:p-6';
 const payoutTone: Record<Props['payouts'][number]['status'], BadgeTone> = {
     requested: 'info',
     confirmed: 'success',

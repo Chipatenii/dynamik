@@ -17,7 +17,7 @@ type Props = {
 
 const statusOrder: AccountStatus[] = ['pending_employer', 'pending_lender', 'active', 'rejected', 'suspended'];
 
-const panel = 'rounded-lg border border-border bg-white p-6';
+const panel = 'rounded-lg border border-border bg-white p-4 md:p-6';
 
 // The employer portal home (PHASES.md P1-X2 and P1-C1): who is waiting for the employer to
 // confirm them, their staff by account status, and how to reach Dynamik.

@@ -286,7 +286,7 @@ export default function KycReview({
                     </p>
                 )}
 
-                <dl className="grid gap-4 rounded-lg border border-border bg-white p-6 md:grid-cols-3">
+                <dl className="grid gap-4 rounded-lg border border-border bg-white p-4 md:grid-cols-3 md:p-6">
                     <div>
                         <dt className="text-caption text-ink-muted">{kycReviewText.phoneLabel}</dt>
                         <dd className="text-body text-ink tabular-nums">{borrower.phone}</dd>
@@ -331,7 +331,7 @@ export default function KycReview({
                     <section
                         key={group.type}
                         aria-labelledby={`review-${group.type}`}
-                        className="space-y-4 rounded-lg border border-border bg-white p-6"
+                        className="space-y-4 rounded-lg border border-border bg-white p-4 md:p-6"
                     >
                         <h2 id={`review-${group.type}`} className="text-card-heading text-ink">
                             {documentsText.types[group.type].heading}
@@ -369,7 +369,7 @@ export default function KycReview({
                 ))}
 
                 {canReview && (
-                    <section className="space-y-4 rounded-lg border border-border bg-white p-6">
+                    <section className="space-y-4 rounded-lg border border-border bg-white p-4 md:p-6">
                         <p className="text-body text-ink">{kycReviewText.finishIntro}</p>
                         <div className="flex flex-wrap gap-3">
                             <FinishButton
@@ -390,7 +390,7 @@ export default function KycReview({
                     </section>
                 )}
                 {(canRejectAccount || canSuspend || canReinstate) && (
-                    <section className="space-y-4 rounded-lg border border-border bg-white p-6">
+                    <section className="space-y-4 rounded-lg border border-border bg-white p-4 md:p-6">
                         {canRejectAccount && (
                             <ReasonAction
                                 label={accountsText.rejectAccount}

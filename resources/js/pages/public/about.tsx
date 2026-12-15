@@ -20,7 +20,7 @@ export default function About() {
 
                 <div className="mt-8 grid gap-6 md:grid-cols-2">
                     {[about.vision, about.mission].map((statement) => (
-                        <div key={statement.label} className="rounded-md border border-border bg-white p-6">
+                        <div key={statement.label} className="rounded-md border border-border bg-white p-4 md:p-6">
                             <h3 className="text-card-heading text-ink">{statement.label}</h3>
                             <p className="mt-3 text-body text-ink">{statement.text}</p>
                         </div>
@@ -48,7 +48,7 @@ export default function About() {
                 </h2>
                 <ul className="mt-8 grid gap-6 md:grid-cols-2">
                     {about.leaders.map((leader) => (
-                        <li key={leader.name} className="rounded-md border border-border bg-white p-6">
+                        <li key={leader.name} className="rounded-md border border-border bg-white p-4 md:p-6">
                             <h3 className="text-card-heading text-ink">{leader.name}</h3>
                             <p className="mt-1 text-body text-ink-muted">{leader.role}</p>
                             <p className="mt-3 text-body text-ink">{leader.description}</p>

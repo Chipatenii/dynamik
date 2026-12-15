@@ -1,4 +1,5 @@
 import { DeductionTable } from '@/components/deduction-table';
+import { ListMessage, PageHeading } from '@/components/page-heading';
 import { deductionsText } from '@/content/employer';
 import EmployerLayout from '@/layouts/employer-layout';
 
@@ -29,10 +30,7 @@ export default function EmployerDeductions({ schedules, upcoming }: Props) {
     return (
         <EmployerLayout title={deductionsText.heading}>
             <div className="space-y-10">
-                <div className="space-y-2">
-                    <h1 className="text-page-title text-ink">{deductionsText.heading}</h1>
-                    <p className="text-body text-ink">{deductionsText.intro}</p>
-                </div>
+                <PageHeading title={deductionsText.heading} intro={deductionsText.intro} />
 
                 <section aria-labelledby="lists-heading" className="space-y-4">
                     <h2 id="lists-heading" className="text-section-heading text-ink">
@@ -40,9 +38,7 @@ export default function EmployerDeductions({ schedules, upcoming }: Props) {
                     </h2>
                     <p className="text-body text-ink">{deductionsText.listsIntro}</p>
                     {schedules.length === 0 ? (
-                        <p className="rounded-lg border border-border bg-white p-6 text-body text-ink">
-                            {deductionsText.listsEmpty}
-                        </p>
+                        <ListMessage>{deductionsText.listsEmpty}</ListMessage>
                     ) : (
                         schedules.map((schedule) => (
                             <section
@@ -70,9 +66,7 @@ export default function EmployerDeductions({ schedules, upcoming }: Props) {
                     </h2>
                     <p className="text-body text-ink">{deductionsText.upcomingIntro}</p>
                     {upcoming.length === 0 ? (
-                        <p className="rounded-lg border border-border bg-white p-6 text-body text-ink">
-                            {deductionsText.upcomingEmpty}
-                        </p>
+                        <ListMessage>{deductionsText.upcomingEmpty}</ListMessage>
                     ) : (
                         <DeductionTable
                             lines={upcoming}

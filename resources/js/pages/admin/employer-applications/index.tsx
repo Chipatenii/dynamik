@@ -1,4 +1,5 @@
 import { RecordLink, ResponsiveTable } from '@/components/responsive-table';
+import { ListMessage, PageHeading } from '@/components/page-heading';
 import { StatusFilter } from '@/components/status-filter';
 import { StatusMessage } from '@/components/form/status-message';
 import { Pager } from '@/components/pager';
@@ -33,8 +34,7 @@ export default function EmployerApplications({
     return (
         <AdminLayout title={text.heading}>
             <div className="space-y-6">
-                <h1 className="text-page-title text-ink">{text.heading}</h1>
-                <p className="text-body text-ink">{text.intro}</p>
+                <PageHeading title={text.heading} intro={text.intro} />
                 <StatusMessage />
                 <StatusFilter
                     options={statuses.map((value) => ({
@@ -44,7 +44,7 @@ export default function EmployerApplications({
                     }))}
                 />
                 {applications.data.length === 0 ? (
-                    <p className="rounded-lg border border-border bg-white p-6 text-body text-ink">{text.empty}</p>
+                    <ListMessage>{text.empty}</ListMessage>
                 ) : (
                     <ResponsiveTable
                         rows={applications.data}

@@ -48,7 +48,7 @@ type Props = {
     today: string;
 };
 
-const panel = 'space-y-4 rounded-lg border border-border bg-white p-6';
+const panel = 'space-y-4 rounded-lg border border-border bg-white p-4 md:p-6';
 const downloadLink =
     'inline-flex min-h-11 items-center gap-2 rounded-md border border-emerald bg-white px-4 text-body text-emerald hover:border-emerald-dark hover:text-emerald-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald';
 

@@ -44,7 +44,9 @@ export default function EmployerLayout({ title, children }: { title: string; chi
                 logoutLabel={employerNavText.logout}
             />
             <main id="main" tabIndex={-1} className="min-w-0 flex-1 wrap-anywhere focus:outline-none">
-                <PageSection tone="surface">{children}</PageSection>
+                <PageSection tone="surface" compact>
+                    {children}
+                </PageSection>
             </main>
         </div>
     );

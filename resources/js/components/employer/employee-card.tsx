@@ -99,7 +99,7 @@ export function EmployeeCard({ employee, headingLevel = 'h2' }: { employee: Empl
     const Heading = headingLevel;
 
     return (
-        <div className="space-y-4 rounded-lg border border-border bg-white p-6">
+        <div className="space-y-4 rounded-lg border border-border bg-white p-4 md:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <Heading className="text-card-heading text-ink">{employee.name}</Heading>
                 <StatusBadge tone={accountStatusTone[employee.status]}>

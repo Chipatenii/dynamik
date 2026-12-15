@@ -27,7 +27,7 @@ type Props = {
     localCode: string | null;
 };
 
-const panel = 'rounded-lg border border-border bg-white p-6';
+const panel = 'rounded-lg border border-border bg-white p-4 md:p-6';
 const textLink =
     'inline-flex min-h-11 items-center gap-2 text-body text-emerald-dark underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald';
 
@@ -193,7 +193,7 @@ export default function Advance({ advance, offer, figures, instalments, payoutAc
 
     return (
         <BorrowerLayout title={advanceText.heading}>
-            <PageSection tone="surface">
+            <PageSection tone="surface" compact>
                 <div className="mx-auto max-w-3xl space-y-6">
                     <Link href={route('borrower.dashboard')} className={textLink}>
                         <ArrowLeft aria-hidden="true" className="size-4 shrink-0" />

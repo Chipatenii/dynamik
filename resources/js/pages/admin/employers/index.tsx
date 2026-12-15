@@ -1,4 +1,5 @@
 import { RecordLink, ResponsiveTable } from '@/components/responsive-table';
+import { ListMessage, PageHeading } from '@/components/page-heading';
 import { ButtonLink } from '@/components/button-link';
 import { StatusMessage } from '@/components/form/status-message';
 import { StatusBadge } from '@/components/status-badge';
@@ -20,13 +21,13 @@ export default function EmployersIndex({ employers }: { employers: Row[] }) {
     return (
         <AdminLayout title={employersText.heading}>
             <div className="space-y-6">
-                <h1 className="text-page-title text-ink">{employersText.heading}</h1>
+                <PageHeading
+                    title={employersText.heading}
+                    action={<ButtonLink href={route('admin.employers.create')}>{employersText.addButton}</ButtonLink>}
+                />
                 <StatusMessage />
-                <ButtonLink href={route('admin.employers.create')}>{employersText.addButton}</ButtonLink>
                 {employers.length === 0 ? (
-                    <p className="rounded-lg border border-border bg-white p-6 text-body text-ink">
-                        {employersText.empty}
-                    </p>
+                    <ListMessage>{employersText.empty}</ListMessage>
                 ) : (
                     <ResponsiveTable
                         rows={employers}
