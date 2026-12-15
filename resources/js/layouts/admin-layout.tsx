@@ -157,7 +157,7 @@ export default function AdminLayout({ title, children }: { title: string; childr
                     logoutRoute="admin.logout"
                     logoutLabel={nav.logout}
                     desktopTrail={
-                        <div className="hidden min-w-0 items-center gap-3 lg:flex">
+                        <div className="hidden min-w-0 flex-1 items-center gap-3 lg:flex">
                             <button
                                 type="button"
                                 aria-expanded={expanded}

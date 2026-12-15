@@ -129,7 +129,7 @@ export function PortalHeader({
                             <PortalLinks pages={pages} horizontal />
                         </nav>
                     )}
-                    <div className="hidden min-w-0 lg:block">
+                    <div className="hidden max-w-60 min-w-0 lg:block">
                         <button
                             type="button"
                             popoverTarget={menuId + '-account'}

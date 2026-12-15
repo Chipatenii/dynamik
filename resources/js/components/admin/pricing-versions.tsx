@@ -50,7 +50,7 @@ function CurrentPricing({ version, inherited }: { version: PricingVersion; inher
                     </div>
                 )}
             </dl>
-            <dl className="mt-4 grid divide-y divide-border border-t border-border @2xl:grid-cols-3 @2xl:gap-6 @2xl:divide-none @2xl:pt-6 @5xl:grid-cols-5">
+            <dl className="mt-4 grid divide-y divide-border border-t border-border @2xl:grid-cols-3 @2xl:gap-6 @2xl:divide-none @2xl:pt-6 @5xl:grid-cols-pricing">
                 {rates.map(({ key, label }) => (
                     <div
                         key={key}
