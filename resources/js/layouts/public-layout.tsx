@@ -2,7 +2,8 @@ import { LogoLockup } from '@/components/logo-lockup';
 import { Head, Link } from '@inertiajs/react';
 import { ChevronDown, LogIn, Mail, MapPin, Menu, Phone, X } from 'lucide-react';
 import { Fragment, type ReactNode, useEffect, useId, useRef, useState } from 'react';
-import { company, pageNames } from '@/content/site';
+import { registerText } from '@/content/borrower';
+import { collateralLoans, company, employers, pageNames, salaryAdvances } from '@/content/site';
 import { layoutText } from '@/content/ui';
 import { emailHref, telephoneHref } from '@/lib/links';
 
@@ -115,17 +116,30 @@ function NavMenu({
     onClose: () => void;
 }) {
     const id = useId();
+    const trigger = useRef<HTMLButtonElement>(null);
     const current = group.items.some((item) => route().current(item.routeName));
 
     return (
-        <div className="relative">
+        <div
+            className="relative"
+            onBlur={(event) => {
+                if (open && !event.currentTarget.contains(event.relatedTarget)) onClose();
+            }}
+            onKeyDown={(event) => {
+                if (open && event.key === 'Escape') {
+                    trigger.current?.focus();
+                    onClose();
+                }
+            }}
+        >
             <button
+                ref={trigger}
                 type="button"
                 aria-expanded={open}
                 aria-controls={id}
                 onClick={onToggle}
                 className={`inline-flex min-h-11 items-center gap-1 rounded-sm px-3 text-body hover:bg-emerald-tint hover:text-emerald-dark motion-safe:transition-colors motion-safe:duration-200 ${focusRing} ${
-                    current || open ? 'font-bold text-emerald-dark' : 'text-ink'
+                    current || open ? 'bg-emerald-tint text-emerald-dark' : 'text-ink'
                 }`}
             >
                 {group.label}
@@ -147,6 +161,35 @@ function NavMenu({
                     </li>
                 ))}
             </ul>
+        </div>
+    );
+}
+
+// Keep sign-in separate from starting a new application or enquiry.
+function HeaderActions({ closeMenu }: { closeMenu?: () => void }) {
+    const action = route().current('employers')
+        ? { name: 'employer.register', label: employers.button }
+        : route().current('collateral-backed-loans')
+          ? { name: 'contact', label: collateralLoans.button }
+          : { name: 'borrower.register', label: salaryAdvances.button };
+
+    return (
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-4">
+            <Link
+                href={route('borrower.login')}
+                onClick={closeMenu}
+                className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md text-body font-semibold text-emerald-dark underline-offset-4 hover:underline ${focusRing}`}
+            >
+                <LogIn aria-hidden="true" className="size-4 shrink-0" />
+                {registerText.loginLink}
+            </Link>
+            <Link
+                href={route(action.name)}
+                onClick={closeMenu}
+                className={`public-action inline-flex min-h-11 items-center justify-center rounded-md bg-emerald px-4 py-2 text-center text-body font-semibold text-white hover:bg-emerald-dark ${focusRing}`}
+            >
+                {action.label}
+            </Link>
         </div>
     );
 }
@@ -185,9 +228,8 @@ export default function PublicLayout({ title, children }: { title: string; child
         const large = window.matchMedia('(min-width: 64rem)');
 
         function closeOnLarge(event: MediaQueryListEvent) {
-            if (event.matches) {
-                drawer.current?.close();
-            }
+            if (event.matches) drawer.current?.close();
+            else setOpenGroup(null);
         }
 
         large.addEventListener('change', closeOnLarge);
@@ -199,7 +241,7 @@ export default function PublicLayout({ title, children }: { title: string; child
 
     return (
         // A full-height column, so the footer sits at the bottom of short pages.
-        <div className="flex min-h-screen flex-col">
+        <div className="public-site flex min-h-screen flex-col">
             <Head title={title} />
 
             <a
@@ -215,17 +257,8 @@ export default function PublicLayout({ title, children }: { title: string; child
                         <LogoLockup title={company.registeredName} />
                     </Link>
 
-                    {/* Large screens: the two grouped menus between the logo and the Apply button. */}
-                    <nav
-                        ref={navigation}
-                        aria-label={layoutText.mainNavigation}
-                        className="hidden lg:block"
-                        onKeyDown={(event) => {
-                            if (event.key === 'Escape' && openGroup !== null) {
-                                setOpenGroup(null);
-                            }
-                        }}
-                    >
+                    {/* Large screens: the two grouped menus between the logo and the account links. */}
+                    <nav ref={navigation} aria-label={layoutText.mainNavigation} className="hidden lg:block">
                         <ul className="flex gap-1">
                             {navigationGroups.map((group, index) => (
                                 <Fragment key={group.label}>
@@ -253,19 +286,11 @@ export default function PublicLayout({ title, children }: { title: string; child
                         </ul>
                     </nav>
 
-                    {/* Leads to the login page, which links to sign-up for new borrowers (Innocent, 2 December 2026). */}
-                    <Link
-                        href={route('borrower.login')}
-                        className={`hidden min-h-11 items-center justify-center gap-2 rounded-md bg-emerald px-5 text-body font-semibold text-white hover:bg-emerald-dark lg:inline-flex ${focusRing}`}
-                    >
-                        <LogIn aria-hidden="true" className="size-4 shrink-0" />
-                        {layoutText.apply}
-                    </Link>
+                    <div className="hidden lg:block">
+                        <HeaderActions />
+                    </div>
 
-                    {/* Phones and tablets: only the logo and this icon show on top. Every link and
-                        the Apply button sit in the side bar it opens (Innocent, 2 December 2026).
-                        The icon has no visible words at Innocent's request, so screen readers get
-                        the approved "Open menu" label instead. */}
+                    {/* Keep only the logo and menu trigger in the phone header. */}
                     <button
                         type="button"
                         aria-label={layoutText.openMenu}
@@ -294,7 +319,7 @@ export default function PublicLayout({ title, children }: { title: string; child
                 }}
                 className="my-0 mr-0 ml-auto h-dvh max-h-none w-80 max-w-drawer border-0 bg-white p-0 text-ink shadow-md backdrop:bg-ink/50 motion-safe:transition-transform motion-safe:duration-200 motion-safe:starting:open:translate-x-full"
             >
-                <div className="flex h-full flex-col">
+                <div className="flex h-full min-h-96 flex-col">
                     <div className="flex items-center justify-between gap-3 border-b border-border px-4">
                         <Link
                             href={route('home')}
@@ -315,7 +340,7 @@ export default function PublicLayout({ title, children }: { title: string; child
 
                     <nav
                         aria-label={layoutText.mainNavigation}
-                        className="flex-1 divide-y divide-border overflow-y-auto px-4"
+                        className="flex-1 divide-y divide-border overflow-y-auto overscroll-contain px-4"
                     >
                         {navigationGroups.map((group, index) => (
                             <Fragment key={group.label}>
@@ -344,14 +369,7 @@ export default function PublicLayout({ title, children }: { title: string; child
                     </nav>
 
                     <div className="border-t border-border p-4">
-                        <Link
-                            href={route('borrower.login')}
-                            onClick={closeMenu}
-                            className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-emerald px-5 text-body font-semibold text-white hover:bg-emerald-dark ${focusRing}`}
-                        >
-                            <LogIn aria-hidden="true" className="size-4 shrink-0" />
-                            {layoutText.apply}
-                        </Link>
+                        <HeaderActions closeMenu={closeMenu} />
                     </div>
                 </div>
             </dialog>
@@ -361,12 +379,12 @@ export default function PublicLayout({ title, children }: { title: string; child
             </main>
 
             <footer className="border-t border-border bg-emerald-tint">
-                <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 text-body text-ink md:grid-cols-2 md:px-6">
+                <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 text-body text-ink md:grid-cols-2 md:gap-8 md:px-6 md:py-12">
                     <div className="space-y-2">
                         <p className="font-bold">{company.registeredName}</p>
                         <p className="text-caption text-ink-muted">{company.registration}</p>
-                        <address className="mt-4 space-y-2 not-italic">
-                            <p className="flex items-start gap-3">
+                        <address className="mt-4 grid gap-x-6 not-italic sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
+                            <p className="col-span-full mb-2 flex items-start gap-3">
                                 <MapPin aria-hidden="true" className="mt-1 size-4 shrink-0 text-emerald-dark" />
                                 {company.address}
                             </p>
@@ -374,7 +392,7 @@ export default function PublicLayout({ title, children }: { title: string; child
                                 <a
                                     key={phone}
                                     href={telephoneHref(phone)}
-                                    className={`flex min-h-11 w-fit items-center gap-3 tabular-nums underline underline-offset-4 ${focusRing}`}
+                                    className={`flex min-h-11 w-fit items-center gap-3 tabular-nums underline underline-offset-4 hover:text-emerald-dark ${focusRing}`}
                                 >
                                     <Phone aria-hidden="true" className="size-4 shrink-0 text-emerald-dark" />
                                     {phone}
@@ -382,7 +400,7 @@ export default function PublicLayout({ title, children }: { title: string; child
                             ))}
                             <a
                                 href={emailHref(company.email)}
-                                className={`flex min-h-11 w-fit items-center gap-3 underline underline-offset-4 ${focusRing}`}
+                                className={`col-span-full flex min-h-11 w-fit items-center gap-3 underline underline-offset-4 hover:text-emerald-dark ${focusRing}`}
                             >
                                 <Mail aria-hidden="true" className="size-4 shrink-0 text-emerald-dark" />
                                 {company.email}
@@ -396,7 +414,7 @@ export default function PublicLayout({ title, children }: { title: string; child
                                 <li key={item.routeName}>
                                     <Link
                                         href={route(item.routeName)}
-                                        className={`inline-flex min-h-11 items-center underline-offset-4 hover:underline ${focusRing}`}
+                                        className={`inline-flex min-h-11 items-center wrap-anywhere underline-offset-4 hover:text-emerald-dark hover:underline ${focusRing}`}
                                     >
                                         {item.label}
                                     </Link>
