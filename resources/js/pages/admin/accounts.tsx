@@ -1,5 +1,5 @@
 import { RecordLink, ResponsiveTable } from '@/components/responsive-table';
-import { Link } from '@inertiajs/react';
+import { StatusFilter } from '@/components/status-filter';
 import { StatusMessage } from '@/components/form/status-message';
 import { Pager } from '@/components/pager';
 import { StatusBadge } from '@/components/status-badge';
@@ -30,29 +30,19 @@ export default function Accounts({
     filter: AccountStatus | null;
     borrowers: Paginated<Row>;
 }) {
-    const filter = (value: AccountStatus | null, label: string) => (
-        <Link
-            key={label}
-            href={route('admin.accounts.index', value === null ? {} : { status: value })}
-            aria-current={current === value ? 'page' : undefined}
-            className={`inline-flex min-h-11 items-center rounded-md border px-4 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald ${
-                current === value ? 'border-emerald bg-emerald-tint text-ink' : 'border-border bg-white text-ink'
-            }`}
-        >
-            {label}
-        </Link>
-    );
-
     return (
         <AdminLayout title={accountsText.heading}>
             <div className="space-y-6">
                 <h1 className="text-page-title text-ink">{accountsText.heading}</h1>
                 <p className="text-body text-ink">{accountsText.intro}</p>
                 <StatusMessage />
-                <nav className="flex flex-wrap gap-3">
-                    {filter(null, accountsText.allStatuses)}
-                    {statuses.map((value) => filter(value, accountsText.status[value]))}
-                </nav>
+                <StatusFilter
+                    options={[null, ...statuses].map((value) => ({
+                        label: value === null ? accountsText.allStatuses : accountsText.status[value],
+                        selected: current === value,
+                        href: route('admin.accounts.index', value === null ? {} : { status: value }),
+                    }))}
+                />
                 {borrowers.data.length === 0 ? (
                     <p className="rounded-lg border border-border bg-white p-6 text-body text-ink">
                         {accountsText.empty}

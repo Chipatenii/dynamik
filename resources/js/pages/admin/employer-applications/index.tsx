@@ -1,5 +1,5 @@
 import { RecordLink, ResponsiveTable } from '@/components/responsive-table';
-import { Link } from '@inertiajs/react';
+import { StatusFilter } from '@/components/status-filter';
 import { StatusMessage } from '@/components/form/status-message';
 import { Pager } from '@/components/pager';
 import { employerApplicationsText } from '@/content/admin-employer-applications';
@@ -36,22 +36,13 @@ export default function EmployerApplications({
                 <h1 className="text-page-title text-ink">{text.heading}</h1>
                 <p className="text-body text-ink">{text.intro}</p>
                 <StatusMessage />
-                <nav className="flex flex-wrap gap-3">
-                    {statuses.map((value) => (
-                        <Link
-                            key={value}
-                            href={route('admin.employer-applications.index', { status: value })}
-                            aria-current={filter === value ? 'page' : undefined}
-                            className={`inline-flex min-h-11 items-center rounded-md border px-4 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald ${
-                                filter === value
-                                    ? 'border-emerald bg-emerald-tint text-ink'
-                                    : 'border-border bg-white text-ink'
-                            }`}
-                        >
-                            {text.status[value]}
-                        </Link>
-                    ))}
-                </nav>
+                <StatusFilter
+                    options={statuses.map((value) => ({
+                        label: text.status[value],
+                        selected: filter === value,
+                        href: route('admin.employer-applications.index', { status: value }),
+                    }))}
+                />
                 {applications.data.length === 0 ? (
                     <p className="rounded-lg border border-border bg-white p-6 text-body text-ink">{text.empty}</p>
                 ) : (
