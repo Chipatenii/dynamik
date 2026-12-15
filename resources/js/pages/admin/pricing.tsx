@@ -1,4 +1,5 @@
-import { type PricingVersion, PricingVersions } from '@/components/admin/pricing-versions';
+import { PricingVersions } from '@/components/admin/pricing-versions';
+import type { PricingVersion } from '@/types/pricing';
 import { StatusMessage } from '@/components/form/status-message';
 import { pricingText } from '@/content/admin';
 import AdminLayout from '@/layouts/admin-layout';

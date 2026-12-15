@@ -1,7 +1,8 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { Download } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
-import { type PricingVersion, PricingVersions } from '@/components/admin/pricing-versions';
+import { PricingVersions } from '@/components/admin/pricing-versions';
+import type { PricingVersion } from '@/types/pricing';
 import { ButtonLink } from '@/components/button-link';
 import { FileField } from '@/components/form/file-field';
 import { StatusMessage } from '@/components/form/status-message';

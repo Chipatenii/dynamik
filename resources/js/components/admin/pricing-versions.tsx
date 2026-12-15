@@ -1,31 +1,8 @@
-import { useForm } from '@inertiajs/react';
-import type { SubmitEvent } from 'react';
-import { SubmitButton } from '@/components/form/submit-button';
-import { TextField } from '@/components/form/text-field';
+import { PricingForm } from '@/components/admin/pricing-form';
+import { type PricingVersion, rates } from '@/types/pricing';
 import { ResponsiveTable } from '@/components/responsive-table';
 import { StatusBadge } from '@/components/status-badge';
 import { pricingText } from '@/content/admin';
-
-export type PricingVersion = {
-    id: number;
-    applicationFee: string;
-    serviceFee: string;
-    interest: string;
-    limitShare: string;
-    minAmount: string;
-    effectiveFrom: string;
-    effectiveTo: string | null;
-    inForce: boolean;
-    scheduled: boolean;
-};
-
-const rates = [
-    { key: 'applicationFee', label: pricingText.applicationFeeColumn },
-    { key: 'serviceFee', label: pricingText.serviceFeeColumn },
-    { key: 'interest', label: pricingText.interestColumn },
-    { key: 'limitShare', label: pricingText.limitColumn },
-    { key: 'minAmount', label: pricingText.minimumColumn },
-] as const;
 
 function PricingTable({ versions }: { versions: PricingVersion[] }) {
     return (
@@ -123,7 +100,7 @@ export function PricingVersions({ versions, defaultPricing, action, today }: Pri
                     <PricingTable versions={scheduled} />
                 </section>
             )}
-            {action && <PricingVersionForm action={action} today={today} />}
+            {action && <PricingForm key={action} current={current ?? null} action={action} today={today} />}
             {history.length > 0 && (
                 <details className="space-y-3">
                     <summary className="min-h-11 cursor-pointer py-3 text-card-heading text-emerald-dark focus-visible:outline-2 focus-visible:outline-emerald">
@@ -133,57 +110,5 @@ export function PricingVersions({ versions, defaultPricing, action, today }: Pri
                 </details>
             )}
         </div>
-    );
-}
-
-function PricingVersionForm({ action, today }: { action: string; today: string }) {
-    const form = useForm({
-        application_fee_percent: '',
-        service_fee_percent: '',
-        interest_percent: '',
-        limit_share_percent: '',
-        min_amount: '',
-        effective_from: today,
-    });
-
-    function submit(event: SubmitEvent<HTMLFormElement>) {
-        event.preventDefault();
-        form.post(action, {
-            preserveScroll: true,
-            onSuccess: () => {
-                form.reset();
-            },
-        });
-    }
-
-    const field = (name: keyof typeof form.data, label: string, type: 'text' | 'date' = 'text') => (
-        <TextField
-            id={`pricing-${name}`}
-            name={name}
-            type={type}
-            label={label}
-            value={form.data[name]}
-            onChange={(value) => {
-                form.setData(name, value);
-            }}
-            error={form.errors[name]}
-            inputMode={type === 'text' ? 'decimal' : undefined}
-            autoComplete="off"
-        />
-    );
-
-    return (
-        <form onSubmit={submit} noValidate className="space-y-6 rounded-lg border border-border bg-white p-4 md:p-6">
-            <h3 className="text-card-heading text-ink">{pricingText.addHeading}</h3>
-            <div className="grid gap-6 md:grid-cols-2">
-                {field('application_fee_percent', pricingText.applicationFeeLabel)}
-                {field('service_fee_percent', pricingText.serviceFeeLabel)}
-                {field('interest_percent', pricingText.interestLabel)}
-                {field('limit_share_percent', pricingText.limitLabel)}
-                {field('min_amount', pricingText.minimumLabel)}
-                {field('effective_from', pricingText.fromLabel, 'date')}
-            </div>
-            <SubmitButton processing={form.processing}>{pricingText.addButton}</SubmitButton>
-        </form>
     );
 }
