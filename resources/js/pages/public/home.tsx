@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ShieldCheck, Wallet } from 'lucide-react';
+import { ChevronRight, ShieldCheck, Wallet } from 'lucide-react';
 import { ButtonLink } from '@/components/button-link';
 import { PageIntro } from '@/components/page-intro';
 import { PageSection } from '@/components/page-section';
@@ -30,38 +30,54 @@ export default function Home() {
                 <p>{home.text}</p>
             </PageIntro>
 
-            <PageSection>
-                <div className="max-w-3xl space-y-4 text-body text-ink">
-                    {home.introduction.map((paragraph) => (
-                        <p key={paragraph}>{paragraph}</p>
-                    ))}
-                </div>
-            </PageSection>
-
-            <PageSection tone="surface" id="our-lending-approach" labelledBy="lending-approach-heading">
-                <p className="text-body font-bold text-ink-muted">{pageNames.lendingApproach}</p>
-                <h2 id="lending-approach-heading" className="mt-2 text-section-heading text-ink">
+            <PageSection id="our-lending-approach" labelledBy="lending-approach-heading">
+                <h2 id="lending-approach-heading" className="text-section-heading text-balance text-ink">
                     {lendingApproach.heading}
                 </h2>
-                <p className="mt-4 max-w-2xl text-body text-ink">{lendingApproach.text}</p>
-                <ul className="mt-8 grid gap-6 md:grid-cols-2">
+                <p className="mt-3 max-w-2xl text-body text-pretty text-ink-muted">{lendingApproach.text}</p>
+                <ul role="list" className="mt-6 grid gap-4 md:grid-cols-2 md:gap-6">
                     {products.map((product) => (
-                        <li key={product.routeName} className="rounded-lg border border-border bg-white p-4 md:p-8">
-                            <span className="mb-4 inline-flex size-11 items-center justify-center rounded-md bg-sky-tint text-emerald-dark">
-                                <product.icon aria-hidden="true" className="size-5" />
-                            </span>
-                            <h3 className="text-card-heading">
-                                <Link
-                                    href={route(product.routeName)}
-                                    className="text-emerald underline underline-offset-4 hover:text-emerald-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
+                        <li key={product.routeName}>
+                            <Link
+                                href={route(product.routeName)}
+                                aria-labelledby={product.routeName}
+                                aria-describedby={`${product.routeName}-description`}
+                                className="group block h-full rounded-lg border border-border bg-white p-4 hover:border-emerald hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald motion-safe:transition-colors sm:p-6"
+                            >
+                                <div className="flex items-center gap-3">
+                                    <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-md bg-sky-tint text-emerald-dark">
+                                        <product.icon aria-hidden="true" className="size-5" />
+                                    </span>
+                                    <h3 id={product.routeName} className="text-card-heading text-emerald-dark">
+                                        {product.title}
+                                    </h3>
+                                    <ChevronRight
+                                        aria-hidden="true"
+                                        className="ml-auto size-5 shrink-0 text-emerald-dark motion-safe:transition-transform motion-safe:group-hover:translate-x-1"
+                                    />
+                                </div>
+                                <p
+                                    id={`${product.routeName}-description`}
+                                    className="mt-4 text-body text-pretty text-ink"
                                 >
-                                    {product.title}
-                                </Link>
-                            </h3>
-                            <p className="mt-3 text-body text-ink">{product.text}</p>
+                                    {product.text}
+                                </p>
+                            </Link>
                         </li>
                     ))}
                 </ul>
+            </PageSection>
+            <PageSection tone="surface" labelledBy="approach-details">
+                <div className="grid gap-4 md:grid-cols-3 md:gap-8">
+                    <h2 id="approach-details" className="text-section-heading text-balance">
+                        {pageNames.lendingApproach}
+                    </h2>
+                    <div className="space-y-4 text-body text-pretty text-ink md:col-span-2">
+                        {home.introduction.map((paragraph) => (
+                            <p key={paragraph}>{paragraph}</p>
+                        ))}
+                    </div>
+                </div>
             </PageSection>
         </PublicLayout>
     );
