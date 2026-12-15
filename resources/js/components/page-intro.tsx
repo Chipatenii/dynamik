@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { PageSection } from '@/components/page-section';
 
 type Props = {
+    tone?: 'white' | 'tint' | 'surface';
     pageName?: string;
     heading: string;
     children?: ReactNode;
@@ -11,10 +12,10 @@ type Props = {
 
 // Keep text and actions first in reading order. The phone image has a height
 // ceiling so it cannot push the next section a full screen away on a tablet.
-export function PageIntro({ pageName, heading, children, actions, image }: Props) {
+export function PageIntro({ tone = 'tint', pageName, heading, children, actions, image }: Props) {
     const photo = image.slice(image.lastIndexOf('/') + 1);
     return (
-        <PageSection tone="tint">
+        <PageSection tone={tone}>
             <div className="grid items-center gap-6 md:grid-cols-2 md:gap-8 xl:gap-12">
                 <div className="min-w-0">
                     <h1 className="text-page-title text-balance text-ink">

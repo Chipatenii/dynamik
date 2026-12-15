@@ -120,6 +120,8 @@ it('uses only the listed interface wording in ui.ts', function (): void {
         'Business',
         'View required documents',
         'Close list',
+        'Employees',
+        'Human resources',
     ]);
 });
 

@@ -44,3 +44,8 @@ export const comparisonText = {
     view: 'View required documents',
     close: 'Close list',
 };
+
+export const employerGroups = {
+    people: 'Employees',
+    hr: 'Human resources',
+};

@@ -191,13 +191,17 @@ export const howToApply = {
 export const employers = {
     heading: 'A practical benefit for your people',
     text: 'We partner with employers through an MOU to give staff access to salary advances with clear terms and agreed repayment arrangements.',
-    benefits: [
-        'A benefit that supports employees between paydays.',
-        'Payroll deduction or direct settlement by the employee.',
-        'Advances capped at a share of net pay after existing loan commitments.',
-        'Clear monthly schedules of advances due for easier processing.',
-        'Employee information handled with care and discretion.',
-    ],
+    benefits: {
+        people: [
+            'A benefit that supports employees between paydays.',
+            'Advances capped at a share of net pay after existing loan commitments.',
+        ],
+        payroll: [
+            'Payroll deduction or direct settlement by the employee.',
+            'Clear monthly schedules of advances due for easier processing.',
+        ],
+        hr: ['Employee information handled with care and discretion.'],
+    },
     // Read in this order: "To partner with us: info@dynamik.co.zm or +260 962 663 638".
     partnerLabel: 'To partner with us',
     partnerEmail: 'info@dynamik.co.zm',
