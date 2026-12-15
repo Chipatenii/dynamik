@@ -18,7 +18,7 @@ const tones = {
 export function PageSection({ tone = 'white', compact = false, id, labelledBy, children }: Props) {
     return (
         <section id={id} aria-labelledby={labelledBy} className={`${tones[tone]} scroll-mt-4`}>
-            <div className={`mx-auto max-w-6xl px-4 md:px-6 ${compact ? 'py-6 md:py-8' : 'py-12 md:py-16'}`}>
+            <div className={`mx-auto max-w-6xl px-4 md:px-6 ${compact ? 'py-6 md:py-8' : 'py-8 md:py-12'}`}>
                 {children}
             </div>
         </section>

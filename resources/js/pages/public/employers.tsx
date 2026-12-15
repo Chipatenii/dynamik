@@ -1,14 +1,17 @@
-import { Mail, Phone } from 'lucide-react';
+import { CalendarDays, ShieldCheck, Users } from 'lucide-react';
 import { ButtonLink } from '@/components/button-link';
+import { PublicContactLinks } from '@/components/public-contact-links';
 import { PageIntro } from '@/components/page-intro';
 import { PageSection } from '@/components/page-section';
 import { employers, pageNames } from '@/content/site';
+import { comparisonText, employerGroups } from '@/content/ui';
 import PublicLayout from '@/layouts/public-layout';
-import { emailHref, telephoneHref } from '@/lib/links';
 
-// Links are at least 44 px tall so they are easy to tap (CLAUDE.md section 6A, rule 9).
-const linkStyle =
-    'inline-flex min-h-11 items-center gap-2 text-emerald underline underline-offset-4 hover:text-emerald-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald';
+const groups = [
+    { title: employerGroups.people, icon: Users, points: employers.benefits.people },
+    { title: comparisonText.payroll, icon: CalendarDays, points: employers.benefits.payroll },
+    { title: employerGroups.hr, icon: ShieldCheck, points: employers.benefits.hr },
+];
 
 export default function Employers() {
     return (
@@ -17,35 +20,32 @@ export default function Employers() {
                 pageName={pageNames.employers}
                 heading={employers.heading}
                 image="/images/employer-partnerships.webp"
+                actions={<ButtonLink href={route('employer.register')}>{employers.button}</ButtonLink>}
             >
                 <p>{employers.text}</p>
             </PageIntro>
 
-            <PageSection tone="surface">
-                <ul className="max-w-3xl list-disc space-y-3 rounded-md border border-border bg-white py-6 pr-6 pl-12 text-body text-ink">
-                    {employers.benefits.map((benefit) => (
-                        <li key={benefit}>{benefit}</li>
-                    ))}
-                </ul>
-            </PageSection>
-
             <PageSection>
-                <p className="text-body text-ink">
-                    <span className="font-bold">{employers.partnerLabel}</span>
-                </p>
-                <p className="mt-2 flex flex-wrap items-center gap-x-3 text-body text-ink">
-                    <a href={emailHref(employers.partnerEmail)} className={linkStyle}>
-                        <Mail aria-hidden="true" className="size-4 shrink-0" />
-                        {employers.partnerEmail}
-                    </a>{' '}
-                    {employers.partnerOr}{' '}
-                    <a href={telephoneHref(employers.partnerPhone)} className={`${linkStyle} tabular-nums`}>
-                        <Phone aria-hidden="true" className="size-4 shrink-0" />
-                        {employers.partnerPhone}
-                    </a>
-                </p>
-                <div className="mt-6">
-                    <ButtonLink href={route('employer.register')}>{employers.button}</ButtonLink>
+                <div className="grid gap-6 md:grid-cols-3 md:gap-8 lg:gap-12">
+                    {groups.map((group) => (
+                        <article key={group.title}>
+                            <h2 className="flex items-center gap-3 text-card-heading text-ink">
+                                <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-md bg-sky-tint text-emerald-dark">
+                                    <group.icon aria-hidden="true" className="size-5" />
+                                </span>
+                                {group.title}
+                            </h2>
+                            <div className="mt-3 space-y-2 text-body text-pretty text-ink-muted">
+                                {group.points.map((benefit) => (
+                                    <p key={benefit}>{benefit}</p>
+                                ))}
+                            </div>
+                        </article>
+                    ))}
+                </div>
+                <div className="mt-8 grid gap-4 border-t border-border pt-6 md:mt-12 md:grid-cols-2 md:items-center md:gap-8">
+                    <h2 className="text-section-heading text-ink">{employers.partnerLabel}</h2>
+                    <PublicContactLinks phones={[employers.partnerPhone]} email={employers.partnerEmail} />
                 </div>
             </PageSection>
         </PublicLayout>

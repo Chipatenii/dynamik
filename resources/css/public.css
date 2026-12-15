@@ -1,0 +1,85 @@
+@layer components {
+    .public-site :is(button:enabled, summary) {
+        cursor: pointer;
+    }
+
+    .public-site :is(.public-action, button[type='submit']:enabled):active {
+        background-color: var(--color-emerald-dark);
+        color: var(--color-white);
+    }
+
+    /* The label responds to a press without shrinking the touch target. */
+    @media (prefers-reduced-motion: no-preference) {
+        .public-site :is(.public-action, button[type='submit']) {
+            transition:
+                background-color 150ms,
+                color 150ms,
+                border-color 150ms;
+            transition-timing-function: var(--default-transition-timing-function);
+        }
+
+        .public-site :is(.public-action, button[type='submit']) > span {
+            transition: transform 150ms var(--default-transition-timing-function);
+        }
+
+        .public-site :is(.public-action, button[type='submit']:enabled):active > span {
+            transform: scale(0.985);
+        }
+
+        .public-reveal {
+            animation: public-enter 160ms var(--default-transition-timing-function);
+        }
+
+        /* Native close still handles focus and Escape. Browsers without discrete
+           transitions simply remove the dialog immediately on close. */
+        .public-dialog,
+        .public-dialog::backdrop {
+            opacity: 0;
+            transition:
+                opacity 180ms,
+                transform 180ms,
+                display 180ms allow-discrete,
+                overlay 180ms allow-discrete;
+            transition-timing-function: var(--default-transition-timing-function);
+        }
+
+        .public-dialog {
+            transform: translateY(1rem);
+        }
+
+        .public-dialog.public-drawer {
+            transform: translateX(100%);
+        }
+
+        .public-dialog[open],
+        .public-dialog[open]::backdrop {
+            opacity: 1;
+        }
+
+        .public-dialog[open] {
+            transform: none;
+        }
+
+        @starting-style {
+            .public-dialog[open],
+            .public-dialog[open]::backdrop {
+                opacity: 0;
+            }
+
+            .public-dialog[open] {
+                transform: translateY(1rem);
+            }
+
+            .public-dialog.public-drawer[open] {
+                transform: translateX(100%);
+            }
+        }
+    }
+}
+
+@keyframes public-enter {
+    from {
+        opacity: 0.65;
+        transform: translateY(4px);
+    }
+}

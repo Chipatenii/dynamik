@@ -34,3 +34,25 @@ export const layoutText = {
     mainNavigation: 'Main',
     footerNavigation: 'Footer',
 };
+
+export const comparisonText = {
+    estimate: 'Estimate charges',
+    payroll: 'Payroll',
+    direct: 'Direct settlement',
+    individual: 'Individual',
+    business: 'Business',
+    view: 'View required documents',
+    close: 'Close list',
+};
+
+export const employerGroups = {
+    people: 'Employees',
+    hr: 'Human resources',
+};
+
+export const lendingQuestions = {
+    assessment: 'How do you assess my application?',
+    identity: 'How do you check my identity?',
+    data: 'How do you handle my information?',
+    collections: 'How do you keep collections fair?',
+};
