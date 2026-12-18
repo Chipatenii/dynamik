@@ -4,13 +4,14 @@ import { type SubmitEvent, useState } from 'react';
 import { PricingVersions } from '@/components/admin/pricing-versions';
 import type { PricingVersion } from '@/types/pricing';
 import { ButtonLink } from '@/components/button-link';
+import { useConfirm } from '@/components/confirm-dialog';
 import { FileField } from '@/components/form/file-field';
 import { StatusMessage } from '@/components/form/status-message';
 import { FormActions } from '@/components/form/form-actions';
 import { SubmitButton } from '@/components/form/submit-button';
 import { TextField } from '@/components/form/text-field';
 import { StatusBadge } from '@/components/status-badge';
-import { employersText } from '@/content/admin';
+import { adminConfirmText, employersText } from '@/content/admin';
 import { documentsText } from '@/content/kyc';
 import AdminLayout from '@/layouts/admin-layout';
 
@@ -66,6 +67,7 @@ function UserRow({ user }: { user: PortalUser }) {
     const toggle = useForm({ active: !user.active });
     const link = useForm({});
     const reset = useForm({});
+    const { ask, dialog } = useConfirm();
 
     return (
         <li className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-4">
@@ -98,9 +100,19 @@ function UserRow({ user }: { user: PortalUser }) {
                     <form
                         onSubmit={(event) => {
                             event.preventDefault();
-                            reset.post(route('admin.employer-users.reset-two-factor', user.id), {
-                                preserveScroll: true,
-                            });
+                            ask(
+                                {
+                                    action: adminConfirmText.resetTwoFactor,
+                                    name: user.name,
+                                    button: employersText.resetTwoFactor,
+                                    variant: 'danger',
+                                },
+                                () => {
+                                    reset.post(route('admin.employer-users.reset-two-factor', user.id), {
+                                        preserveScroll: true,
+                                    });
+                                },
+                            );
                         }}
                     >
                         <SubmitButton processing={reset.processing} variant="danger">
@@ -111,7 +123,17 @@ function UserRow({ user }: { user: PortalUser }) {
                 <form
                     onSubmit={(event) => {
                         event.preventDefault();
-                        toggle.put(route('admin.employer-users.update', user.id), { preserveScroll: true });
+                        ask(
+                            {
+                                action: user.active ? adminConfirmText.turnOffAccess : adminConfirmText.turnOnAccess,
+                                name: user.name,
+                                button: user.active ? employersText.turnOff : employersText.turnOn,
+                                variant: user.active ? 'danger' : 'primary',
+                            },
+                            () => {
+                                toggle.put(route('admin.employer-users.update', user.id), { preserveScroll: true });
+                            },
+                        );
                     }}
                 >
                     <SubmitButton processing={toggle.processing} variant={user.active ? 'danger' : 'secondary'}>
@@ -119,6 +141,7 @@ function UserRow({ user }: { user: PortalUser }) {
                     </SubmitButton>
                 </form>
             </FormActions>
+            {dialog}
         </li>
     );
 }

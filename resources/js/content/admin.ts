@@ -383,6 +383,8 @@ export const advancesText = {
     monthlyRepayment: 'Monthly repayment',
     totalRepayment: 'Total repayment',
     firstRepaymentDate: 'First repayment date',
+    // PHASES.md P1-R1. Approved by Innocent on 18 December 2026.
+    repaymentDate: 'Repayment date',
     finalRepaymentDate: 'Final repayment date',
     payoutDate: 'Payout date',
     expiresAt: 'Offer expires',
@@ -458,4 +460,24 @@ export const deductionsText = {
     amountColumn: 'Amount',
     of: 'of',
     total: 'Total',
+};
+
+// Completes "You are about to ..." in the "Are you sure?" step before each staff decision
+// (PHASES.md P1-R2). Approved by Innocent on 18 December 2026.
+export const adminConfirmText = {
+    approveDocuments: 'approve the documents',
+    returnDocuments: 'return the documents',
+    rejectAccount: 'reject the account',
+    suspendAccount: 'suspend the account',
+    reinstateAccount: 'reinstate the account',
+    approveApplication: 'approve the application',
+    sendBackApplication: 'ask for changes to the application',
+    rejectApplication: 'reject the application',
+    approveAdvance: 'approve the advance',
+    declineAdvance: 'decline the advance',
+    recordPayout: 'record the payout',
+    markPayoutFailed: 'mark the payout as failed',
+    turnOffAccess: 'turn off access',
+    turnOnAccess: 'turn on access',
+    resetTwoFactor: 'reset 2FA',
 };

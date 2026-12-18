@@ -2,6 +2,7 @@ import { Head, usePage } from '@inertiajs/react';
 import { Wallet, Files, Smartphone } from 'lucide-react';
 import { layoutText } from '@/content/ui';
 import type { ReactNode } from 'react';
+import { IdleWarning } from '@/components/idle-warning';
 import { type PortalPage, PortalHeader } from '@/components/portal-header';
 import { dashboardText, portalNavText } from '@/content/borrower';
 
@@ -33,6 +34,7 @@ export default function BorrowerLayout({ title, children }: { title: string; chi
             <main id="main" tabIndex={-1} className="min-w-0 flex-1 wrap-anywhere focus:outline-none">
                 {children}
             </main>
+            <IdleWarning logoutRoute="borrower.logout" />
         </div>
     );
 }

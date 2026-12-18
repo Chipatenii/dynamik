@@ -1,6 +1,7 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import { useId } from 'react';
+import { useConfirm } from '@/components/confirm-dialog';
 import { FigureList } from '@/components/figure-list';
 import { StatusMessage } from '@/components/form/status-message';
 import { FormActions } from '@/components/form/form-actions';
@@ -8,7 +9,7 @@ import { SubmitButton } from '@/components/form/submit-button';
 import { TextField } from '@/components/form/text-field';
 import { PageSection } from '@/components/page-section';
 import { StatusBadge } from '@/components/status-badge';
-import { advanceText, verifyText } from '@/content/borrower';
+import { advanceText, offerConfirmText, verifyText } from '@/content/borrower';
 import BorrowerLayout from '@/layouts/borrower-layout';
 import {
     type AdvanceFigures,
@@ -75,6 +76,7 @@ function AcceptOffer({
     const send = useForm({});
     const accept = useForm({ code: '' });
     const reject = useForm({});
+    const { ask, dialog } = useConfirm();
 
     return (
         <div className="space-y-4">
@@ -128,7 +130,20 @@ function AcceptOffer({
                 <form
                     onSubmit={(event) => {
                         event.preventDefault();
-                        reject.post(route('borrower.advances.offer.reject', advanceId), { preserveScroll: true });
+                        // Rejecting ends the offer for good (PHASES.md P1-R2).
+                        ask(
+                            {
+                                action: offerConfirmText.reject,
+                                final: true,
+                                button: advanceText.reject,
+                                variant: 'danger',
+                            },
+                            () => {
+                                reject.post(route('borrower.advances.offer.reject', advanceId), {
+                                    preserveScroll: true,
+                                });
+                            },
+                        );
                     }}
                 >
                     <SubmitButton processing={reject.processing} variant="danger">
@@ -136,6 +151,7 @@ function AcceptOffer({
                     </SubmitButton>
                 </form>
             </FormActions>
+            {dialog}
         </div>
     );
 }

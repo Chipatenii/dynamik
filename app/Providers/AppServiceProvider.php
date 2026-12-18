@@ -27,11 +27,13 @@ use App\Domain\Notifications\Gateways\LocalScreenSmsGateway;
 use App\Domain\Notifications\Gateways\UnconfiguredSmsGateway;
 use App\Domain\Payouts\Contracts\PayoutGateway;
 use App\Domain\Payouts\Gateways\ManualPayoutGateway;
+use App\Http\Middleware\SignOutWhenIdle;
 use App\Http\Support\BorrowerFlows\PasswordResetFlow;
 use App\Http\Support\FlowState;
 use App\Http\Support\PortalFlows\PortalLoginFlow;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\EloquentUserProvider;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Hashing\Hasher;
@@ -42,6 +44,7 @@ use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
@@ -112,6 +115,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('use-employer-portal', static fn (User $user): bool => $user->type === UserType::Employer
             && $user->is_active
             && EmployerUser::query()->where('user_id', $user->id)->exists());
+
+        // SECURITY.md item 2: each login starts its portal's idle clock afresh.
+        Event::listen(Login::class, SignOutWhenIdle::loggedIn(...));
 
         // Staff pages name a staff member by ID. Only staff accounts are ever found.
         Route::bind('member', static fn (string $value): User => StaffAccounts::find((int) $value) ?? abort(404));

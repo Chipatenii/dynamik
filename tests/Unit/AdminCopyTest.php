@@ -330,6 +330,8 @@ it('uses only the listed wording in the staff portal', function (): void {
         'Monthly repayment',
         'Total repayment',
         'First repayment date',
+        // PHASES.md P1-R1. Approved by Innocent on 18 December 2026.
+        'Repayment date',
         'Final repayment date',
         'Payout date',
         'Offer expires',
@@ -407,6 +409,22 @@ it('uses only the listed wording in the staff portal', function (): void {
         'Past probation',
         'Permanent',
         'Fixed-term',
+        // "Are you sure?" sentences, PHASES.md P1-R2. Approved by Innocent on 18 December 2026.
+        'approve the documents',
+        'return the documents',
+        'reject the account',
+        'suspend the account',
+        'reinstate the account',
+        'approve the application',
+        'ask for changes to the application',
+        'reject the application',
+        'approve the advance',
+        'decline the advance',
+        'record the payout',
+        'mark the payout as failed',
+        'turn off access',
+        'turn on access',
+        'reset 2FA',
     ]);
 });
 

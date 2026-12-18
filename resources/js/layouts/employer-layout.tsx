@@ -2,6 +2,7 @@ import { Head, usePage } from '@inertiajs/react';
 import { LayoutDashboard, Users, ClipboardList, FileText } from 'lucide-react';
 import { layoutText } from '@/content/ui';
 import type { ReactNode } from 'react';
+import { IdleWarning } from '@/components/idle-warning';
 import { PageSection } from '@/components/page-section';
 import { type PortalPage, PortalHeader } from '@/components/portal-header';
 import { employerNavText } from '@/content/employer';
@@ -48,6 +49,7 @@ export default function EmployerLayout({ title, children }: { title: string; chi
                     {children}
                 </PageSection>
             </main>
+            <IdleWarning logoutRoute="employer.logout" />
         </div>
     );
 }

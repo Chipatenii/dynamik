@@ -1,9 +1,10 @@
 import { useForm } from '@inertiajs/react';
 import { type SubmitEvent, useId, useState } from 'react';
+import { useConfirm } from '@/components/confirm-dialog';
 import { FormActions } from '@/components/form/form-actions';
 import { SubmitButton } from '@/components/form/submit-button';
 import { StatusBadge } from '@/components/status-badge';
-import { employeesText } from '@/content/employer';
+import { employeeConfirmText, employeesText } from '@/content/employer';
 import { type AccountStatus, accountStatusTone } from '@/types/kyc';
 
 export type Employee = {
@@ -22,10 +23,27 @@ function Decision({ employee }: { employee: Employee }) {
     const [rejecting, setRejecting] = useState(false);
     const confirm = useForm({});
     const reject = useForm({ reason: '' });
+    const { ask, dialog } = useConfirm();
 
+    // Rejecting is final. Without a reason the server's message asks for one (PHASES.md P1-R2).
     function submitReject(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
-        reject.post(route('employer.employees.reject', employee.id), { preserveScroll: true });
+        const save = () => {
+            reject.post(route('employer.employees.reject', employee.id), { preserveScroll: true });
+        };
+
+        if (reject.data.reason.trim() === '') save();
+        else
+            ask(
+                {
+                    action: employeeConfirmText.reject,
+                    name: employee.name,
+                    final: true,
+                    button: employeesText.reject,
+                    variant: 'danger',
+                },
+                save,
+            );
     }
 
     if (rejecting) {
@@ -69,6 +87,7 @@ function Decision({ employee }: { employee: Employee }) {
                         {employeesText.cancel}
                     </button>
                 </FormActions>
+                {dialog}
             </form>
         );
     }
@@ -78,10 +97,16 @@ function Decision({ employee }: { employee: Employee }) {
             <form
                 onSubmit={(event) => {
                     event.preventDefault();
-                    confirm.post(route('employer.employees.confirm', employee.id), { preserveScroll: true });
+                    ask(
+                        { action: employeeConfirmText.confirm, name: employee.name, button: employeesText.confirm },
+                        () => {
+                            confirm.post(route('employer.employees.confirm', employee.id), { preserveScroll: true });
+                        },
+                    );
                 }}
             >
                 <SubmitButton processing={confirm.processing}>{employeesText.confirm}</SubmitButton>
+                {dialog}
             </form>
             <button
                 type="button"

@@ -248,4 +248,7 @@ export const chargeLabels = {
     monthlyRepayment: 'Monthly repayment',
     totalRepayment: 'Total repayment',
     firstRepaymentDate: 'First repayment date',
+    // Direct settlement is repaid once (PHASES.md P1-R1, the client's request of 16 December 2026).
+    // Approved by Innocent on 18 December 2026.
+    repaymentDate: 'Repayment date',
 };

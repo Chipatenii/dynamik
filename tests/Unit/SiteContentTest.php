@@ -126,6 +126,17 @@ it('uses only the listed interface wording in ui.ts', function (): void {
         'How do you check my identity?',
         'How do you handle my information?',
         'How do you keep collections fair?',
+        // PHASES.md P1-R2 and P1-R3. Approved by Innocent on 18 December 2026.
+        'Are you sure?',
+        'You are about to {action} for {name}.',
+        'You are about to {action}.',
+        'This cannot be undone.',
+        'Go back',
+        'You will be signed out soon',
+        'For your security, you will be signed out in {minutes} minutes because there has been no activity.',
+        'Stay signed in',
+        'Sign out',
+        'You were signed out after {minutes} minutes without activity. Sign in again to continue.',
     ]);
 });
 

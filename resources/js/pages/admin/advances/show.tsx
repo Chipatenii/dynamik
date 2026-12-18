@@ -3,12 +3,13 @@ import { Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ReasonForm } from '@/components/admin/reason-form';
+import { useConfirm } from '@/components/confirm-dialog';
 import { FigureList } from '@/components/figure-list';
 import { StatusMessage } from '@/components/form/status-message';
 import { FormActions } from '@/components/form/form-actions';
 import { SubmitButton } from '@/components/form/submit-button';
 import { type BadgeTone, StatusBadge } from '@/components/status-badge';
-import { accountsText, advancesText, employersText, payoutsText } from '@/content/admin';
+import { accountsText, adminConfirmText, advancesText, employersText, payoutsText } from '@/content/admin';
 import { kycStatusText } from '@/content/kyc';
 import AdminLayout from '@/layouts/admin-layout';
 import {
@@ -91,7 +92,8 @@ function figureRows(figures: AdvanceFigures): [string, string | null][] {
         [advancesText.monthlyRepayment, figures.monthlyRepayment],
         [advancesText.totalRepayment, figures.totalRepayment],
         [advancesText.payoutDate, figures.payoutDate],
-        [advancesText.firstRepaymentDate, figures.firstRepaymentDate],
+        // Direct settlement is repaid once (PHASES.md P1-R1).
+        [figures.payroll ? advancesText.firstRepaymentDate : advancesText.repaymentDate, figures.firstRepaymentDate],
         [advancesText.finalRepaymentDate, figures.finalRepaymentDate],
     ];
 }
@@ -136,6 +138,7 @@ export default function AdvanceShow({
 }: Props) {
     const { errors } = usePage().props;
     const approve = useForm({});
+    const { ask, dialog } = useConfirm();
 
     return (
         <AdminLayout title={`${advancesText.heading} ${advance.name}`}>
@@ -179,7 +182,20 @@ export default function AdvanceShow({
                             <form
                                 onSubmit={(event) => {
                                     event.preventDefault();
-                                    approve.post(route('admin.advances.approve', advance.id), { preserveScroll: true });
+                                    // Approving sends the offer, which cannot be taken back.
+                                    ask(
+                                        {
+                                            action: adminConfirmText.approveAdvance,
+                                            name: advance.name,
+                                            final: true,
+                                            button: advancesText.approve,
+                                        },
+                                        () => {
+                                            approve.post(route('admin.advances.approve', advance.id), {
+                                                preserveScroll: true,
+                                            });
+                                        },
+                                    );
                                 }}
                             >
                                 <SubmitButton processing={approve.processing}>{advancesText.approve}</SubmitButton>
@@ -189,8 +205,14 @@ export default function AdvanceShow({
                                 fieldLabel={advancesText.declineReasonLabel}
                                 cancelLabel={advancesText.cancel}
                                 action={route('admin.advances.decline', advance.id)}
+                                confirmation={{
+                                    action: adminConfirmText.declineAdvance,
+                                    name: advance.name,
+                                    final: true,
+                                }}
                             />
                         </FormActions>
+                        {dialog}
                     </Panel>
                 )}
 

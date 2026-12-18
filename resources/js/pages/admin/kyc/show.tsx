@@ -1,11 +1,12 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { Download } from 'lucide-react';
 import { type SubmitEvent, useId, useState } from 'react';
+import { type Confirmation, useConfirm } from '@/components/confirm-dialog';
 import { StatusMessage } from '@/components/form/status-message';
 import { FormActions } from '@/components/form/form-actions';
 import { SubmitButton } from '@/components/form/submit-button';
 import { StatusBadge } from '@/components/status-badge';
-import { accountsText, kycReviewText } from '@/content/admin';
+import { accountsText, adminConfirmText, kycReviewText } from '@/content/admin';
 import { documentsText, kycStatusText } from '@/content/kyc';
 import AdminLayout from '@/layouts/admin-layout';
 import {
@@ -145,25 +146,31 @@ function FinishButton({
     borrowerId,
     enabled,
     variant,
+    confirmation,
 }: {
     label: string;
     routeName: string;
     borrowerId: number;
     enabled: boolean;
     variant: 'primary' | 'danger';
+    confirmation: Omit<Confirmation, 'button' | 'variant'>;
 }) {
     const form = useForm({});
+    const { ask, dialog } = useConfirm();
 
     return (
         <form
             onSubmit={(event) => {
                 event.preventDefault();
-                form.post(route(routeName, borrowerId));
+                ask({ ...confirmation, button: label, variant }, () => {
+                    form.post(route(routeName, borrowerId));
+                });
             }}
         >
             <SubmitButton processing={form.processing} disabled={!enabled} variant={variant}>
                 {label}
             </SubmitButton>
+            {dialog}
         </form>
     );
 }
@@ -174,15 +181,18 @@ function ReasonAction({
     intro,
     saveLabel,
     action,
+    confirmation,
 }: {
     label: string;
     intro?: string;
     saveLabel: string;
     action: string;
+    confirmation: Omit<Confirmation, 'button' | 'variant'>;
 }) {
     const id = useId();
     const [open, setOpen] = useState(false);
     const form = useForm({ reason: '' });
+    const { ask, dialog } = useConfirm();
 
     if (!open) {
         return (
@@ -205,7 +215,13 @@ function ReasonAction({
         <form
             onSubmit={(event) => {
                 event.preventDefault();
-                form.post(action, { preserveScroll: true });
+                const save = () => {
+                    form.post(action, { preserveScroll: true });
+                };
+
+                // Without a reason the server's message asks for one (PHASES.md P1-R2).
+                if (form.data.reason.trim() === '') save();
+                else ask({ ...confirmation, button: saveLabel, variant: 'danger' }, save);
             }}
             noValidate
             className="space-y-3"
@@ -245,21 +261,26 @@ function ReasonAction({
                     {accountsText.cancel}
                 </button>
             </FormActions>
+            {dialog}
         </form>
     );
 }
 
-function ReinstateButton({ borrowerId }: { borrowerId: number }) {
+function ReinstateButton({ borrowerId, name }: { borrowerId: number; name: string }) {
     const form = useForm({});
+    const { ask, dialog } = useConfirm();
 
     return (
         <form
             onSubmit={(event) => {
                 event.preventDefault();
-                form.post(route('admin.accounts.reinstate', borrowerId), { preserveScroll: true });
+                ask({ action: adminConfirmText.reinstateAccount, name, button: accountsText.reinstate }, () => {
+                    form.post(route('admin.accounts.reinstate', borrowerId), { preserveScroll: true });
+                });
             }}
         >
             <SubmitButton processing={form.processing}>{accountsText.reinstate}</SubmitButton>
+            {dialog}
         </form>
     );
 }
@@ -386,6 +407,7 @@ export default function KycReview({
                                 borrowerId={borrower.id}
                                 enabled={canApprove}
                                 variant="primary"
+                                confirmation={{ action: adminConfirmText.approveDocuments, name: borrower.name }}
                             />
                             <FinishButton
                                 label={kycReviewText.returnDocuments}
@@ -393,6 +415,7 @@ export default function KycReview({
                                 borrowerId={borrower.id}
                                 enabled={canReturn}
                                 variant="danger"
+                                confirmation={{ action: adminConfirmText.returnDocuments, name: borrower.name }}
                             />
                         </FormActions>
                     </section>
@@ -405,6 +428,11 @@ export default function KycReview({
                                 intro={accountsText.rejectIntro}
                                 saveLabel={accountsText.saveReject}
                                 action={route('admin.accounts.reject', borrower.id)}
+                                confirmation={{
+                                    action: adminConfirmText.rejectAccount,
+                                    name: borrower.name,
+                                    final: true,
+                                }}
                             />
                         )}
                         {canSuspend && (
@@ -412,9 +440,10 @@ export default function KycReview({
                                 label={accountsText.suspend}
                                 saveLabel={accountsText.saveSuspend}
                                 action={route('admin.accounts.suspend', borrower.id)}
+                                confirmation={{ action: adminConfirmText.suspendAccount, name: borrower.name }}
                             />
                         )}
-                        {canReinstate && <ReinstateButton borrowerId={borrower.id} />}
+                        {canReinstate && <ReinstateButton borrowerId={borrower.id} name={borrower.name} />}
                     </section>
                 )}
             </div>

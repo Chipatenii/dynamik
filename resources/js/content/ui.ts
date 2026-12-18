@@ -56,3 +56,24 @@ export const lendingQuestions = {
     data: 'How do you handle my information?',
     collections: 'How do you keep collections fair?',
 };
+
+// The "Are you sure?" step before a decision in any portal (PHASES.md P1-R2, the client's
+// request of 16 December 2026). {action} and {name} are filled in by the page. Approved by
+// Innocent on 18 December 2026.
+export const confirmText = {
+    heading: 'Are you sure?',
+    body: 'You are about to {action} for {name}.',
+    bodyNoName: 'You are about to {action}.',
+    final: 'This cannot be undone.',
+    back: 'Go back',
+};
+
+// The warning before a portal signs its user out, and the note on the login page afterwards
+// (PHASES.md P1-R3, SECURITY.md item 2). Approved by Innocent on 18 December 2026.
+export const idleText = {
+    heading: 'You will be signed out soon',
+    body: 'For your security, you will be signed out in {minutes} minutes because there has been no activity.',
+    stay: 'Stay signed in',
+    signOut: 'Sign out',
+    signedOut: 'You were signed out after {minutes} minutes without activity. Sign in again to continue.',
+};

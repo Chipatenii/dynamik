@@ -8,6 +8,7 @@ use App\Http\Middleware\EnsureTwoFactorConfirmed;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\SignOutWhenIdle;
 use App\Http\Support\ErrorPage;
 use App\Support\Text;
 use Illuminate\Foundation\Application;
@@ -35,8 +36,10 @@ return Application::configure(basePath: dirname(__DIR__))
             SecurityHeaders::class,
         ]);
 
-        // 120 requests a minute per user or visitor (SECURITY.md item 7).
+        // 120 requests a minute per user or visitor (SECURITY.md item 7). Idle portal logins
+        // are signed out first (SECURITY.md item 2), before any page or shared data is built.
         $middleware->web(append: [
+            SignOutWhenIdle::class,
             HandleInertiaRequests::class,
             'throttle:web',
         ]);

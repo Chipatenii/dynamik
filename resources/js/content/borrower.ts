@@ -206,3 +206,9 @@ export const payoutAccountText = {
     numberHelper: 'A Zambian number that starts with 07 or 09',
     save: 'Save number',
 };
+
+// Completes "You are about to ..." in the "Are you sure?" step before rejecting an offer
+// (PHASES.md P1-R2). Approved by Innocent on 18 December 2026.
+export const offerConfirmText = {
+    reject: 'reject this offer',
+};

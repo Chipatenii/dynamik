@@ -2,6 +2,7 @@ import { Link, useForm } from '@inertiajs/react';
 import type { SubmitEvent } from 'react';
 import { AuthCard } from '@/components/auth-card';
 import { StatusMessage } from '@/components/form/status-message';
+import { SignedOutNote } from '@/components/signed-out-note';
 import { SubmitButton } from '@/components/form/submit-button';
 import { TextField } from '@/components/form/text-field';
 import { loginText, type Portal, portalPrefix, portalText } from '@/content/portal';
@@ -24,6 +25,7 @@ export default function PortalLogin({ portal }: { portal: Portal }) {
         <AdminGuestLayout title={portalText[portal].loginHeading}>
             <AuthCard heading={portalText[portal].loginHeading}>
                 <StatusMessage />
+                <SignedOutNote />
                 <form onSubmit={submit} noValidate className="space-y-6">
                     <TextField
                         id="email"

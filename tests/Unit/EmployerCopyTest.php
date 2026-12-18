@@ -63,6 +63,9 @@ it('uses only the listed wording', function (): void {
         'of',
         // Employer self-registration (DYN-CR-002, 12 December 2026). Approved by Innocent on 14 December 2026.
         'Your application',
+        // "Are you sure?" sentences, PHASES.md P1-R2. Approved by Innocent on 18 December 2026.
+        'confirm employment',
+        'reject the registration',
     ]);
 });
 

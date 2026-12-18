@@ -157,6 +157,8 @@ it('uses only the listed wording on the borrower screens', function (): void {
         'Mobile money number',
         'A Zambian number that starts with 07 or 09',
         'Save number',
+        // "Are you sure?" sentence, PHASES.md P1-R2. Approved by Innocent on 18 December 2026.
+        'reject this offer',
     ]);
 });
 

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { BrandLogo } from '@/components/brand-logo';
+import { IdleWarning } from '@/components/idle-warning';
 import { isCurrentPage, type PortalPage, PortalHeader, PortalLinks } from '@/components/portal-header';
 import { adminNavText as nav } from '@/content/admin';
 import { layoutText } from '@/content/ui';
@@ -206,6 +207,7 @@ export default function AdminLayout({ title, children }: { title: string; childr
                     {children}
                 </main>
             </div>
+            <IdleWarning logoutRoute="admin.logout" />
         </div>
     );
 }

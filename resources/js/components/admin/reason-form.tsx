@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { useId, useState } from 'react';
+import { type Confirmation, useConfirm } from '@/components/confirm-dialog';
 import { FormActions } from '@/components/form/form-actions';
 import { SubmitButton } from '@/components/form/submit-button';
 
@@ -8,21 +9,26 @@ const dangerButton = `inline-flex min-h-11 w-full items-center justify-center ro
 const secondaryButton = `inline-flex min-h-11 w-full items-center justify-center rounded-md border py-2 text-center sm:w-auto border-emerald bg-white px-6 text-body font-semibold text-emerald hover:border-emerald-dark hover:text-emerald-dark ${focusRing}`;
 
 // A step that needs a reason, such as declining an advance or a failed payout. The button
-// opens the reason field first, so it is never done by one stray tap.
+// opens the reason field first, so it is never done by one stray tap, and once a reason is
+// given the "Are you sure?" step comes before it is saved (PHASES.md P1-R2). Without a
+// reason the server's message asks for one.
 export function ReasonForm({
     label,
     fieldLabel,
     cancelLabel,
     action,
+    confirmation,
 }: {
     label: string;
     fieldLabel: string;
     cancelLabel: string;
     action: string;
+    confirmation: Omit<Confirmation, 'button' | 'variant'>;
 }) {
     const id = useId();
     const [open, setOpen] = useState(false);
     const form = useForm({ reason: '' });
+    const { ask, dialog } = useConfirm();
 
     if (!open) {
         return (
@@ -42,7 +48,12 @@ export function ReasonForm({
         <form
             onSubmit={(event) => {
                 event.preventDefault();
-                form.post(action, { preserveScroll: true });
+                const save = () => {
+                    form.post(action, { preserveScroll: true });
+                };
+
+                if (form.data.reason.trim() === '') save();
+                else ask({ ...confirmation, button: label, variant: 'danger' }, save);
             }}
             noValidate
             className="w-full space-y-3"
@@ -82,6 +93,7 @@ export function ReasonForm({
                     {cancelLabel}
                 </button>
             </FormActions>
+            {dialog}
         </form>
     );
 }

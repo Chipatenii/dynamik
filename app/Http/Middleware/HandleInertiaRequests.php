@@ -87,6 +87,21 @@ class HandleInertiaRequests extends Middleware
 
                 return ['name' => $user->name];
             },
+            // The signed-in portal's idle limit, so the page can warn before SignOutWhenIdle
+            // signs the person out (SECURITY.md item 2, PHASES.md P1-R3).
+            'idle' => function () use ($request): ?array {
+                $guard = SignOutWhenIdle::portal($request)[0] ?? null;
+
+                if ($guard === null || $request->user($guard) === null) {
+                    return null;
+                }
+
+                return [
+                    'portal' => $guard,
+                    'seconds' => SignOutWhenIdle::limitSeconds($guard),
+                    'warningSeconds' => (int) config('identity.idle_warning_seconds'),
+                ];
+            },
         ];
     }
 }

@@ -1,12 +1,13 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { useId } from 'react';
 import { ReasonForm } from '@/components/admin/reason-form';
+import { useConfirm } from '@/components/confirm-dialog';
 import { PageHeading } from '@/components/page-heading';
 import { StatusMessage } from '@/components/form/status-message';
 import { SubmitButton } from '@/components/form/submit-button';
 import { TextField } from '@/components/form/text-field';
 import { StatusBadge } from '@/components/status-badge';
-import { payoutsText } from '@/content/admin';
+import { adminConfirmText, payoutsText } from '@/content/admin';
 import AdminLayout from '@/layouts/admin-layout';
 import type { PayoutAccountState } from '@/types/advance';
 
@@ -35,15 +36,24 @@ type Props = {
 const panel = 'rounded-lg border border-border bg-white p-4 md:p-6';
 
 // Recording one manual payout: the provider's reference and the day the money was sent.
-function RecordPayout({ advanceId, today }: { advanceId: number; today: string }) {
+// A recorded payout cannot be taken back, so it asks first once a reference is given
+// (PHASES.md P1-R2). Without one the server's message asks for it.
+function RecordPayout({ advanceId, name, today }: { advanceId: number; name: string; today: string }) {
     const id = useId();
     const form = useForm({ reference: '', paid_on: today });
+    const { ask, dialog } = useConfirm();
 
     return (
         <form
             onSubmit={(event) => {
                 event.preventDefault();
-                form.post(route('admin.payouts.confirm', advanceId), { preserveScroll: true });
+                const save = () => {
+                    form.post(route('admin.payouts.confirm', advanceId), { preserveScroll: true });
+                };
+
+                if (form.data.reference.trim() === '') save();
+                else
+                    ask({ action: adminConfirmText.recordPayout, name, final: true, button: payoutsText.record }, save);
             }}
             noValidate
             className="grid gap-4 sm:grid-cols-2"
@@ -73,6 +83,7 @@ function RecordPayout({ advanceId, today }: { advanceId: number; today: string }
             <div className="sm:col-span-2">
                 <SubmitButton processing={form.processing}>{payoutsText.record}</SubmitButton>
             </div>
+            {dialog}
         </form>
     );
 }
@@ -168,12 +179,20 @@ export default function Payouts({ today, payouts, accounts }: Props) {
                                         <p className="text-body text-ink">{payoutsText.approvedByYou}</p>
                                     ) : (
                                         <div className="space-y-4">
-                                            <RecordPayout advanceId={payout.advanceId} today={today} />
+                                            <RecordPayout
+                                                advanceId={payout.advanceId}
+                                                name={payout.name}
+                                                today={today}
+                                            />
                                             <ReasonForm
                                                 label={payoutsText.markFailed}
                                                 fieldLabel={payoutsText.failReasonLabel}
                                                 cancelLabel={payoutsText.cancel}
                                                 action={route('admin.payouts.fail', payout.advanceId)}
+                                                confirmation={{
+                                                    action: adminConfirmText.markPayoutFailed,
+                                                    name: payout.name,
+                                                }}
                                             />
                                         </div>
                                     )}

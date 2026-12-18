@@ -1,9 +1,10 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import type { SubmitEvent } from 'react';
+import { useConfirm } from '@/components/confirm-dialog';
 import { StatusMessage } from '@/components/form/status-message';
 import { SubmitButton } from '@/components/form/submit-button';
 import { TextField } from '@/components/form/text-field';
-import { staffAdminText } from '@/content/admin';
+import { adminConfirmText, staffAdminText } from '@/content/admin';
 import AdminLayout from '@/layouts/admin-layout';
 import { type StaffRole, staffRoleLabel } from '@/types/staff';
 
@@ -28,6 +29,7 @@ function MemberActions({ member }: { member: Member }) {
     const { errors } = usePage().props;
     const link = useForm({});
     const reset = useForm({});
+    const { ask, dialog } = useConfirm();
 
     return (
         <section className="space-y-4 rounded-lg border border-border bg-white p-4 md:p-6">
@@ -48,7 +50,17 @@ function MemberActions({ member }: { member: Member }) {
                 <form
                     onSubmit={(event) => {
                         event.preventDefault();
-                        reset.post(route('admin.staff.reset-two-factor', member.id), { preserveScroll: true });
+                        ask(
+                            {
+                                action: adminConfirmText.resetTwoFactor,
+                                name: member.name,
+                                button: staffAdminText.resetTwoFactor,
+                                variant: 'danger',
+                            },
+                            () => {
+                                reset.post(route('admin.staff.reset-two-factor', member.id), { preserveScroll: true });
+                            },
+                        );
                     }}
                     className="space-y-2"
                 >
@@ -58,6 +70,7 @@ function MemberActions({ member }: { member: Member }) {
                     <p className="text-caption text-ink-muted">{staffAdminText.resetTwoFactorHelper}</p>
                 </form>
             )}
+            {dialog}
         </section>
     );
 }
@@ -72,14 +85,33 @@ export default function StaffForm({ member, roles }: Props) {
         active: member?.active ?? true,
     });
     const heading = member === null ? staffAdminText.createHeading : staffAdminText.editHeading;
+    const { ask, dialog } = useConfirm();
 
     function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
 
         if (member === null) {
             form.post(route('admin.staff.store'));
-        } else {
+            return;
+        }
+
+        const save = () => {
             form.put(route('admin.staff.update', member.id));
+        };
+
+        // Turning off a staff member's access blocks them, so it asks first (PHASES.md P1-R2).
+        if (member.active && !form.data.active) {
+            ask(
+                {
+                    action: adminConfirmText.turnOffAccess,
+                    name: member.name,
+                    button: staffAdminText.saveButton,
+                    variant: 'danger',
+                },
+                save,
+            );
+        } else {
+            save();
         }
     }
 
@@ -197,6 +229,7 @@ export default function StaffForm({ member, roles }: Props) {
                     <SubmitButton processing={form.processing}>
                         {member === null ? staffAdminText.createButton : staffAdminText.saveButton}
                     </SubmitButton>
+                    {dialog}
                 </form>
                 {member !== null && <MemberActions member={member} />}
             </div>

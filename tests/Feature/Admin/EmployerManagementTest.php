@@ -239,7 +239,8 @@ it('adds a pricing version that ends the one in force, as exact basis points', f
 });
 
 it('distinguishes current, scheduled and past pricing on the Lusaka start date', function (): void {
-    $this->actingAs(staffMember(), 'staff');
+    $staff = staffMember();
+    $this->actingAs($staff, 'staff');
     $this->post('/admin/pricing', pricingDetails(['effective_from' => '2027-03-25']))->assertSessionHasNoErrors();
 
     $this->get('/admin/pricing')->assertInertia(fn (AssertableInertia $page) => $page
@@ -248,6 +249,9 @@ it('distinguishes current, scheduled and past pricing on the Lusaka start date',
         ->where('versions.1.inForce', true));
 
     $this->travelTo(CarbonImmutable::parse('2027-03-24 22:00:00', 'UTC'));
+    // Months later the staff member has signed in again (SECURITY.md item 2, PHASES.md P1-R3).
+    $this->flushSession();
+    $this->actingAs($staff, 'staff');
     $this->get('/admin/pricing')->assertInertia(fn (AssertableInertia $page) => $page
         ->where('versions.0.scheduled', false)
         ->where('versions.0.inForce', true)
@@ -257,7 +261,8 @@ it('distinguishes current, scheduled and past pricing on the Lusaka start date',
 
 it('shows the default rates for an employer until its own pricing starts', function (): void {
     $employer = Employer::factory()->create();
-    $this->actingAs(staffMember(), 'staff');
+    $staff = staffMember();
+    $this->actingAs($staff, 'staff');
     $this->post("/admin/employers/{$employer->id}/pricing", pricingDetails([
         'service_fee_percent' => '9',
         'effective_from' => '2027-03-25',
@@ -268,6 +273,9 @@ it('shows the default rates for an employer until its own pricing starts', funct
         ->where('pricing.0.scheduled', true));
 
     $this->travelTo(CarbonImmutable::parse('2027-03-25 00:00:00', 'Africa/Lusaka'));
+    // Months later the staff member has signed in again (SECURITY.md item 2, PHASES.md P1-R3).
+    $this->flushSession();
+    $this->actingAs($staff, 'staff');
     $this->get("/admin/employers/{$employer->id}")->assertInertia(fn (AssertableInertia $page) => $page
         ->where('defaultPricing', null)
         ->where('pricing.0.serviceFee', '9%')

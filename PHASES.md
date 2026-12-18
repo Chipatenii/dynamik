@@ -17,15 +17,18 @@ Innocent updates this table as the project moves. Claude reads it before every t
 
 | Item | Status |
 | --- | --- |
-| Current phase | **Phase 1** |
+| Current phase | **Phase 1 corrections** (section 1E). Phase 2 starts once its payment is received. |
+| Phase 1 acceptance | **Accepted by the client** (Innocent, 18 Dec 2026). All Phase 1 payments made, K24,000 in total including the additions (Innocent, 18 Dec 2026). The client asked for one combined review after Phase 2 (16 Dec 2026); other wording changes are kept for that review. |
 | Phase 1 core | Paid (K10,000). Unlocked. |
 | Phase 1 extras (employer setup, employer portal, employer-specific rates) | Paid (K4,500). **Unlocked.** |
 | Company profile and brand identity | Delivered. Not part of the app build. |
-| Phase 2 core | **Locked.** Starts after Phase 1 approval and payment of K10,000. |
-| Phase 2 extras (employer verification, repayment options) | **Locked.** Payable with Phase 2 (K4,000). Loan extensions were replaced by interest-only and early repayment at no extra cost (11 Dec 2026). |
+| Phase 2 price | **K15,000 for all of Phase 2**: the core (2A), the extras (2B) and DYN-CR-003 (2C). Approved by the client (Innocent, 18 Dec 2026). Nothing else is payable for Phase 2. |
+| Phase 2 core | **Locked until the K15,000 payment is received.** |
+| Phase 2 extras (employer verification, repayment options) | **Locked.** Included in the K15,000 Phase 2 price. Loan extensions were replaced by interest-only and early repayment at no extra cost (11 Dec 2026). |
 | Change request DYN-CR-001: Phase 1 additions (K5,500) | Approved 27 Nov 2026. **Paid in full:** K3,000 on 2 Dec 2026 and the K2,500 balance on 11 Dec 2026 (confirmed by Innocent on 12 Dec 2026). **Items C1 to C4 and C7 unlocked.** Items C5 and C6 started on Innocent's go-ahead on 8 Dec 2026 and are built, with the advance model and state machine they need (P2-07, P2-08). See section 1C. |
 | DYN-CR-002: employer self-registration (no charge) | Agreed 9 Dec 2026; fields, documents and approvals confirmed 10 Dec 2026. **Unlocked, priority.** See section 1D. |
-| DYN-CR-003: employer payments (K5,000) | Approved 11 Dec 2026. **Locked**, added to Phase 2 and payable with it. See section 2C. |
+| DYN-CR-003: employer payments | Approved 11 Dec 2026 (quoted at K5,000). **Locked**, now included in the K15,000 Phase 2 price. See section 2C. |
+| Client review points (16 Dec 2026) | Points 4, 5 and 9 are Phase 1 corrections, **unlocked** (Innocent, 18 Dec 2026). Points 3, 7 and 8 wait for the client's answers (asked 18 Dec 2026). Point 1 is not in Phase 2 (Innocent, 18 Dec 2026). See sections 1E and 4. |
 | Phase 3 (collateral-backed loans) | **Not quoted.** Do not build. |
 | Loan rules (`SYSTEM_DESIGN.md` section 5) | All confirmed by 11 Dec 2026, including penalties, repayment options and allocation order. Three small points remain in `SYSTEM_DESIGN.md` section 10. |
 
@@ -43,7 +46,7 @@ Innocent updates this table as the project moves. Claude reads it before every t
 
 **Goal:** a live, branded website and a working borrower and staff account system on the Infratel server. No lending yet.
 
-**Review:** delivered on `staging.dynamik.co.zm` for client testing, target week of 14 December 2026.
+**Review:** delivered on `staging.dynamik.co.zm` for client testing on 14 December 2026. The client sent his points on 16 December 2026 and Phase 1 was accepted (Innocent, 18 Dec 2026). His points are handled in section 1E; a combined review of Phase 1 and Phase 2 follows Phase 2.
 
 ### 1A. Core (unlocked)
 
@@ -102,6 +105,19 @@ Offered to the client at no charge. It extends the existing employer setup and p
 
 **Not included:** online e-signatures (signed agreements and declarations are uploaded as documents), weekly or fortnightly payroll, and anything in the reporting add-ons in section 4.
 
+### 1E. Corrections from the client's review (16 Dec 2026)
+
+The client's points from his email of 16 December 2026, with Innocent's decisions of 18 December 2026. Corrections are part of Phase 1 at no charge.
+
+| ID | Item | Status |
+| --- | --- | --- |
+| P1-R1 | Estimator wording: "Repayment date" for direct settlement advances; payroll advances keep "First repayment date" (point 4) | **Unlocked** |
+| P1-R2 | An "Are you sure?" confirmation before every approval, rejection, block and hold (point 5) | **Unlocked** |
+| P1-R3 | Automatic sign-out after inactivity: staff and employer users after 30 minutes, borrowers after 60 minutes, with a warning shortly before (point 9, as told to the client on 16 Dec 2026). The timeouts are already required by `SECURITY.md` item 2 but only the 60-minute limit is enforced; this adds the 30-minute limit and the warning | **Unlocked** |
+| P1-R4 | Replace "money lending" and "lender" with "Financial Services Provider" under the new Bank of Zambia Act (point 7) | Waiting for the client's exact wording, and whether to show a registration or licence number (asked 18 Dec 2026) |
+
+Other points: duplicate NRC detection (point 2) is already in place, as each NRC can be registered only once. The collateral loan calculator (point 6) belongs to Phase 3. Email login codes (point 1) are not in Phase 2 (section 4). An application fee on interest-only payments (point 3) and the pre-approval form (point 8) wait for the client's answers (asked 18 Dec 2026). Neither is built until he answers and Innocent confirms the scope; until then the confirmed interest-only rule stands (`SYSTEM_DESIGN.md` section 5.9). Other wording changes (point 10) are kept for the combined review after Phase 2.
+
 ### Phase 1 is ready for client review when
 
 - [ ] All unlocked items are built and pass the tests required in `CLAUDE.md` section 10.
@@ -117,7 +133,7 @@ Offered to the client at no charge. It extends the existing employer setup and p
 
 **Goal:** borrowers can apply for and receive payday salary advances, and Dynamik can approve, disburse, collect and report on them. At the end of Phase 2 the system is ready to launch and lend.
 
-**Starts:** after Phase 1 approval and payment of K10,000. **Requires** written answers to the open rules in `SYSTEM_DESIGN.md` section 10 (or Innocent's confirmation of the listed defaults).
+**Starts:** once the K15,000 Phase 2 payment is received (Phase 1 was accepted on 18 Dec 2026). The K15,000 covers all of Phase 2: the core (2A), the extras (2B) and DYN-CR-003 (2C). **Requires** written answers to the open rules in `SYSTEM_DESIGN.md` section 10 (or Innocent's confirmation of the listed defaults).
 
 ### 2A. Core (locked)
 
@@ -140,14 +156,14 @@ Offered to the client at no charge. It extends the existing employer setup and p
 | P2-17 | Mark a borrower as Left (employer or Dynamik, with a reason): borrowing frozen, repayment still possible | `SYSTEM_DESIGN.md` section 6.1 |
 | P2-16 | Loan closure letter (PDF): the borrower downloads it once an advance is fully repaid. No charge (agreed 9 Dec 2026). Wording and signatory from the client | To be added to `SYSTEM_DESIGN.md` with P2-12 statements |
 
-### 2B. Extras (locked, payable with Phase 2: K4,000)
+### 2B. Extras (locked, included in the K15,000 Phase 2 price)
 
 | ID | Item | Design reference |
 | --- | --- | --- |
 | P2-X1 | Employer approval of every advance: confirm employment, amend net pay, accept the employer undertaking, approve or decline in the employer portal | `SYSTEM_DESIGN.md` sections 3 and 6 (Employer check) |
 | P2-X2 | Repayment options: interest-only payments for non-payroll advances (staff alert after 3 in a row), and early or part repayment of payroll advances with keep or shorten tenure and the cut-off blackout. Replaces loan extensions at no extra cost (11 Dec 2026) | `SYSTEM_DESIGN.md` sections 5.9 and 5.10 |
 
-### 2C. DYN-CR-003: employer payments (K5,000, approved 11 Dec 2026, payable with Phase 2)
+### 2C. DYN-CR-003: employer payments (approved 11 Dec 2026, included in the K15,000 Phase 2 price)
 
 | ID | Item | Design reference |
 | --- | --- | --- |
@@ -199,6 +215,7 @@ Do not build any of these. If a task seems to need one, stop and say so.
 | Bank direct debit integration | Quoted once the client's bank is confirmed. |
 | Credit bureau integration | Not quoted. |
 | Detailed reporting add-ons (offered to the client on 9 Dec 2026, quoted separately when he chooses) | Pack A management reports: portfolio summary, overdue loans by age, employer share of the loan book, income from fees and interest, approval funnel, returning borrowers, near-limit applications, staff actions download. Pack B: write-offs, and detailed reconciliation and exception reports (the core employer payments work is now DYN-CR-003). Pack C finance: cash flow forecast (the accounting software export was left out by the client on 11 Dec 2026). Pack D: credit bureau export. |
+| Email login codes for borrowers (client point 1, 16 Dec 2026) | Not in Phase 2 (Innocent, 18 Dec 2026). Needs the app's email sending set up first. |
 | Native Android or iOS apps | The PWA covers the app experience. |
 | Business email setup (info@dynamik.co.zm) | Parked by Innocent; handled separately. |
 | SMS credit | Supplied by Ostento Media Agency (ExciteSMS bundles, sender ID `DYNAMIK`); billed separately from the app build. The ExciteSMS adapter itself is part of P1-11. |

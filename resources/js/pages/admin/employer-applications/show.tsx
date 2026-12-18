@@ -2,13 +2,14 @@ import { Link, useForm, usePage } from '@inertiajs/react';
 import { Download } from 'lucide-react';
 import { type SubmitEvent, useId, useState } from 'react';
 import { ButtonLink } from '@/components/button-link';
+import { type Confirmation, useConfirm } from '@/components/confirm-dialog';
 import { ListMessage } from '@/components/page-heading';
 import { StatusMessage } from '@/components/form/status-message';
 import { FormActions } from '@/components/form/form-actions';
 import { SubmitButton } from '@/components/form/submit-button';
 import { TextField } from '@/components/form/text-field';
 import { type BadgeTone, StatusBadge } from '@/components/status-badge';
-import { kycReviewText } from '@/content/admin';
+import { adminConfirmText, kycReviewText } from '@/content/admin';
 import { employerApplicationsText } from '@/content/admin-employer-applications';
 import { applicationText } from '@/content/employer-application';
 import { documentsText } from '@/content/kyc';
@@ -250,15 +251,18 @@ function ReasonDecision({
     openLabel,
     saveLabel,
     action,
+    confirmation,
 }: {
     intro: string;
     openLabel: string;
     saveLabel: string;
     action: string;
+    confirmation: Omit<Confirmation, 'button' | 'variant'>;
 }) {
     const id = useId();
     const [open, setOpen] = useState(false);
     const form = useForm({ reason: '' });
+    const { ask, dialog } = useConfirm();
 
     return (
         <div className="space-y-3 border-t border-border pt-6">
@@ -267,7 +271,13 @@ function ReasonDecision({
                 <form
                     onSubmit={(event) => {
                         event.preventDefault();
-                        form.post(action, { preserveScroll: true });
+                        const save = () => {
+                            form.post(action, { preserveScroll: true });
+                        };
+
+                        // Without a reason the server's message asks for one (PHASES.md P1-R2).
+                        if (form.data.reason.trim() === '') save();
+                        else ask({ ...confirmation, button: saveLabel, variant: 'danger' }, save);
                     }}
                     noValidate
                     className="space-y-3"
@@ -295,6 +305,7 @@ function ReasonDecision({
                             {kycReviewText.cancel}
                         </button>
                     </FormActions>
+                    {dialog}
                 </form>
             ) : (
                 <button
@@ -311,14 +322,29 @@ function ReasonDecision({
     );
 }
 
-function ApproveForm({ applicationId, canApprove }: { applicationId: number; canApprove: boolean }) {
+function ApproveForm({
+    applicationId,
+    name,
+    canApprove,
+}: {
+    applicationId: number;
+    name: string;
+    canApprove: boolean;
+}) {
     const form = useForm({ incorporation_date: '' });
+    const { ask, dialog } = useConfirm();
 
     return (
         <form
             onSubmit={(event) => {
                 event.preventDefault();
-                form.post(route('admin.employer-applications.approve', applicationId), { preserveScroll: true });
+                const save = () => {
+                    form.post(route('admin.employer-applications.approve', applicationId), { preserveScroll: true });
+                };
+
+                // Without the date the server's message asks for it (PHASES.md P1-R2).
+                if (form.data.incorporation_date === '') save();
+                else ask({ action: adminConfirmText.approveApplication, name, button: text.approveButton }, save);
             }}
             noValidate
             className="space-y-4"
@@ -337,6 +363,7 @@ function ApproveForm({ applicationId, canApprove }: { applicationId: number; can
             <SubmitButton processing={form.processing} disabled={!canApprove}>
                 {text.approveButton}
             </SubmitButton>
+            {dialog}
         </form>
     );
 }
@@ -507,18 +534,20 @@ export default function EmployerApplicationReview({
                             {text.decisionHeading}
                         </h2>
                         <p className="text-body text-ink">{text.decisionIntro}</p>
-                        <ApproveForm applicationId={application.id} canApprove={canApprove} />
+                        <ApproveForm applicationId={application.id} name={title} canApprove={canApprove} />
                         <ReasonDecision
                             intro={text.requestChangesIntro}
                             openLabel={text.requestChangesButton}
                             saveLabel={text.sendBackButton}
                             action={route('admin.employer-applications.request-changes', application.id)}
+                            confirmation={{ action: adminConfirmText.sendBackApplication, name: title }}
                         />
                         <ReasonDecision
                             intro={text.rejectIntro}
                             openLabel={text.rejectButton}
                             saveLabel={text.rejectButton}
                             action={route('admin.employer-applications.reject', application.id)}
+                            confirmation={{ action: adminConfirmText.rejectApplication, name: title, final: true }}
                         />
                     </section>
                 )}

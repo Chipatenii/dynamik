@@ -256,7 +256,12 @@ export function LoanEstimator({ model, earliestDate, latestDate, maxTenureMonths
                         {estimate.monthlyRepayment !== null && (
                             <Row label={chargeLabels.monthlyRepayment} value={estimate.monthlyRepayment} />
                         )}
-                        <Row label={chargeLabels.firstRepaymentDate} value={estimate.firstRepaymentDate} />
+                        {/* Any change to the form clears the estimate, so the repayment type on the
+                            form is always the one these figures were worked out for (PHASES.md P1-R1). */}
+                        <Row
+                            label={payroll ? chargeLabels.firstRepaymentDate : chargeLabels.repaymentDate}
+                            value={estimate.firstRepaymentDate}
+                        />
                     </dl>
                 )}
             </div>

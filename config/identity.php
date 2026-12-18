@@ -49,4 +49,14 @@ return [
         'minutes' => 15,
     ],
 
+    // SECURITY.md item 2: a portal signs its user out after this many minutes without a
+    // request to it. The page warns this many seconds before (PHASES.md P1-R3, Innocent,
+    // 18 Dec 2026). SESSION_LIFETIME (60) still ends any session idle for longer.
+    'idle_minutes' => [
+        'staff' => 30,
+        'employer' => 30,
+        'borrower' => 60,
+    ],
+    'idle_warning_seconds' => 120,
+
 ];

@@ -73,3 +73,10 @@ export const deductionsText = {
     amountColumn: 'Amount',
     of: 'of',
 };
+
+// Completes "You are about to ..." in the "Are you sure?" step before confirming or
+// rejecting an employee (PHASES.md P1-R2). Approved by Innocent on 18 December 2026.
+export const employeeConfirmText = {
+    confirm: 'confirm employment',
+    reject: 'reject the registration',
+};
