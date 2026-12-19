@@ -20,7 +20,9 @@
 | Email | info@dynamik.co.zm |
 | Website | dynamik.co.zm |
 | Facebook | Dynamik Credit Solutions |
-| Money lender's licence | **Do not mention.** The licence is not yet issued. Add only when the client supplies the number. |
+| What Dynamik is | Dynamik Credit Solutions Limited is a Digital Financial Services Provider. Use this exact sentence wherever the site or app describes what the company is (client, 19 Dec 2026). |
+| Words not to use | Never "money lender", "money lending", "money-lending" or "lender" in text users see. They are replaced by "Digital Financial Services Provider" under the new Bank of Zambia Act (client, 16 and 19 Dec 2026). "Lending" in "Responsible lending" and "Our lending approach" stays as written in the profile. |
+| Licence or registration number | **Do not show.** The client gave the wording without a number (19 Dec 2026). Add one only when the client supplies it. |
 
 ---
 
@@ -47,7 +49,7 @@ Based in Ndola, our approach combines clear terms, responsive service and respon
 
 ### Our company
 
-Dynamik is a Zambian money-lending company, incorporated in September 2026 as a private limited liability company. We provide dependable access to credit on clear, fair terms.
+Dynamik Credit Solutions Limited is a Digital Financial Services Provider, incorporated in Zambia in September 2026 as a private limited liability company. We provide dependable access to credit on clear, fair terms.
 
 Our lending rests on two pillars: salary advances for employees of partner organisations, and collateral-backed loans for individuals and businesses.
 
@@ -213,6 +215,7 @@ dynamik.co.zm
 ## 10. Footer
 
 Dynamik Credit Solutions Limited
+Dynamik Credit Solutions Limited is a Digital Financial Services Provider.
 PACRA registration number 120261054996
 Plot 14956, Sesheke Road, Minsundu, Ndola, Zambia
 +260 962 663 638 and +260 977 183 840

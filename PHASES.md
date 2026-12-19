@@ -28,7 +28,7 @@ Innocent updates this table as the project moves. Claude reads it before every t
 | Change request DYN-CR-001: Phase 1 additions (K5,500) | Approved 27 Nov 2026. **Paid in full:** K3,000 on 2 Dec 2026 and the K2,500 balance on 11 Dec 2026 (confirmed by Innocent on 12 Dec 2026). **Items C1 to C4 and C7 unlocked.** Items C5 and C6 started on Innocent's go-ahead on 8 Dec 2026 and are built, with the advance model and state machine they need (P2-07, P2-08). See section 1C. |
 | DYN-CR-002: employer self-registration (no charge) | Agreed 9 Dec 2026; fields, documents and approvals confirmed 10 Dec 2026. **Unlocked, priority.** See section 1D. |
 | DYN-CR-003: employer payments | Approved 11 Dec 2026 (quoted at K5,000). **Locked**, now included in the K15,000 Phase 2 price. See section 2C. |
-| Client review points (16 Dec 2026) | Points 4, 5 and 9 are Phase 1 corrections, **unlocked** (Innocent, 18 Dec 2026). Points 3, 7 and 8 wait for the client's answers (asked 18 Dec 2026). Point 1 is not in Phase 2 (Innocent, 18 Dec 2026). See sections 1E and 4. |
+| Client review points (16 Dec 2026) | Points 4, 5 and 9 are Phase 1 corrections, **unlocked** (Innocent, 18 Dec 2026). The client answered points 3, 7 and 8 on 19 Dec 2026: point 7 is P1-R4, **unlocked**; points 3 and 8 are Phase 2 items at no charge (P2-X2 and P2-18), locked with Phase 2 (Innocent, 19 Dec 2026). Point 1 is not in Phase 2 (Innocent, 18 Dec 2026). See sections 1E and 4. |
 | Phase 3 (collateral-backed loans) | **Not quoted.** Do not build. |
 | Loan rules (`SYSTEM_DESIGN.md` section 5) | All confirmed by 11 Dec 2026, including penalties, repayment options and allocation order. Three small points remain in `SYSTEM_DESIGN.md` section 10. |
 
@@ -114,9 +114,9 @@ The client's points from his email of 16 December 2026, with Innocent's decision
 | P1-R1 | Estimator wording: "Repayment date" for direct settlement advances; payroll advances keep "First repayment date" (point 4) | **Unlocked** |
 | P1-R2 | An "Are you sure?" confirmation before every approval, rejection, block and hold (point 5) | **Unlocked** |
 | P1-R3 | Automatic sign-out after inactivity: staff and employer users after 30 minutes, borrowers after 60 minutes, with a warning shortly before (point 9, as told to the client on 16 Dec 2026). The timeouts are already required by `SECURITY.md` item 2 but only the 60-minute limit is enforced; this adds the 30-minute limit and the warning | **Unlocked** |
-| P1-R4 | Replace "money lending" and "lender" with "Financial Services Provider" under the new Bank of Zambia Act (point 7) | Waiting for the client's exact wording, and whether to show a registration or licence number (asked 18 Dec 2026) |
+| P1-R4 | Company wording under the new Bank of Zambia Act (point 7): "Dynamik Credit Solutions Limited is a Digital Financial Services Provider." (client, 19 Dec 2026). Use it in the About us text and the site footer (`CONTENT.md` sections 2 and 10), and remove "money lender", "money-lending" and "lender" from all text users see. No licence or registration number is shown. Internal names such as the `pending_lender` status stay; their labels must not say "lender" | **Unlocked** (Innocent, 19 Dec 2026) |
 
-Other points: duplicate NRC detection (point 2) is already in place, as each NRC can be registered only once. The collateral loan calculator (point 6) belongs to Phase 3. Email login codes (point 1) are not in Phase 2 (section 4). An application fee on interest-only payments (point 3) and the pre-approval form (point 8) wait for the client's answers (asked 18 Dec 2026). Neither is built until he answers and Innocent confirms the scope; until then the confirmed interest-only rule stands (`SYSTEM_DESIGN.md` section 5.9). Other wording changes (point 10) are kept for the combined review after Phase 2.
+Other points: duplicate NRC detection (point 2) is already in place, as each NRC can be registered only once. The collateral loan calculator (point 6) belongs to Phase 3. Email login codes (point 1) are not in Phase 2 (section 4). The client answered points 3 and 8 on 19 Dec 2026: the application fee on interest-only payments is part of P2-X2 (`SYSTEM_DESIGN.md` section 5.9) and the pre-approval form is P2-18 (`SYSTEM_DESIGN.md` section 6.8). Both are Phase 2 work at no charge and stay locked until Phase 2 starts. Other wording changes (point 10) are kept for the combined review after Phase 2.
 
 ### Phase 1 is ready for client review when
 
@@ -155,13 +155,14 @@ Other points: duplicate NRC detection (point 2) is already in place, as each NRC
 | P2-15 | Daily ledger reconciliation job | `SYSTEM_DESIGN.md` section 7 (`ReconcileLedger`) |
 | P2-17 | Mark a borrower as Left (employer or Dynamik, with a reason): borrowing frozen, repayment still possible | `SYSTEM_DESIGN.md` section 6.1 |
 | P2-16 | Loan closure letter (PDF): the borrower downloads it once an advance is fully repaid. No charge (agreed 9 Dec 2026). Wording and signatory from the client | To be added to `SYSTEM_DESIGN.md` with P2-12 statements |
+| P2-18 | Pre-approval form: a "Pre-approval form required" tick on each employer; when on, a signed pre-approval form must be uploaded with every advance application. The approval process does not change. No charge (client point 8, 19 Dec 2026). Build with P2-04, not before | `SYSTEM_DESIGN.md` section 6.8 |
 
 ### 2B. Extras (locked, included in the K15,000 Phase 2 price)
 
 | ID | Item | Design reference |
 | --- | --- | --- |
 | P2-X1 | Employer approval of every advance: confirm employment, amend net pay, accept the employer undertaking, approve or decline in the employer portal | `SYSTEM_DESIGN.md` sections 3 and 6 (Employer check) |
-| P2-X2 | Repayment options: interest-only payments for non-payroll advances (staff alert after 3 in a row), and early or part repayment of payroll advances with keep or shorten tenure and the cut-off blackout. Replaces loan extensions at no extra cost (11 Dec 2026) | `SYSTEM_DESIGN.md` sections 5.9 and 5.10 |
+| P2-X2 | Repayment options: interest-only payments for non-payroll advances (staff alert after 3 in a row), each paying a new 5% application fee on the amount carried forward (client, 19 Dec 2026), and early or part repayment of payroll advances with keep or shorten tenure and the cut-off blackout. Replaces loan extensions at no extra cost (11 Dec 2026) | `SYSTEM_DESIGN.md` sections 5.9 and 5.10 |
 
 ### 2C. DYN-CR-003: employer payments (approved 11 Dec 2026, included in the K15,000 Phase 2 price)
 

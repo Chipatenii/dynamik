@@ -2,13 +2,13 @@
 
 This file governs how Claude works in this repository. Read it fully before every task. If anything here conflicts with a request, stop and ask before acting.
 
-This app holds borrower identity documents, salary data and money balances for a Zambian lender. A bug here can cost a borrower money, leak an NRC number, or break the law. Correctness and security come before speed, every time.
+This app holds borrower identity documents, salary data and money balances for a Zambian digital financial services provider. A bug here can cost a borrower money, leak an NRC number, or break the law. Correctness and security come before speed, every time.
 
 ---
 
 ## 1. Project context
 
-- **Client:** Dynamik Credit Solutions Limited (Ndola, Zambia), a money lender offering payday salary advances to employees of MOU partner employers.
+- **Client:** Dynamik Credit Solutions Limited (Ndola, Zambia), a Digital Financial Services Provider offering payday salary advances to employees of MOU partner employers. User-facing text never calls Dynamik a money lender or lender (`CONTENT.md` section 0).
 - **Built by:** Innocent Manda t/a Ostento Media Agency.
 - **What it does:** borrowers register (NRC + phone OTP), complete KYC once, apply for advances against their net pay, and repay by payroll deduction or direct settlement. Employers verify their staff through a portal. Dynamik staff review, approve, disburse and collect.
 - **Three portals, one Laravel app:** `/app` (borrowers), `/employer` (employer HR users), `/admin` (Dynamik staff).
@@ -175,7 +175,7 @@ Reference files:
 2. **Colours:** only the brand tokens and the approved functional tokens in `BRAND_UI.md` section 2. Never use Tailwind's default palette classes, hex values written inline in components, or new colours. Sky blue is never used for text.
 3. **Typography:** Open Sans only, using the type scale in `BRAND_UI.md` section 3. Nothing below 14 px.
 4. **Logo:** use only the master logo files in the project root, served from unchanged copies in `public/brand/`. Never redraw, recolour, stretch, rotate or crop the logo, and keep the clear space and minimum sizes.
-5. **Content mirrors the company profile.** Company facts, product descriptions, amounts, tenures, requirements, turnaround times, leadership and contact details come from `CONTENT.md` only. Never write new marketing claims, invent statistics, testimonials or partner names, or mention a money lender's licence.
+5. **Content mirrors the company profile.** Company facts, product descriptions, amounts, tenures, requirements, turnaround times, leadership and contact details come from `CONTENT.md` only. Never write new marketing claims, invent statistics, testimonials or partner names, or show a licence or registration number. Dynamik is described only as "a Digital Financial Services Provider", never a money lender.
 6. **Headings are plain, normal words.** Sentence case in the app. No em dashes, en dashes, colons, semicolons, pipes, arrows, emoji, exclamation marks, slashes or ALL CAPS sentences in any heading, label, button, message, email or SMS. Ranges use "to" ("1 to 12 months"). Full list in `BRAND_UI.md` section 4.
 7. **Money is always shown as `ZMW 0,000.00`** with a plain-language label beside it. One shared formatter (PHP and TypeScript) is the only place this formatting happens.
 8. **Buttons start with a verb** in sentence case ("Apply for a loan", "Repay loan") and show a loading state while working.
@@ -229,6 +229,9 @@ Only these are confirmed. The formulas are in `SYSTEM_DESIGN.md` section 5. Ever
 - **Late penalties:** 3-day grace; from day 4 a daily penalty of (service fee + interest) ÷ 30 on the amount borrowed; the normal monthly charges stop while overdue; total penalties capped at the amount borrowed.
 - **Allocation order:** service fee and interest, then penalties, then the amount borrowed.
 - **No extensions.** Non-payroll advances can pay interest-only (no limit; staff alerted after 3 in a row), which moves the amount borrowed to a due date one month later with a new month of charges.
+- **Interest-only fee (19 Dec 2026):** each interest-only payment also pays, upfront, a new application fee of 5% on the amount carried forward. On K1,000: K150 charges plus K50 fee, so K200 paid now, and K1,150 due a month later (`SYSTEM_DESIGN.md` section 5.9).
+- **Pre-approval form (19 Dec 2026, no charge):** a per-employer setting chosen when Dynamik sets up the employer. When it is on, the borrower must upload a signed pre-approval form with every advance application; when it is off, the upload is not shown. The approval process does not change (`SYSTEM_DESIGN.md` section 6.8).
+- **Company wording (19 Dec 2026):** "Dynamik Credit Solutions Limited is a Digital Financial Services Provider." No licence or registration number is shown.
 - **Payroll advances** can be repaid early, in part or in full, except from the employer's cut-off until payday. Minimum one instalment. The borrower chooses to keep or shorten the tenure; future charges are on the reduced amount. The new schedule applies only once Dynamik records the payment.
 - **Eligibility:** everyone on the employer's payroll except staff on probation. Payroll is monthly only.
 - **Contract end:** the final repayment must fall before the contract end date the employer gives when reviewing each advance.
@@ -244,7 +247,7 @@ If a task touches any of these, implement behind config or a clearly named setti
 
 1. Day numbering for the employer alerts and hold: taken as days after payday (day 4, 7 and 10).
 2. Non-payroll part payments: charges are not recalculated (assumed, not yet confirmed by the client).
-3. Lenco live payouts wait for Dynamik's money lender's licence.
+3. Lenco live payouts wait for Dynamik's licence.
 4. Contract end: whether the final repayment may fall on the contract end date itself. Taken as strictly before until the client confirms (`advances.final_repayment_may_fall_on_contract_end`, Innocent, 11 Dec 2026).
 
 ---
@@ -274,7 +277,7 @@ If a task touches any of these, implement behind config or a clearly named setti
 
 A change is not done until its tests exist and pass.
 
-1. **`LoanCalculator` must have exhaustive unit tests:** minimum amount; application fee; non-payroll charges for 1 day and the longest window; payroll schedules for 1 month and the maximum tenure; the client's example (K1,000, 2 months, payout 10 Nov, payday 25th = K75 + K150, 2 × K612.50); penalties on grace days 3 and 4, at the cap, and with charges stopped while overdue; interest-only rollovers; part repayment with keep and shorten tenure, on and either side of the cut-off; the allocation order; the cut-off on, one day before and one day after; paydays on the 29th to 31st in short months; final-instalment rounding (K2,800 over 12 months = 11 × K233.33 + K233.37); early settlement inside the first period and after later paydays; the 40% rule boundary (exactly at, one ngwee over) with other loans and active advances; month ends, February and leap years.
+1. **`LoanCalculator` must have exhaustive unit tests:** minimum amount; application fee; non-payroll charges for 1 day and the longest window; payroll schedules for 1 month and the maximum tenure; the client's example (K1,000, 2 months, payout 10 Nov, payday 25th = K75 + K150, 2 × K612.50); penalties on grace days 3 and 4, at the cap, and with charges stopped while overdue; interest-only rollovers, including the application fee charged again on the amount carried forward (K1,000: K150 + K50 paid, K1,150 next due); part repayment with keep and shorten tenure, on and either side of the cut-off; the allocation order; the cut-off on, one day before and one day after; paydays on the 29th to 31st in short months; final-instalment rounding (K2,800 over 12 months = 11 × K233.33 + K233.37); early settlement inside the first period and after later paydays; the 40% rule boundary (exactly at, one ngwee over) with other loans and active advances; month ends, February and leap years.
 2. **Every action class** has tests for: the happy path, every disallowed state transition, authorisation failure, and idempotent retry.
 3. **Every money action** has a test asserting the exact ledger entries written and that the ledger sum equals the expected balance.
 4. **Authorisation tests:** borrower A cannot see borrower B; employer X cannot see employer Y's staff; a user without permission gets 403; approver cannot disburse the same advance.

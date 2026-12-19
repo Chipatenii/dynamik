@@ -82,7 +82,7 @@ Code lives in `app/Domain/<Module>`, each with its own models, actions and event
 | Employer portal | Two users per employer, access only to their own staff, confirming new employees at registration, advance schedules | 1 (extra) |
 | Public site | Marketing pages and loan estimator, using the same Pricing code as the real engine | 1 |
 | Affordability | Declared net pay, other loan commitments, officer-confirmed figures, available limit across all active advances | 2 |
-| Applications | Advance request, payslip upload, repayment-date choice, staff review queue | 2 |
+| Applications | Advance request, payslip upload, pre-approval form upload where the employer requires it, repayment-date choice, staff review queue | 2 |
 | Employer verification | Employer approval of every advance: employment confirmation, net pay amendment, undertaking acceptance, approve or decline | 2 (extra) |
 | Decisioning | `RunAdvanceRules` automatic checks, officer review queue for failures | 2 |
 | Offers | Offer with exact charges, borrower acceptance by OTP, expiry | 2 |
@@ -108,7 +108,7 @@ The advance row describes the agreement; the ledger records what actually happen
 | `borrowers` | Borrower profile | `nrc` (encrypted), `nrc_hash` (unique lookup), phone, employer_id, employee number (unique per employer), account status, account status reason (shown to the borrower when rejected or suspended), KYC status, employer_confirmed_by/at, lender_confirmed_by/at |
 | `payout_accounts` | Where advances are paid | borrower_id, provider (MTN, Airtel or Zamtel), number (encrypted), registered name from the provider, name-match result, verified_at |
 | `kyc_documents` | Uploaded identity files | type, private path, SHA-256 hash, review status, rejection reason shown to the borrower, reviewed_by, reviewed_at |
-| `employers` | MOU partners | MOU reference and dates, signed MOU file, payday day-of-month, repayment method, `max_tenure_months`, `payroll_cutoff_days` (default 7), `remittance_due_days` (default 3), `hold_after_days` (default 10), `max_portal_users` (default 2), status (Active, On hold, Inactive), hold reason |
+| `employers` | MOU partners | MOU reference and dates, signed MOU file, payday day-of-month, repayment method, `max_tenure_months`, `payroll_cutoff_days` (default 7), `remittance_due_days` (default 3), `hold_after_days` (default 10), `max_portal_users` (default 2), `pre_approval_form_required` (default false, section 6.8), status (Active, On hold, Inactive), hold reason |
 | `employer_users` | Portal logins | employer_id, user_id, role (HR or payroll), at most `max_portal_users` active per employer (default 2) |
 | `employer_applications` | Self-registration (DYN-CR-002) | the fields in section 6.6, status (Draft, Submitted, Changes requested, Approved, Rejected), reviewer, decision reason, employer_id (set once, when the employer is set up) |
 | `employer_documents` | KYB files | employer_application_id, type, private path, SHA-256 hash, review status |
@@ -116,7 +116,7 @@ The advance row describes the agreement; the ledger records what actually happen
 | `employer_remittances` | Combined payments from an employer | employer_id, payday, amount, proof of payment (private file), received_at, recorded_by |
 | `employer_balance_entries` | Append-only record of what each employer owes | employer_id, entry type (deduction_confirmed, remittance_received, reversal), amount, payday, reverses_entry_id |
 | `pricing_plans` | Rates, default or per employer | employer_id (null = default), `application_fee_bps`, `service_fee_monthly_bps`, `interest_monthly_bps`, `limit_share_bps`, `min_amount_ngwee`, effective_from, effective_to |
-| `affordability_assessments` | Net pay check behind each application | declared net pay, other commitments, confirmed net pay, confirmed_by, payslip document, and the employer's answers from reviewing the advance: past probation (yes or no), employment type (permanent or fixed-term) and contract end date (fixed-term only) |
+| `affordability_assessments` | Net pay check behind each application | declared net pay, other commitments, confirmed net pay, confirmed_by, payslip document, pre-approval form document (only when the employer requires it, section 6.8), and the employer's answers from reviewing the advance: past probation (yes or no), employment type (permanent or fixed-term) and contract end date (fixed-term only) |
 | `advances` | One row per advance | principal, application fee, rate snapshot, repayment method, tenure months, payout date, first deduction date, first period days, total repayment, status, payout reference (the one fixed key every payout attempt carries, section 6.5) |
 | `instalments` | Repayment schedule | advance_id, number, due date, amount, amount paid, status |
 | `advance_events` | Every status change | from, to, actor, reason, timestamp |
@@ -270,8 +270,19 @@ There are **no other caps** (first-advance, per-employer or daily payout limits)
 
 ### 5.9 Interest-only payments (non-payroll advances only)
 
-- On or before the due date, the borrower may pay only the charges due (service fee + interest).
+- On or before the due date, the borrower may pay only the charges due (service fee + interest), **plus a new application fee on the amount carried forward, paid upfront** (client, 16 and 19 Dec 2026). The fee is not deducted from anything, because no new money is paid out.
 - The amount borrowed then moves to a new due date one month later (same day of the month, or the last day if that day does not exist), charged as one full month: `A × r`.
+
+```
+Interest-only payment = Charges due + f × A
+Next amount due       = A + A × r
+```
+
+Client's example (19 Dec 2026): K1,000 borrowed, K950 received at payout. Interest-only payment = K150 + K50 = K200. The K1,000 moves a month, and K1,150 is due then.
+
+- `f` is the advance's snapshotted `application_fee_bps`, never the current pricing.
+- When the interest-only payment is recorded, the ledger gets the `repayment_received` entry, an `application_fee_charged` entry for `f × A`, and `service_fee_charged` and `interest_charged` entries for the new month. The payment clears the charges due first, then the new fee (section 5.11).
+- A payment smaller than the charges due plus the fee is not interest-only. It is a part payment (section 5.11), and the due date does not move.
 - There is no limit on how many times. After 3 interest-only payments in a row on the same advance, Dynamik staff are alerted for review. The borrower is not blocked.
 - The new due date must still fall before the employment contract end date. If it would not, interest-only is not offered.
 - Payroll-deducted advances cannot use interest-only.
@@ -309,7 +320,7 @@ For a non-payroll advance, a part payment that is not interest-only reduces the 
 
 ## 6. Account and advance lifecycle
 
-> Flow approved by the client on 25 November 2026: the employer confirms each employee at registration and approves each advance; the system checks the lender's rules automatically; the borrower accepts the offer; approved advances are paid out by mobile money. Dynamik is notified at every step.
+> Flow approved by the client on 25 November 2026: the employer confirms each employee at registration and approves each advance; the system checks Dynamik's rules automatically; the borrower accepts the offer; approved advances are paid out by mobile money. Dynamik is notified at every step.
 
 ### 6.1 Borrower account
 
@@ -465,6 +476,16 @@ The `PayoutGateway` interface is the same in both stages, so the integration rep
 
 Lines marked not deducted stay owed by the borrower and follow the normal overdue rules (section 5.8).
 
+### 6.8 Pre-approval form (client, 16 and 19 Dec 2026, no charge)
+
+Some employers, such as the civil service, ZAF, ZNS and the Zambia Army, give their staff a signed pre-approval form instead of approving in the portal themselves. The agreed process does not change; this only adds an upload.
+
+- **Setting:** `employers.pre_approval_form_required`, a "Pre-approval form required" tick that staff who manage employers set at set-up (section 6.6) or later on the employer's page. Off by default. Any employer, private or government, can have it. Changes are logged.
+- **Applying:** when it is on, the advance application shows a pre-approval form upload and cannot be submitted without one, on every application. When it is off, the upload is not shown.
+- **File rules:** the same as the payslip (section 8): PDF, JPEG or PNG, size limit, images re-encoded, private disk under a random name, served only through a short-lived signed link to the people allowed to see the advance.
+- **Who sees it:** the employer users reviewing the advance and Dynamik staff. The approval steps, automatic rules, employer deductions and remittances, the MOU and portal users all stay as agreed.
+- **When Dynamik acts for the employer:** for an employer that does not approve in the portal itself, Dynamik staff use the employer portal on its behalf. Each such staff member gets their own named employer user (within `max_portal_users`), never a shared login, so the activity log shows who confirmed or approved and each login keeps its own 2FA.
+
 ---
 
 ## 7. Background jobs and schedules
@@ -585,7 +606,7 @@ Everything runs on one Infratel VM hosted in Zambia (Azure Stack Hub, location "
 
 | # | Question | Affects |
 | --- | --- | --- |
-| 1 | When the money lender's licence is issued (Lenco live payouts wait for it) | P1-C7 |
+| 1 | When Dynamik's licence is issued (Lenco live payouts wait for it) | P1-C7 |
 | 2 | Day numbering for employer alerts and the hold is taken as days after payday (day 4, day 7, day 10), as written in the 11 Dec 2026 email the client agreed to | DYN-CR-003 |
 | 3 | Non-payroll part payments: charges are not recalculated (section 5.11). This was not asked; confirm before building | P2-10 |
 | 4 | Contract end: may the final repayment fall on the contract end date itself? Taken as strictly before until confirmed (`advances.final_repayment_may_fall_on_contract_end`, Innocent, 11 Dec 2026) | P1-C6 |
@@ -617,6 +638,10 @@ Everything runs on one Infratel VM hosted in Zambia (Azure Stack Hub, location "
 | Late penalties | 3-day grace; from day 4 a daily penalty of `A × r ÷ 30` on the amount borrowed; normal charges stop while overdue; capped at the amount borrowed | 10 and 11 Dec 2026 |
 | Extensions | None. Replaced by interest-only payments (non-payroll, no limit, staff alert after 3 in a row) and early or part repayment of payroll advances | 10 and 11 Dec 2026 |
 | Allocation order | Service fee and interest, then penalties, then the amount borrowed | 10 and 11 Dec 2026 |
+| Interest-only fee | Each interest-only payment also pays, upfront, a new 5% application fee on the amount carried forward (K1,000: K150 + K50 now, K1,150 next due) | 16 and 19 Dec 2026 |
+| Company wording | "Dynamik Credit Solutions Limited is a Digital Financial Services Provider." No licence or registration number shown; "money lender" and "lender" are not used in text users see | 16 and 19 Dec 2026 |
+| Pre-approval form | Per-employer setting. When on, a signed pre-approval form is required with every advance application. The approval process does not change. No charge (section 6.8) | 16 and 19 Dec 2026 |
+| Email login codes | Not in Phase 2 (Innocent). Needs the app's email sending set up first | 18 Dec 2026 |
 | Contract expiry | The final repayment must fall before the contract end date the employer gives when reviewing each advance | 10 Dec 2026 |
 | Employee leaves | Employer or Dynamik marks the borrower as Left with a reason; borrowing frozen, repayment still possible; payroll advances recovered from final pay | 10 and 11 Dec 2026 |
 | Eligibility | Everyone on the employer's payroll except staff on probation | 10 Dec 2026 |
