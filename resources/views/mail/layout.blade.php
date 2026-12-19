@@ -20,6 +20,7 @@
                         <tr>
                             <td style="border-top:1px solid #D5DEDA;padding-top:16px;margin-top:32px;font-size:14px;color:#4A5F57;">
                                 {{ __('company.legal_name') }}<br>
+                                {{ __('company.description') }}<br>
                                 {{ __('company.address') }}<br>
                                 {{ __('company.phones') }}<br>
                                 {{ __('company.email') }}

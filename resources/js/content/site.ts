@@ -4,6 +4,8 @@
 
 export const company = {
     registeredName: 'Dynamik Credit Solutions Limited',
+    // What the company is, under the new Bank of Zambia Act (client, 19 December 2026).
+    description: 'Dynamik Credit Solutions Limited is a Digital Financial Services Provider.',
     registration: 'PACRA registration number 120261054996',
     address: 'Plot 14956, Sesheke Road, Minsundu, Ndola, Zambia',
     phones: ['+260 962 663 638', '+260 977 183 840'],
@@ -53,7 +55,7 @@ export const lendingApproach = {
 export const about = {
     companyHeading: 'Our company',
     company: [
-        'Dynamik is a Zambian money-lending company, incorporated in September 2026 as a private limited liability company. We provide dependable access to credit on clear, fair terms.',
+        'Dynamik Credit Solutions Limited is a Digital Financial Services Provider, incorporated in Zambia in September 2026 as a private limited liability company. We provide dependable access to credit on clear, fair terms.',
         'Our lending rests on two pillars: salary advances for employees of partner organisations, and collateral-backed loans for individuals and businesses.',
         "Every product is designed around speed, transparency and responsible lending, with assessment that considers each client's ability to repay.",
     ],

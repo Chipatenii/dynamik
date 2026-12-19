@@ -15,6 +15,8 @@ it('writes the password link email with its button and the company footer', func
         ->toContain('Set your password')
         ->toContain('expires in 30 minutes')
         ->toContain('Dynamik Credit Solutions Limited')
+        // PHASES.md P1-R4: the footer says what the company is (client, 19 December 2026).
+        ->toContain('Dynamik Credit Solutions Limited is a Digital Financial Services Provider.')
         ->toContain('Plot 14956, Sesheke Road, Minsundu, Ndola, Zambia')
         ->toContain('+260 962 663 638 and +260 977 183 840')
         ->toContain('info@dynamik.co.zm');

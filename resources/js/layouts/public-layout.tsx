@@ -392,6 +392,7 @@ export default function PublicLayout({ title, children }: { title: string; child
                 <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 text-body text-ink md:grid-cols-2 md:gap-8 md:px-6 md:py-12">
                     <div className="space-y-2">
                         <p className="font-bold">{company.registeredName}</p>
+                        <p>{company.description}</p>
                         <p className="text-caption text-ink-muted">{company.registration}</p>
                         <address className="mt-4 grid gap-x-6 not-italic sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
                             <p className="col-span-full mb-2 flex items-start gap-3">

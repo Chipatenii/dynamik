@@ -22,7 +22,7 @@
 | Facebook | Dynamik Credit Solutions |
 | What Dynamik is | Dynamik Credit Solutions Limited is a Digital Financial Services Provider. Use this exact sentence wherever the site or app describes what the company is (client, 19 Dec 2026). |
 | Words not to use | Never "money lender", "money lending", "money-lending" or "lender" in text users see. They are replaced by "Digital Financial Services Provider" under the new Bank of Zambia Act (client, 16 and 19 Dec 2026). "Lending" in "Responsible lending" and "Our lending approach" stays as written in the profile. |
-| Licence or registration number | **Do not show.** The client gave the wording without a number (19 Dec 2026). Add one only when the client supplies it. |
+| Licence or registration number | **Do not show** a Bank of Zambia licence or registration number. The client gave the wording without a number (19 Dec 2026). Add one only when the client supplies it. The PACRA company registration number in the footer (section 10) stays (Innocent, 19 Dec 2026). |
 
 ---
 
