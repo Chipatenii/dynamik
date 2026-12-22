@@ -41,7 +41,7 @@ Expect every header above, `Server: nginx` with no version, and no `X-Powered-By
 **What to do**
 
 - Three separate guards and login pages: `borrower` (`/app`), `employer` (`/employer`), `staff` (`/admin`). A session for one guard never grants access to another.
-- **Borrowers:** phone number and password. OTP by SMS on sign-up, password reset and login from a new device.
+- **Borrowers:** phone number and password. At sign-up the phone and the email address are each confirmed with their own code. After that, every code (password reset, login from a new device, offer acceptance) is sent by SMS and by email at the same time; it is one code, and either copy works.
 - **Staff and employer users:** email and password plus mandatory TOTP 2FA (authenticator app), with one-time recovery codes. No login without 2FA once enrolled.
 - **Passwords:** `Password::min(10)->letters()->numbers()` plus a check against a list of common passwords kept on the server, as the default rule. Do not use `uncompromised()`: it sends part of each password's hash to a service outside Zambia, and password data must stay on the Zambian server.
 - **OTP codes:** 6 digits, valid 10 minutes, single use, stored hashed, maximum 5 attempts, then a new code is required.
@@ -162,8 +162,8 @@ Define limiters in `AppServiceProvider` and apply them to routes:
 | Limiter | Limit | Keyed by |
 | --- | --- | --- |
 | `login` | 5 per minute | phone or email + IP |
-| `otp-send` | 3 per 10 minutes | phone number |
-| `otp-verify` | 5 attempts per code | phone number |
+| `otp-send` | 3 per 10 minutes, counting SMS and email together | borrower account (phone number before sign-up) |
+| `otp-verify` | 5 attempts per code | borrower account (phone number before sign-up) |
 | `password-reset` | 3 per hour | phone or email |
 | `application-submit` | 5 per hour | borrower ID |
 | `uploads` | 20 per hour | user ID |

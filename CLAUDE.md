@@ -10,7 +10,7 @@ This app holds borrower identity documents, salary data and money balances for a
 
 - **Client:** Dynamik Credit Solutions Limited (Ndola, Zambia), a Digital Financial Services Provider offering payday salary advances to employees of MOU partner employers. User-facing text never calls Dynamik a money lender or lender (`CONTENT.md` section 0).
 - **Built by:** Innocent Manda t/a Ostento Media Agency.
-- **What it does:** borrowers register (NRC + phone OTP), complete KYC once, apply for advances against their net pay, and repay by payroll deduction or direct settlement. Employers verify their staff through a portal. Dynamik staff review, approve, disburse and collect.
+- **What it does:** borrowers register (NRC, phone and email, each confirmed with a code), complete KYC once, apply for advances against their net pay, and repay by payroll deduction or direct settlement. Employers verify their staff through a portal. Dynamik staff review, approve, disburse and collect.
 - **Three portals, one Laravel app:** `/app` (borrowers), `/employer` (employer HR users), `/admin` (Dynamik staff).
 - **Hosting:** one Infratel VM in Zambia (Ubuntu 24.04, 4 GB RAM, 30 GB OS disk and a 128 GB data disk at `/data`; CPU resize to 4 vCPU being agreed). Live site `dynamik.co.zm`, staging `staging.dynamik.co.zm`. All personal data and backups must stay in Zambia. Details in `SYSTEM_DESIGN.md` section 9.
 - **Source of truth for design:** [`SYSTEM_DESIGN.md`](SYSTEM_DESIGN.md). See section 1A below.
@@ -151,7 +151,7 @@ The rules below are the minimum. `SECURITY.md` is the full checklist: security h
 13. **Never log, dump, print or send to any external service:** NRC numbers, full phone numbers in bulk, bank or mobile money numbers, passwords, OTP codes, salary figures, payslips or tokens. This includes `Log::`, `dd()`, `dump()`, `ray()`, exception messages and queue job payloads.
 14. KYC documents and payslips are stored on the **private** disk only, with random filenames. They are served only through an authorised controller using short-lived signed URLs. Never `public` disk, never a predictable path.
 15. Validate uploads: allowed MIME types (PDF, JPEG, PNG), maximum size, and re-encode images. Never trust the client-supplied filename or extension.
-16. SMS messages contain no NRC, account numbers or balances beyond what the borrower needs. OTP SMS contains the code only.
+16. SMS and email messages contain no NRC, account numbers or balances beyond what the borrower needs. OTP SMS and OTP emails contain the code only.
 17. Do not send personal data to any service hosted outside Zambia. Before integrating any third-party service, ask.
 
 ### Secrets and environment
@@ -195,6 +195,7 @@ Only these are confirmed. The formulas are in `SYSTEM_DESIGN.md` section 5. Ever
 - **Offer expiry:** 24 hours.
 - **Late payout (27 Nov 2026):** if payout happens on a later day than the offer was accepted, the charges and repayment schedule are recalculated from the actual payout date. The rates stay as snapshotted. The offer says the figures are final on the day of payout, and if they change, the borrower gets a message with the new amounts when the payout is confirmed (Innocent, 27 Nov 2026).
 - **Notifications:** Dynamik staff are notified at every step of the account and advance flow.
+- **Email login codes (22 Dec 2026, Phase 1, no charge):** borrowers give an email address at sign-up (required) and confirm it with its own code; after that every borrower code (login from a new device, password reset, offer acceptance) goes to the phone by SMS and to the email at the same time, and either copy works. Email goes through Infratel's Microsoft email service by SMTP (`SYSTEM_DESIGN.md` section 8, `PHASES.md` P1-R5).
 - **KYC:** captured once at registration. Each application needs only the latest 1-month payslip.
 - **Reminders:** 7, 3 and 1 day before each repayment date, and on the day.
 - **SMS provider (4 Dec 2026):** ExciteSMS (Palnet Solutions, Lusaka, hosted in Zambia), behind `SmsGateway`. Sender ID `DYNAMIK`. OTP and transactional messages only, never promotional. Until MTN approves the sender ID, MTN numbers receive nothing; Airtel and Zamtel use a temporary sender name.
@@ -249,6 +250,7 @@ If a task touches any of these, implement behind config or a clearly named setti
 2. Non-payroll part payments: charges are not recalculated (assumed, not yet confirmed by the client).
 3. Lenco live payouts wait for Dynamik's licence.
 4. Contract end: whether the final repayment may fall on the contract end date itself. Taken as strictly before until the client confirms (`advances.final_repayment_may_fall_on_contract_end`, Innocent, 11 Dec 2026).
+5. Email sending: Infratel's Microsoft email service is taken as hosted in Zambia with SMTP sending allowed for the app's mailbox. Confirm both with Infratel before email codes go live (`SYSTEM_DESIGN.md` section 10).
 
 ---
 

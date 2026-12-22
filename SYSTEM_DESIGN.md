@@ -48,7 +48,7 @@ flowchart LR
     end
 
     SMS["SMS gateway<br/>phone + text only"]
-    MAIL["Email (SMTP)<br/>notifications"]
+    MAIL["Infratel Microsoft email (SMTP)<br/>codes and notifications"]
     BK["Infratel backup<br/>in Zambia, nightly"]
 
     B --> N
@@ -75,7 +75,7 @@ Code lives in `app/Domain/<Module>`, each with its own models, actions and event
 
 | Module | Owns | Phase |
 | --- | --- | --- |
-| Identity | Borrower sign-up with NRC and phone OTP, staff and employer logins, roles, 2FA for staff and employers | 1 |
+| Identity | Borrower sign-up with NRC, phone and email, each confirmed by a code, login codes by SMS and email, staff and employer logins, roles, 2FA for staff and employers | 1 |
 | KYC | Identity documents captured once at registration, KYC review and status | 1 |
 | Employers | Employer records, MOU details, fixed payday, repayment method (payroll or direct) | 1 (extra) |
 | Pricing | Default rates plus per-employer overrides of application fee, monthly service fee and interest, limit share, maximum tenure and payroll cut-off, all versioned by effective date | 1 (extra) |
@@ -92,7 +92,7 @@ Code lives in `app/Domain/<Module>`, each with its own models, actions and event
 | Collections | Repayment recording and allocation, arrears, penalties, monthly employer deduction lists | 2 |
 | Repayment options | Interest-only payments for non-payroll advances; early and part repayment of payroll advances with a choice of keeping or shortening the tenure (replaces the Extensions extra, 11 Dec 2026) | 2 (extra) |
 | Employer payments | Employers confirm each payday's deductions, employer balance, proof of payment, combined remittances, late alerts and the automatic hold (DYN-CR-003) | 2 (change request) |
-| Notifications | OTP (phase 1), approval, disbursement and reminder messages (phase 2) | 1 and 2 |
+| Notifications | OTP by SMS and email (phase 1), approval, disbursement and reminder messages (phase 2) | 1 and 2 |
 | Reporting | Disbursements, collections, arrears, per-employer summaries, Excel and PDF export | 2 |
 | Ledger and audit | Append-only money ledger and activity log, used by every module above | 1 |
 
@@ -104,7 +104,7 @@ The advance row describes the agreement; the ledger records what actually happen
 
 | Table | Holds | Key columns |
 | --- | --- | --- |
-| `users` | Every login, with a `type` of borrower, staff or employer | email or phone, password, active flag, 2FA secret (encrypted), 2FA recovery codes (hashed) |
+| `users` | Every login, with a `type` of borrower, staff or employer | email and phone (borrowers need both: email required and confirmed from 22 Dec 2026, P1-R5), password, active flag, 2FA secret (encrypted), 2FA recovery codes (hashed) |
 | `borrowers` | Borrower profile | `nrc` (encrypted), `nrc_hash` (unique lookup), phone, employer_id, employee number (unique per employer), account status, account status reason (shown to the borrower when rejected or suspended), KYC status, employer_confirmed_by/at, lender_confirmed_by/at |
 | `payout_accounts` | Where advances are paid | borrower_id, provider (MTN, Airtel or Zamtel), number (encrypted), registered name from the provider, name-match result, verified_at |
 | `kyc_documents` | Uploaded identity files | type, private path, SHA-256 hash, review status, rejection reason shown to the borrower, reviewed_by, reviewed_at |
@@ -512,7 +512,7 @@ Scheduled jobs only find the work and queue it; queued jobs do the work one adva
 | `GenerateStatement` | Queued on demand | Builds a PDF statement from the ledger |
 | `GenerateClosureLetter` | Queued when an advance becomes Repaid | Builds the loan closure letter PDF (`PHASES.md` P2-16) |
 
-OTP codes go out on a separate high-priority queue so a batch of reminders never delays someone trying to log in.
+OTP codes go out on a separate high-priority queue so a batch of reminders never delays someone trying to log in. A borrower code is sent as two jobs, one SMS and one email, so a slow or failed channel never holds up the other.
 
 ---
 
@@ -521,7 +521,8 @@ OTP codes go out on a separate high-priority queue so a batch of reminders never
 **Access**
 
 - Three login surfaces on separate route groups and guards: `/app` for borrowers, `/employer` for employer users, `/admin` for staff.
-- Borrowers log in with phone and password, with OTP on sign-up, password reset and new devices. Staff and employer users must use 2FA.
+- Borrowers log in with phone and password, with OTP on sign-up, password reset, new devices and offer acceptance. Staff and employer users must use 2FA.
+- **Borrower email and email codes (Innocent, 22 Dec 2026, P1-R5):** sign-up asks for an email address (required, stored in `users.email`, unique) and confirms the phone and the email with a separate code each, so each one is proven. After that, each borrower code is one code, stored hashed, sent by SMS and by email at the same time; either copy can be entered, and the usual expiry, single use and attempt limits apply to the code, not to each copy. The email holds the code only, like the SMS. Borrower accounts made before this change are asked to add and confirm an email at their next login. Email is sent through Infratel's Microsoft email service by SMTP (Laravel's built-in `smtp` mailer, no new package), from a no-reply mailbox on `dynamik.co.zm`, with the credentials only in the server `.env`.
 - Staff roles: Admin, Loan officer, Accounts, Viewer. Approving and disbursing are separate permissions, so one person can't do both on the same advance. Admins also manage employers and pricing and suspend accounts; loan officers review documents and confirm or reject accounts.
 - Employer users are scoped by a global query scope on `employer_id`, with a test that tries to read another employer's staff and must fail.
 - Rate limits on login, OTP and application endpoints.
@@ -610,6 +611,7 @@ Everything runs on one Infratel VM hosted in Zambia (Azure Stack Hub, location "
 | 2 | Day numbering for employer alerts and the hold is taken as days after payday (day 4, day 7, day 10), as written in the 11 Dec 2026 email the client agreed to | DYN-CR-003 |
 | 3 | Non-payroll part payments: charges are not recalculated (section 5.11). This was not asked; confirm before building | P2-10 |
 | 4 | Contract end: may the final repayment fall on the contract end date itself? Taken as strictly before until confirmed (`advances.final_repayment_may_fall_on_contract_end`, Innocent, 11 Dec 2026) | P1-C6 |
+| 5 | Infratel's Microsoft email service: confirm the mailboxes are hosted in Zambia and that SMTP sending is allowed for the app's no-reply mailbox (host, port and TLS). Email codes do not go live until both are confirmed | P1-R5 |
 
 ### Resolved
 
@@ -641,7 +643,7 @@ Everything runs on one Infratel VM hosted in Zambia (Azure Stack Hub, location "
 | Interest-only fee | Each interest-only payment also pays, upfront, a new 5% application fee on the amount carried forward (K1,000: K150 + K50 now, K1,150 next due) | 16 and 19 Dec 2026 |
 | Company wording | "Dynamik Credit Solutions Limited is a Digital Financial Services Provider." No licence or registration number shown; "money lender" and "lender" are not used in text users see | 16 and 19 Dec 2026 |
 | Pre-approval form | Per-employer setting. When on, a signed pre-approval form is required with every advance application. The approval process does not change. No charge (section 6.8) | 16 and 19 Dec 2026 |
-| Email login codes | Not in Phase 2 (Innocent). Needs the app's email sending set up first | 18 Dec 2026 |
+| Email login codes | Added to Phase 1 at no charge (P1-R5). Email required at sign-up; every borrower code goes by SMS and email at the same time. Sent through Infratel's Microsoft email service (Innocent). Replaces the 18 Dec 2026 decision to leave it out | 22 Dec 2026 |
 | Contract expiry | The final repayment must fall before the contract end date the employer gives when reviewing each advance | 10 Dec 2026 |
 | Employee leaves | Employer or Dynamik marks the borrower as Left with a reason; borrowing frozen, repayment still possible; payroll advances recovered from final pay | 10 and 11 Dec 2026 |
 | Eligibility | Everyone on the employer's payroll except staff on probation | 10 Dec 2026 |
