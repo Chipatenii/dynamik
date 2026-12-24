@@ -87,7 +87,7 @@ install_packages() {
     "postgresql-$PG" "postgresql-client-$PG" \
     "php$PHP-fpm" "php$PHP-cli" "php$PHP-pgsql" "php$PHP-mbstring" "php$PHP-xml" "php$PHP-curl" \
     "php$PHP-zip" "php$PHP-intl" "php$PHP-bcmath" "php$PHP-gd" "php$PHP-opcache" \
-    nodejs supervisor ufw fail2ban unattended-upgrades certbot \
+    gnupg nodejs supervisor ufw fail2ban unattended-upgrades certbot \
     git unzip acl rsync apache2-utils
 
   if ! command -v composer >/dev/null; then
@@ -150,6 +150,7 @@ EOF
   install -d -m 755 /opt/dynamik
   install -m 755 "$SCRIPT_DIR/deploy.sh" /opt/dynamik/deploy.sh
   install -m 755 "$SCRIPT_DIR/checks.sh" /opt/dynamik/checks.sh
+  install -m 755 "$SCRIPT_DIR/restore.sh" /opt/dynamik/restore.sh
 }
 
 # ---------------------------------------------------------------------------
@@ -319,6 +320,44 @@ EOF
   chown "$DEPLOY_USER:$DEPLOY_USER" "$shared/.env" "$shared/.env.migrate"
   chmod 600 "$shared/.env" "$shared/.env.migrate"
   unset DB_APP_PASSWORD DB_MIGRATE_PASSWORD
+}
+
+# ---------------------------------------------------------------------------
+# Encrypted backups (SYSTEM_DESIGN.md section 9): a folder only the deploy user can open,
+# and a separate, empty database for restore tests. Its user cannot reach the real database.
+# Also adds the settings to a .env written before backups existed, switched off.
+setup_backups() {
+  local site="$1" prefix="$2"
+  local env_file="$DATA_MOUNT/apps/$site/shared/.env" role="${prefix}_restore"
+
+  log "Backups for $site"
+  # Others may pass through /data/backups but not list it.
+  install -d -m 711 -o root -g root "$DATA_MOUNT/backups"
+  install -d -m 700 -o "$DEPLOY_USER" -g "$DEPLOY_USER" "$DATA_MOUNT/backups/$site"
+  install -d -m 755 /etc/dynamik
+
+  if grep -q '^BACKUP_ENABLED=' "$env_file"; then echo "Already set up."; return; fi
+
+  local restore_pw
+  restore_pw="$(openssl rand -hex 24)"
+  sudo -u postgres psql -v ON_ERROR_STOP=1 -q <<EOF
+SELECT 'CREATE ROLE $role LOGIN' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '$role')\gexec
+ALTER ROLE $role PASSWORD '$restore_pw';
+SELECT 'CREATE DATABASE $role OWNER $role' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '$role')\gexec
+REVOKE ALL ON DATABASE $role FROM PUBLIC;
+EOF
+
+  cat >> "$env_file" <<EOF
+
+# Encrypted backups. Set BACKUP_ENABLED=true once both public keys are in place (RUNBOOK.md).
+BACKUP_ENABLED=false
+BACKUP_PATH=$DATA_MOUNT/backups/$site
+BACKUP_DEVELOPER_LOCK_FILE=/etc/dynamik/backup-developer.asc
+BACKUP_COMPANY_LOCK_FILE=/etc/dynamik/backup-company.asc
+BACKUP_RESTORE_DATABASE=$role
+BACKUP_RESTORE_USERNAME=$role
+BACKUP_RESTORE_PASSWORD=$restore_pw
+EOF
 }
 
 # ---------------------------------------------------------------------------
@@ -617,13 +656,15 @@ main() {
 
   create_site_dirs dynamik
   create_site_dirs dynamik-staging
-  install -d -m 700 -o postgres -g postgres "$DATA_MOUNT/backups"
 
   DB_APP_PASSWORD="" DB_MIGRATE_PASSWORD=""
   create_database dynamik dynamik "$DATA_MOUNT/apps/dynamik/shared"
   [[ -n "$DB_APP_PASSWORD" ]] && write_env dynamik production "https://$PROD_DOMAIN" dynamik dynamik warning
   create_database dynamik_staging dynamik_staging "$DATA_MOUNT/apps/dynamik-staging/shared"
   [[ -n "$DB_APP_PASSWORD" ]] && write_env dynamik-staging staging "https://$STAGING_DOMAIN" dynamik_staging dynamik_staging info
+
+  setup_backups dynamik dynamik
+  setup_backups dynamik-staging dynamik_staging
 
   setup_php
   setup_nginx

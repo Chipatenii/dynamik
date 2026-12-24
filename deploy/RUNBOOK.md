@@ -8,7 +8,7 @@ How to set up the Infratel VM and put the app live on staging, then later on pro
 | Staging | `https://staging.dynamik.co.zm` (behind a browser password) |
 | Production | `https://dynamik.co.zm` |
 | Data disk | 128 GB, mounted at `/data` by `setup.sh` |
-| Scripts | `setup.sh` (once), `deploy.sh` (every release), `checks.sh` (security checks) |
+| Scripts | `setup.sh` (once), `deploy.sh` (every release), `checks.sh` (security checks), `restore.sh` (backups) |
 
 ---
 
@@ -35,7 +35,7 @@ ssh ADMIN@102.210.97.164
 From the `deploy/` folder on your computer:
 
 ```bash
-scp setup.sh deploy.sh checks.sh ADMIN@102.210.97.164:~/
+scp setup.sh deploy.sh checks.sh restore.sh ADMIN@102.210.97.164:~/
 ```
 
 ## 3. Find the data disk
@@ -142,13 +142,138 @@ Production uses the same paths with `dynamik` instead of `dynamik-staging`.
 
 ---
 
+## Backups
+
+Every night at 02:30, and before every deploy, the server saves an encrypted copy of the database, the private documents and the settings in `/data/backups/<site>/<date and time in UTC>/`. Copies are kept for 14 days. Two private keys open them, and either one is enough: the **developer key** and the **Dynamik key**, held by the company. **If both are lost, nobody can open the backups.**
+
+### Switch backups on
+
+**1. Make the developer key, on the developer's own computer.** Choose a strong passphrase when asked.
+
+```bash
+gpg --quick-generate-key "Dynamik backups developer" default default never
+gpg --armor --export "Dynamik backups developer" > backup-developer.asc
+gpg --armor --export-secret-keys "Dynamik backups developer" > backup-developer-PRIVATE.asc
+```
+
+Keep `backup-developer-PRIVATE.asc` on two USB drives in two different places, and the passphrase in a password manager. Then delete that file from the computer.
+
+**2. Make the Dynamik key, with someone from Dynamik present.** They type the passphrase themselves, so the developer never knows it.
+
+```bash
+export GNUPGHOME="$(mktemp -d)"
+gpg --quick-generate-key "Dynamik backups company" default default never
+gpg --armor --export "Dynamik backups company" > backup-company.asc
+gpg --armor --export-secret-keys "Dynamik backups company" > backup-company-PRIVATE.asc
+```
+
+Copy `backup-company-PRIVATE.asc` to two USB drives. Dynamik keeps them in two safe places, such as the CEO's safe and the bank, and the written passphrase in a sealed envelope somewhere else. Check that both drives open, then remove the key from the computer:
+
+```bash
+gpgconf --kill all
+rm -r "$GNUPGHOME" backup-company-PRIVATE.asc
+unset GNUPGHOME
+```
+
+**Never copy a PRIVATE file to the server or send it by email or WhatsApp.** Then copy the two public keys and the new scripts to the server:
+
+```bash
+scp backup-developer.asc backup-company.asc setup.sh deploy.sh checks.sh restore.sh ADMIN@102.210.97.164:~/
+```
+
+**3. On the server**, run setup again. It skips what is done and adds the backup folders and the restore test databases. It restarts PostgreSQL and PHP, so the site pauses for a few seconds.
+
+```bash
+sudo bash setup.sh
+sudo install -m 644 backup-developer.asc backup-company.asc /etc/dynamik/
+```
+
+**4. Turn them on.** For staging:
+
+```bash
+sudo -u deploy sed -i 's/^BACKUP_ENABLED=.*/BACKUP_ENABLED=true/' /data/apps/dynamik-staging/shared/.env
+sudo -iu deploy /opt/dynamik/deploy.sh staging main
+sudo -iu deploy bash -c 'cd /var/www/dynamik-staging/current && php artisan app:backup --check-restore'
+```
+
+The last line must say `Backup finished`. For production, change `dynamik-staging` to `dynamik` in the first command before the first production deploy. Alerts go to `ALERT_EMAIL`, so they need working email. Until then, `/health` is the only alarm.
+
+### Keep a copy of the settings off the server
+
+Do this after the first backup and whenever `.env` changes. The file is already encrypted. Keep it in two places, away from the private keys.
+
+```bash
+ssh deploy@102.210.97.164 'cat $(ls -d /data/backups/dynamik/2*/ | tail -1)settings.tar.gpg' > dynamik-settings.tar.gpg
+```
+
+### Test a restore every month
+
+On your own computer. It opens the newest backup with your key, restores it into the separate test database, prints the number of rows, then deletes the copy. The site is not touched.
+
+```bash
+ssh deploy@102.210.97.164 'cat $(ls -d /data/backups/dynamik/2*/ | tail -1)database.dump.gpg' \
+  | gpg --decrypt \
+  | ssh deploy@102.210.97.164 '/opt/dynamik/restore.sh prod check'
+```
+
+Use `dynamik-staging` and `staging` to test staging.
+
+### Restore for real
+
+This replaces the site's database. List the backups, choose one, and use its folder name in place of `FOLDER`:
+
+```bash
+ssh deploy@102.210.97.164 'ls /data/backups/dynamik-staging'
+
+ssh deploy@102.210.97.164 'cat /data/backups/dynamik-staging/FOLDER/database.dump.gpg' \
+  | gpg --decrypt \
+  | ssh deploy@102.210.97.164 '/opt/dynamik/restore.sh staging database --replace=dynamik_staging'
+
+ssh deploy@102.210.97.164 'cat /data/backups/dynamik-staging/FOLDER/documents.tar.gpg' \
+  | gpg --decrypt \
+  | ssh deploy@102.210.97.164 '/opt/dynamik/restore.sh staging documents'
+```
+
+It backs up the current database first and leaves the site in maintenance mode. Follow the three steps it prints to open the site. For production use `prod`, `dynamik` and `--replace=dynamik`.
+
+**On a new server**, run `setup.sh`, then put back `APP_KEY` and `NRC_HASH_KEY` from the settings copy before restoring. Without the original two keys the restored data cannot be read. To see them on your own computer:
+
+```bash
+gpg --decrypt dynamik-settings.tar.gpg | tar -xO .env | grep -E '^(APP_KEY|NRC_HASH_KEY)='
+```
+
+---
+
+## Changing developer
+
+The old and new developer do this together if they can. If the old developer is not available, Dynamik can still open every backup with the Dynamik key.
+
+1. **Give the new developer access:** GitHub (`Chipatenii/dynamik`), their SSH key on the server for `ADMIN` and `deploy`, the Azure portal, the domain, ExciteSMS and the email service, and a staff account in the app. They read `CLAUDE.md`, `PHASES.md` and `SYSTEM_DESIGN.md` first.
+2. **New developer key:** the new developer makes their own key (step 1 of "Switch backups on") and sends only `backup-developer.asc`. Private keys are never handed over.
+3. **Swap it on the server.** The Dynamik key stays as it is. Staging and production use the same file.
+
+   ```bash
+   sudo install -m 644 backup-developer.asc /etc/dynamik/backup-developer.asc
+   sudo -iu deploy bash -c 'cd /var/www/dynamik/current && php artisan app:backup --check-restore'
+   ```
+
+4. **Prove it:** the new developer runs "Test a restore every month" with their own key.
+5. **Settings copy:** save a new copy off the server, because the old copy opens only with the old developer key or the Dynamik key.
+6. **Alerts:** change `ALERT_EMAIL` in both `.env` files and redeploy.
+7. **Remove the old developer:** their SSH key from `/home/ADMIN/.ssh/authorized_keys` and `/home/deploy/.ssh/authorized_keys`, their accounts in GitHub, Azure, the domain, ExciteSMS and email, and their staff account.
+8. **Change the secrets they have seen:** the database, email and SMS passwords and the staging browser password. **Do not change `APP_KEY` or `NRC_HASH_KEY`:** saved data could no longer be read and duplicate NRC checks would stop working. Changing those is a separate, planned job.
+
+The old key still opens backups made before the swap. The server deletes those after 14 days. Delete any copies kept elsewhere by hand.
+
+---
+
 ## Going live on production (later)
 
 The server is already set up for production. Before the first `deploy.sh prod`:
 
 1. **Mail and alerts set** in `/data/apps/dynamik/shared/.env`: `MAIL_*`, `ALERT_EMAIL` and `EMAIL_CODES_ENABLED=true`.
 2. **SMS working:** the ExciteSMS adapter built, `SMS_DRIVER` set and the API key added. The production deploy runs `php artisan app:check-env` first and stops if anything is missing.
-3. **Nightly backups working:** the `BackupDatabase` job built, and Infratel's backup site details known.
+3. **Nightly backups working:** switched on for `dynamik` (see "Backups"), the settings copy saved in two places, and Infratel's backup site details known. The deploy stops if backups are off.
 4. **Uptime monitor** watching `https://dynamik.co.zm/health`.
 5. **Ian's sign-off** on Phase 1.
 

@@ -77,6 +77,15 @@ if [[ "$target" == "prod" ]]; then
   php artisan app:check-env
 fi
 
+# The old release keeps running until the switch below, so a failed backup stops the deploy
+# with the live site and its database untouched. The first deploy has nothing to back up yet.
+first_deploy=no
+[[ -L "$base/current" ]] || first_deploy=yes
+if [[ "$first_deploy" == "no" ]]; then
+  step "Backing up before the database changes"
+  php artisan app:backup
+fi
+
 step "Running migrations as $MIGRATE_DB_USERNAME"
 # Real environment variables win over .env, so only this command uses the schema owner.
 DB_USERNAME="$MIGRATE_DB_USERNAME" DB_PASSWORD="$MIGRATE_DB_PASSWORD" php artisan migrate --force
@@ -107,6 +116,11 @@ php artisan queue:restart
 
 step "Removing old releases"
 find "$base/releases" -mindepth 1 -maxdepth 1 -type d | sort | head -n -"$KEEP_RELEASES" | xargs -r rm -rf
+
+if [[ "$first_deploy" == "yes" ]]; then
+  step "Taking the first backup"
+  php artisan app:backup || printf '\033[33mWARNING: the site is up but the first backup failed. Fix it before real borrowers register.\033[0m\n'
+fi
 
 step "Checking the site responds"
 code="$(curl -s -o /dev/null -w '%{http_code}' "$url/health" || true)"

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Support\Backup\BackupRunner;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Config;
 
@@ -80,6 +81,11 @@ final class CheckEnv extends Command
             // Staff password links and alerts go by email (P1-08, P1-12).
             'MAIL_MAILER must be smtp' => Config::get('mail.default') === 'smtp',
             'ALERT_EMAIL must be set' => $this->isSet(Config::get('monitoring.alert_email')),
+            // SYSTEM_DESIGN.md section 9: no live site without backups.
+            'BACKUP_ENABLED must be true' => Config::get('backup.enabled') === true,
+            'BACKUP_PATH must be a folder the app can write to' => BackupRunner::hasFolder(),
+            'BACKUP_DEVELOPER_LOCK_FILE and BACKUP_COMPANY_LOCK_FILE must be two different public keys' => BackupRunner::hasPublicKeys(),
+            'BACKUP_RESTORE_DATABASE must be a separate database ending in _restore' => $this->restoreDatabaseIsSeparate($database['database'] ?? null),
             'SMS_DRIVER must be a real SMS provider' => ! in_array(Config::get('sms.driver'), [null, '', 'unconfigured', 'local-screen', 'fake'], true),
             'EXCITESMS_API_KEY must be set' => Config::get('sms.driver') !== 'excitesms' || $this->isSet(Config::get('sms.excitesms.api_key')),
         ];
@@ -114,6 +120,15 @@ final class CheckEnv extends Command
         }
 
         return true;
+    }
+
+    private function restoreDatabaseIsSeparate(mixed $main): bool
+    {
+        $restore = Config::get('backup.restore.database');
+
+        return is_string($restore) && str_ends_with($restore, '_restore') && $restore !== $main
+            && $this->isSet(Config::get('backup.restore.username'))
+            && $this->isSet(Config::get('backup.restore.password'));
     }
 
     private function isSet(mixed $value): bool

@@ -17,6 +17,11 @@ Artisan::command('inspire', function () {
 Schedule::call(new RecordHeartbeat)->everyMinute()->name('RecordHeartbeat')->withoutOverlapping();
 Schedule::command('app:check-disk')->hourly()->timezone('Africa/Lusaka')->name('CheckDiskUsage')->withoutOverlapping();
 
+// The Sunday backup is also restored into a separate database and compared. The lock ends
+// after three hours, so a night that was cut off never blocks the next one.
+Schedule::command('app:backup')->days([1, 2, 3, 4, 5, 6])->at('02:30')->timezone('Africa/Lusaka')->name('BackupDatabase')->withoutOverlapping(180)->runInBackground();
+Schedule::command('app:backup --check-restore')->weeklyOn(0, '02:30')->timezone('Africa/Lusaka')->name('BackupDatabaseWithRestoreCheck')->withoutOverlapping(180)->runInBackground();
+
 // SYSTEM_DESIGN.md section 7. Lusaka time. They only find the work and queue it.
 Schedule::job(new ExpireOffers)->everyFifteenMinutes()->name('ExpireOffers')->withoutOverlapping();
 Schedule::job(new BuildDeductionSchedules)->dailyAt('00:30')->timezone('Africa/Lusaka')->name('BuildDeductionSchedules')->withoutOverlapping();

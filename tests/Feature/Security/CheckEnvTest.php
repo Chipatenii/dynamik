@@ -2,12 +2,18 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\File;
+
 // SECURITY.md item 10. Fake values only.
 
 const CHECK_ENV_APP_KEY = 'base64:ZmFrZS1hcHAta2V5LWZvci10ZXN0cy1vbmx5LTAwMDA=';
 
 function useProductionSettings(): void
 {
+    $root = useBackupFolders();
+    // The settings are only read, so the folders can go when the test ends.
+    test()->backupRoot = $root;
+
     app()['env'] = 'production';
 
     config([
@@ -28,8 +34,16 @@ function useProductionSettings(): void
         'sms.driver' => 'a-real-provider',
         'mail.default' => 'smtp',
         'monitoring.alert_email' => 'alerts@example.com',
+        'database.connections.pgsql.database' => 'dynamik',
+        'backup.restore.database' => 'dynamik_restore',
+        'backup.restore.username' => 'dynamik_restore',
+        'backup.restore.password' => 'tests-only-password-not-real',
     ]);
 }
+
+afterEach(function (): void {
+    File::deleteDirectory($this->backupRoot);
+});
 
 it('passes with the production settings', function (): void {
     useProductionSettings();
@@ -58,6 +72,12 @@ it('fails and names each wrong or missing setting', function (string $key, mixed
     ['logging.channels.stack.channels', ['daily', 'single'], 'LOG_LEVEL must be warning'],
     ['logging.channels.stack.channels', ['single'], 'LOG_STACK must be daily'],
     ['monitoring.alert_email', null, 'ALERT_EMAIL must be set'],
+    ['backup.enabled', false, 'BACKUP_ENABLED must be true'],
+    ['backup.path', null, 'BACKUP_PATH must be a folder the app can write to'],
+    ['backup.public_keys.developer', null, 'BACKUP_DEVELOPER_LOCK_FILE and BACKUP_COMPANY_LOCK_FILE must be two different public keys'],
+    ['backup.public_keys.company', null, 'BACKUP_DEVELOPER_LOCK_FILE and BACKUP_COMPANY_LOCK_FILE must be two different public keys'],
+    ['backup.restore.database', 'dynamik', 'BACKUP_RESTORE_DATABASE must be a separate database ending in _restore'],
+    ['backup.restore.username', null, 'BACKUP_RESTORE_DATABASE must be a separate database ending in _restore'],
     ['database.connections.pgsql.host', '10.0.0.5', 'DB_HOST must be 127.0.0.1'],
     ['database.connections.pgsql.username', 'postgres', 'DB_USERNAME must be dynamik_app'],
     ['hashing.driver', 'bcrypt', 'HASH_DRIVER must be argon2id'],

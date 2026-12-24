@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Support\Backup\LastBackup;
 use App\Support\Monitoring\Heartbeat;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Config;
@@ -12,7 +13,8 @@ use Throwable;
 
 /**
  * SYSTEM_DESIGN.md section 9: an uptime monitor checks this page and alerts when the
- * site, the database, a queue or the scheduler stops. It answers with ok or fail for each
+ * site, the database, a queue, the scheduler
+ * or the backups stop. It answers with ok or fail for each
  * part, and nothing else.
  */
 final class HealthController
@@ -25,6 +27,10 @@ final class HealthController
             if (is_string($queue)) {
                 $checks['queue_'.$queue] = Heartbeat::isFresh('queue:'.$queue);
             }
+        }
+
+        if (Config::boolean('backup.enabled')) {
+            $checks['backup'] = LastBackup::isGood();
         }
 
         $healthy = ! in_array(false, $checks, true);

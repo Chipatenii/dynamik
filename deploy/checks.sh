@@ -56,6 +56,18 @@ else
 fi
 
 echo
+echo "Item 4: backups"
+backup_path="$(env_value BACKUP_PATH)"
+check "backups are switched on" test "$(env_value BACKUP_ENABLED)" = "true"
+check "backup folder is 700 and owned by deploy" test "$(stat -c '%a %U' "$backup_path" 2>/dev/null)" = "700 deploy"
+for holder in DEVELOPER COMPANY; do
+  check "backup key on the server is the public half only (${holder,,})" bash -c 'grep -q "BEGIN PGP PUBLIC KEY BLOCK" "$1" && ! grep -q "PRIVATE KEY" "$1"' _ "$(env_value "BACKUP_${holder}_LOCK_FILE")"
+done
+check "the developer and company backup keys differ" bash -c '! cmp -s "$1" "$2"' _ "$(env_value BACKUP_DEVELOPER_LOCK_FILE)" "$(env_value BACKUP_COMPANY_LOCK_FILE)"
+check "no private key in the deploy user's keyring" bash -c '[ -z "$(sudo -iu deploy gpg --list-secret-keys 2>/dev/null)" ]'
+check "a finished backup from the last 26 hours" bash -c '[ -n "$(find "$1" -mindepth 2 -maxdepth 2 -name SHA256SUMS -not -path "*/.*" -mmin -1560 2>/dev/null)" ]' _ "$backup_path"
+
+echo
 echo "Item 10: environment"
 check ".env is 600 and owned by deploy" test "$(stat -c '%a %U' "$env_file")" = "600 deploy"
 check "APP_DEBUG is false" test "$(env_value APP_DEBUG)" = "false"
