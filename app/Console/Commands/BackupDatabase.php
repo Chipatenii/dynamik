@@ -7,8 +7,9 @@ namespace App\Console\Commands;
 use App\Mail\BackupFailedAlert;
 use App\Support\Backup\BackupFailed;
 use App\Support\Backup\BackupRunner;
-use App\Support\Backup\BackupStep;
 use App\Support\Backup\LastBackup;
+use App\Support\LusakaTime;
+use App\Support\Text;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
@@ -36,10 +37,7 @@ final class BackupDatabase extends Command
         try {
             $folder = $backup->run((bool) $this->option('check-restore'));
         } catch (BackupFailed $e) {
-            return $this->reportFailure($e->step, $e->reason);
-        } catch (Throwable $e) {
-            // The message of a database error can quote rows, so only its kind is kept.
-            return $this->reportFailure(BackupStep::Finish, $e::class);
+            return $this->reportFailure($e);
         }
 
         $this->info("Backup finished: {$folder}");
@@ -47,10 +45,12 @@ final class BackupDatabase extends Command
         return self::SUCCESS;
     }
 
-    private function reportFailure(BackupStep $step, string $reason): int
+    private function reportFailure(BackupFailed $failure): int
     {
-        Log::error('The backup failed.', ['step' => $step->value, 'reason' => $reason]);
-        $this->error("Backup failed at {$step->value}: {$reason}.");
+        Log::error('The backup failed.', ['step' => $failure->step->value, 'reason' => $failure->reason->value, 'detail' => $failure->detail]);
+        $this->error($failure->step->alert());
+        $this->line($failure->reason->alert());
+        $this->line("Detail: {$failure->detail}");
 
         $address = Config::get('monitoring.alert_email');
 
@@ -61,12 +61,29 @@ final class BackupDatabase extends Command
         }
 
         try {
-            Mail::to($address)->send(new BackupFailedAlert($step, LastBackup::finishedAt()));
+            Mail::to($address)->send(new BackupFailedAlert($failure->step, $failure->reason, $failure->detail, $this->lastBackup()));
         } catch (Throwable $e) {
             Log::error('The backup alert could not be emailed.', ['reason' => $e::class]);
             $this->error('The alert could not be emailed.');
         }
 
         return self::FAILURE;
+    }
+
+    /**
+     * The date is kept in the database, which may be the very thing that is down. The alert
+     * must still go out then.
+     */
+    private function lastBackup(): string
+    {
+        try {
+            $finished = LastBackup::finishedAt();
+        } catch (Throwable) {
+            return Text::get('monitoring.backup_last_unknown');
+        }
+
+        return $finished === null
+            ? Text::get('monitoring.backup_none')
+            : Text::get('monitoring.backup_last', ['date' => LusakaTime::formatForText($finished)]);
     }
 }

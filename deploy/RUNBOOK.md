@@ -144,7 +144,9 @@ Production uses the same paths with `dynamik` instead of `dynamik-staging`.
 
 ## Backups
 
-Every night at 02:30, and before every deploy, the server saves an encrypted copy of the database, the private documents and the settings in `/data/backups/<site>/<date and time in UTC>/`. Copies are kept for 14 days. Two private keys open them, and either one is enough: the **developer key** and the **Dynamik key**, held by the company. **If both are lost, nobody can open the backups.**
+Backups run on production only. Staging holds test data, so it is not backed up.
+
+Every night at 02:30, and before every production deploy, the server saves an encrypted copy of the database, the private documents and the settings in `/data/backups/dynamik/<date and time in UTC>/`. Copies are kept for 14 days. Two private keys open them, and either one is enough: the **developer key** and the **Dynamik key**, held by the company. **If both are lost, nobody can open the backups.**
 
 ### Switch backups on
 
@@ -181,22 +183,20 @@ unset GNUPGHOME
 scp backup-developer.asc backup-company.asc setup.sh deploy.sh checks.sh restore.sh ADMIN@102.210.97.164:~/
 ```
 
-**3. On the server**, run setup again. It skips what is done and adds the backup folders and the restore test databases. It restarts PostgreSQL and PHP, so the site pauses for a few seconds.
+**3. On the server**, run setup again. It skips what is done and adds the backup folder and the restore test database for production. It restarts PostgreSQL and PHP, so the site pauses for a few seconds.
 
 ```bash
 sudo bash setup.sh
 sudo install -m 644 backup-developer.asc backup-company.asc /etc/dynamik/
 ```
 
-**4. Turn them on.** For staging:
+**4. Turn them on**, before the first production deploy:
 
 ```bash
-sudo -u deploy sed -i 's/^BACKUP_ENABLED=.*/BACKUP_ENABLED=true/' /data/apps/dynamik-staging/shared/.env
-sudo -iu deploy /opt/dynamik/deploy.sh staging main
-sudo -iu deploy bash -c 'cd /var/www/dynamik-staging/current && php artisan app:backup --check-restore'
+sudo -u deploy sed -i 's/^BACKUP_ENABLED=.*/BACKUP_ENABLED=true/' /data/apps/dynamik/shared/.env
 ```
 
-The last line must say `Backup finished`. For production, change `dynamik-staging` to `dynamik` in the first command before the first production deploy. Alerts go to `ALERT_EMAIL`, so they need working email. Until then, `/health` is the only alarm.
+Alerts go to `ALERT_EMAIL`, so they need working email. Until then, `/health` is the only alarm. The first restore test is in "Going live on production".
 
 ### Keep a copy of the settings off the server
 
@@ -216,25 +216,23 @@ ssh deploy@102.210.97.164 'cat $(ls -d /data/backups/dynamik/2*/ | tail -1)datab
   | ssh deploy@102.210.97.164 '/opt/dynamik/restore.sh prod check'
 ```
 
-Use `dynamik-staging` and `staging` to test staging.
-
 ### Restore for real
 
 This replaces the site's database. List the backups, choose one, and use its folder name in place of `FOLDER`:
 
 ```bash
-ssh deploy@102.210.97.164 'ls /data/backups/dynamik-staging'
+ssh deploy@102.210.97.164 'ls /data/backups/dynamik'
 
-ssh deploy@102.210.97.164 'cat /data/backups/dynamik-staging/FOLDER/database.dump.gpg' \
+ssh deploy@102.210.97.164 'cat /data/backups/dynamik/FOLDER/database.dump.gpg' \
   | gpg --decrypt \
-  | ssh deploy@102.210.97.164 '/opt/dynamik/restore.sh staging database --replace=dynamik_staging'
+  | ssh deploy@102.210.97.164 '/opt/dynamik/restore.sh prod database --replace=dynamik'
 
-ssh deploy@102.210.97.164 'cat /data/backups/dynamik-staging/FOLDER/documents.tar.gpg' \
+ssh deploy@102.210.97.164 'cat /data/backups/dynamik/FOLDER/documents.tar.gpg' \
   | gpg --decrypt \
-  | ssh deploy@102.210.97.164 '/opt/dynamik/restore.sh staging documents'
+  | ssh deploy@102.210.97.164 '/opt/dynamik/restore.sh prod documents'
 ```
 
-It backs up the current database first and leaves the site in maintenance mode. Follow the three steps it prints to open the site. For production use `prod`, `dynamik` and `--replace=dynamik`.
+It backs up the current database first and leaves the site in maintenance mode. Follow the three steps it prints to open the site.
 
 **On a new server**, run `setup.sh`, then put back `APP_KEY` and `NRC_HASH_KEY` from the settings copy before restoring. Without the original two keys the restored data cannot be read. To see them on your own computer:
 
@@ -250,7 +248,7 @@ The old and new developer do this together if they can. If the old developer is 
 
 1. **Give the new developer access:** GitHub (`Chipatenii/dynamik`), their SSH key on the server for `ADMIN` and `deploy`, the Azure portal, the domain, ExciteSMS and the email service, and a staff account in the app. They read `CLAUDE.md`, `PHASES.md` and `SYSTEM_DESIGN.md` first.
 2. **New developer key:** the new developer makes their own key (step 1 of "Switch backups on") and sends only `backup-developer.asc`. Private keys are never handed over.
-3. **Swap it on the server.** The Dynamik key stays as it is. Staging and production use the same file.
+3. **Swap it on the server.** The Dynamik key stays as it is.
 
    ```bash
    sudo install -m 644 backup-developer.asc /etc/dynamik/backup-developer.asc
@@ -273,13 +271,26 @@ The server is already set up for production. Before the first `deploy.sh prod`:
 
 1. **Mail and alerts set** in `/data/apps/dynamik/shared/.env`: `MAIL_*`, `ALERT_EMAIL` and `EMAIL_CODES_ENABLED=true`.
 2. **SMS working:** the ExciteSMS adapter built, `SMS_DRIVER` set and the API key added. The production deploy runs `php artisan app:check-env` first and stops if anything is missing.
-3. **Nightly backups working:** switched on for `dynamik` (see "Backups"), the settings copy saved in two places, and Infratel's backup site details known. The deploy stops if backups are off.
+3. **Backups switched on** (see "Backups"), with both public keys on the server and Infratel's backup site details known. The deploy stops if backups are off.
 4. **Uptime monitor** watching `https://dynamik.co.zm/health`.
 5. **Ian's sign-off** on Phase 1.
 
-Then:
+Then deploy, close the site to visitors, and make a backup that is also restored and compared:
 
 ```bash
 sudo -iu deploy /opt/dynamik/deploy.sh prod main
+sudo -iu deploy bash -c 'cd /var/www/dynamik/current && php artisan down && php artisan app:backup --check-restore'
+```
+
+The last line must say `Backup finished`. **Before real borrowers register:**
+
+1. Run "Test a restore every month" twice, once with the developer key and once with the Dynamik key. Someone from Dynamik types their own passphrase.
+2. Save the settings copy in two places.
+3. Open the site and run the checks:
+
+```bash
+sudo -iu deploy bash -c 'cd /var/www/dynamik/current && php artisan up'
 sudo /opt/dynamik/checks.sh prod
 ```
+
+If a restore fails, leave the site closed until it is fixed.

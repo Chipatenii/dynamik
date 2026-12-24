@@ -501,7 +501,7 @@ Scheduled jobs only find the work and queue it; queued jobs do the work one adva
 | `BuildDeductionSchedules` | Daily, emits on each employer's cut-off | Builds the month's deduction list per payroll employer and notifies its portal users |
 | `ExpireStaleApplications` | Daily, 01:00 | Closes applications left incomplete or unverified after a set number of days |
 | `ReconcileLedger` | Daily, 02:00 | Checks every advance's ledger sums against its expected state and alerts on any mismatch |
-| `BackupDatabase` | Daily, 02:30, and before every deploy | Runs `php artisan app:backup`: an encrypted copy of the database, private documents and settings (section 9). On Sundays it also restores the copy into a separate database and compares it. Runs in the scheduler, not a queue, because the workers stop a job after 60 seconds |
+| `BackupDatabase` | Daily, 02:30, and before every deploy, on production only | Runs `php artisan app:backup`: an encrypted copy of the database, private documents and settings (section 9). On Sundays it also restores the copy into a separate database and compares it. Runs in the scheduler, not a queue, because the workers stop a job after 60 seconds |
 | `RecordHeartbeat` | Every minute, in the scheduler | Records that the scheduler is alive and sends a `QueueHeartbeat` through each queue, so `/health` can tell if the scheduler or a queue stopped |
 | `CheckDiskUsage` | Hourly | Emails the alert address when the disk is 80% full, at most once a day while it stays full |
 | `ExpireOffers` | Every 15 minutes | Expires offers not accepted in time and notifies the borrower |
@@ -588,13 +588,15 @@ Everything runs on one Infratel VM hosted in Zambia (Azure Stack Hub, location "
 
 Approved by Innocent on 24 December 2026.
 
+- **Where:** production only. Staging holds test data and is not backed up (Innocent, 24 December 2026). The production deploy stops if backups are off.
 - **What:** each backup is one folder in `/data/backups/<site>` holding the database (`pg_dump`), the private documents, the settings files (`.env` and `.env.migrate`, which hold `APP_KEY` and `NRC_HASH_KEY`) and checksums. Kept for 14 days.
 - **Encryption:** every file is encrypted with GnuPG to two public keys, and either private key opens it: one held by the developer, one by Dynamik, so the company can always recover its data. The app refuses to run a backup without both. The private keys are never on the server, so a stolen backup cannot be opened.
 - **Keys kept elsewhere:** without `APP_KEY` and `NRC_HASH_KEY` a restored database cannot be read. A copy of the encrypted settings file is kept off the server in two places, apart from the private keys.
-- **When:** nightly at 02:30, and before the migrations of every deploy. A failed backup stops the deploy.
+- **When:** nightly at 02:30, and before the migrations of every production deploy. A failed backup stops the deploy.
+- **Before real borrowers register:** straight after the first production deploy, a backup is made and restored into the separate database, once by the app and once with each private key.
 - **Weekly restore test:** on Sundays the fresh dump is restored into `<database>_restore`, and the rows in every table and the ledger totals are compared with the real database at the same moment. The copy is deleted straight after. Its database user has no access to the real database. While the last test has failed, no old backup is deleted.
 - **Monthly test with a private key:** `restore.sh prod check` opens a real backup file and restores it into the same separate database, then empties it. Real borrower data is not put on staging, where testers could see it and waiting messages could be sent.
-- **Alerts:** a failure is emailed to `ALERT_EMAIL`, and `/health` fails when there is no good backup from the last 26 hours or the last restore test failed. Logs and alerts name the step that failed, never the output of the tools, which can quote borrower data.
+- **Alerts:** a failure is emailed to `ALERT_EMAIL`, and `/health` fails when there is no good backup from the last 26 hours or the last restore test failed. Logs and alerts give the step that failed and the reason in plain words, chosen from a list of known errors, with a short technical detail. They never include the output of the tools, which can quote borrower data.
 - **Changing developer:** the new developer's public key replaces the old one and the Dynamik key stays (`deploy/RUNBOOK.md`, "Changing developer").
 - **Copy to Infratel's backup site:** to be added once Infratel gives the address and access method, in a form where the server can add copies but not delete them. Until then backups are on the same server only, and do not protect against losing the server.
 - **Before the first real payout:** continuous database backup, so a failure loses minutes and not a day.

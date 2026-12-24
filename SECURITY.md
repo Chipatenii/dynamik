@@ -91,8 +91,8 @@ grep -rniE "key|secret|password|token" public/build/ | head   # must find no rea
 - Triggers on `ledger_entries` reject `UPDATE` and `DELETE` (see `SYSTEM_DESIGN.md` section 4).
 - Sensitive columns encrypted at the application level (`encrypted` cast): NRC, bank account and mobile money numbers.
 - All queries through Eloquent or the query builder with bindings. No string-built SQL.
-  - `dynamik_restore`: owns only the empty `dynamik_restore` database used for restore tests, and has no access to the real one. Staging has the same.
-- Nightly encrypted backups, copied to Infratel's backup site in Zambia once access is given. Encrypted to two public keys, the developer's and Dynamik's; the private keys are never on the server. Restore tested weekly by the app and monthly with a private key (`SYSTEM_DESIGN.md` section 9).
+  - `dynamik_restore`: owns only the empty `dynamik_restore` database used for restore tests, and has no access to the real one. Production only.
+- Nightly encrypted backups of production (staging holds test data only and is not backed up), copied to Infratel's backup site in Zambia once access is given. Encrypted to two public keys, the developer's and Dynamik's; the private keys are never on the server. Restore tested weekly by the app and monthly with a private key, and once on production before real borrowers register (`SYSTEM_DESIGN.md` section 9).
 
 **How to check**
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domain\Identity\Models\User;
 use App\Mail\BackupFailedAlert;
 use App\Support\Backup\BackupFailed;
+use App\Support\Backup\BackupReason;
 use App\Support\Backup\BackupStep;
 use App\Support\Backup\DatabaseContents;
 use App\Support\Backup\LastBackup;
@@ -112,7 +113,7 @@ it('notices when the restored copy differs from the database', function (): void
     $check->run($dump, 'pgsql', $contents);
 
     $changed = ['ledger repayment_received' => '1 entries, -40001 ngwee'] + $contents;
-    expect(fn () => $check->run($dump, 'pgsql', $changed))->toThrow(BackupFailed::class, 'does not match')
+    expect(fn () => $check->run($dump, 'pgsql', $changed))->toThrow(BackupFailed::class, 'the copy differs in ledger repayment_received')
         ->and(restoreDatabaseTables($this->restoreDatabase))->toBe(0);
 });
 
@@ -128,7 +129,7 @@ it('keeps the backup but raises the alarm when the restore test fails', function
     expect(finishedBackups())->toHaveCount(2)
         ->and(DB::table('ledger_entries')->count())->toBe(2)
         ->and(LastBackup::isGood())->toBeFalse();
-    Mail::assertSent(BackupFailedAlert::class, fn (BackupFailedAlert $mail): bool => $mail->hasTo('alerts@example.com') && $mail->step === BackupStep::RestoreCheck);
+    Mail::assertSent(BackupFailedAlert::class, fn (BackupFailedAlert $mail): bool => $mail->hasTo('alerts@example.com') && $mail->step === BackupStep::RestoreCheck && $mail->reason === BackupReason::RestoreSettings);
 
     // An ordinary good backup does not clear the failed test or remove the older backups.
     $this->travel(1)->minutes();
@@ -140,4 +141,17 @@ it('keeps the backup but raises the alarm when the restore test fails', function
     $this->travel(1)->minutes();
     $this->artisan('app:backup', ['--check-restore' => true])->assertSuccessful();
     expect(LastBackup::isGood())->toBeTrue()->and(File::exists("{$path}/2020-01-01-003000"))->toBeFalse();
+});
+
+it('gives the real reason when a real tool fails', function (): void {
+    Mail::fake();
+    $goodKey = File::get("{$this->root}/company.asc");
+    File::put("{$this->root}/company.asc", "-----BEGIN PGP PUBLIC KEY BLOCK-----\ndamaged\n");
+    $this->artisan('app:backup')->assertFailed();
+    Mail::assertSent(BackupFailedAlert::class, fn (BackupFailedAlert $mail): bool => $mail->step === BackupStep::Database && $mail->reason === BackupReason::KeyUnusable);
+
+    File::put("{$this->root}/company.asc", $goodKey);
+    config(['backup.restore.database' => 'dynamik_missing_restore']);
+    $this->artisan('app:backup', ['--check-restore' => true])->assertFailed();
+    Mail::assertSent(BackupFailedAlert::class, fn (BackupFailedAlert $mail): bool => $mail->step === BackupStep::RestoreCheck && $mail->reason === BackupReason::DatabaseMissing);
 });

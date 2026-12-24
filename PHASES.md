@@ -125,8 +125,13 @@ Other points: duplicate NRC detection (point 2) is already in place, as each NRC
 - [ ] Every page passes the `BRAND_UI.md` section 8 checklist.
 - [ ] All public text matches `CONTENT.md`.
 - [ ] Staging is deployed and reachable, with test accounts for each role.
-- [ ] A restore from backup has been tested once.
 - [ ] The `SECURITY.md` section 15 sign-off table shows every item passing on staging.
+
+### Before real borrowers register on production
+
+Backups run on production only, so the restore test moved here from the list above (Innocent, 24 Dec 2026).
+
+- [ ] Backups are switched on, and a restore from backup has been tested once on production with each private key (`deploy/RUNBOOK.md`, "Going live on production").
 
 ---
 

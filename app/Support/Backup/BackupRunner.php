@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Process;
+use Throwable;
 
 /**
  * Makes one encrypted backup of the database, the private documents and the settings that
@@ -24,30 +24,41 @@ final class BackupRunner
 
     private const string NAME_FORMAT = 'Y-m-d-His';
 
+    private BackupStep $step = BackupStep::Settings;
+
     public function __construct(private readonly RestoreCheck $restoreCheck) {}
 
     /**
      * @return string the folder of the finished backup
+     *
+     * @throws BackupFailed
      */
     public function run(bool $checkRestore): string
     {
         [$path, $keys] = $this->settings();
 
-        $lock = Cache::lock('backup:running', 3 * Config::integer('backup.step_timeout'));
-
-        if ($lock->get() !== true) {
-            throw new BackupFailed(BackupStep::Lock, 'another backup is still running');
-        }
-
+        // The step reported for an error nobody expected. The lock itself is in the database.
+        $this->step = BackupStep::Database;
         $umask = umask(0077);
 
         try {
-            return $this->build($path, $keys, $checkRestore);
+            $lock = Cache::lock('backup:running', 3 * Config::integer('backup.step_timeout'));
+
+            if ($lock->get() !== true) {
+                throw new BackupFailed(BackupStep::Lock, BackupReason::StillRunning, 'the backup lock is taken');
+            }
+
+            try {
+                return $this->build($path, $keys, $checkRestore);
+            } finally {
+                // Also clears what a backup killed half way left behind, plain copies included.
+                $this->removePartials($path);
+                $lock->release();
+            }
+        } catch (Throwable $e) {
+            throw BackupFailed::because($this->step, $e);
         } finally {
-            // Also clears what a backup killed half way left behind, plain copies included.
-            $this->removePartials($path);
             umask($umask);
-            $lock->release();
         }
     }
 
@@ -66,14 +77,17 @@ final class BackupRunner
         // The database first, then the documents, so every document the database mentions is
         // in the copy.
         $restoreFailure = $this->database($partial, $keys, $checkRestore);
+        $this->step = BackupStep::Documents;
         $this->documents($partial, $keys);
+        $this->step = BackupStep::Keys;
         $this->keys($partial, $keys);
+        $this->step = BackupStep::Finish;
 
         File::deleteDirectory("{$partial}/gpg");
         $this->checksums($partial);
 
         if (! rename($partial, "{$path}/{$name}")) {
-            throw new BackupFailed(BackupStep::Finish, 'the finished folder could not be named');
+            throw new BackupFailed(BackupStep::Finish, BackupReason::Incomplete, 'the finished folder could not be named');
         }
 
         if ($checkRestore) {
@@ -108,11 +122,9 @@ final class BackupRunner
 
             try {
                 $this->restoreCheck->run($dump, $connection, $contents);
-            } catch (BackupFailed $failure) {
+            } catch (Throwable $e) {
                 // Reported by build().
-            } catch (\Throwable $e) {
-                // Database errors can quote rows, so only the kind of error is kept.
-                $failure = new BackupFailed(BackupStep::RestoreCheck, $e::class);
+                $failure = BackupFailed::because(BackupStep::RestoreCheck, $e);
             }
         } else {
             PostgresTool::run(BackupStep::Database, $connection, 'pg_dump', $arguments);
@@ -139,7 +151,7 @@ final class BackupRunner
             $snapshot = $database->scalar('select pg_export_snapshot()');
 
             if (! is_string($snapshot)) {
-                throw new BackupFailed(BackupStep::Database, 'no snapshot of the database');
+                throw new BackupFailed(BackupStep::Database, BackupReason::Unknown, 'no snapshot of the database');
             }
 
             $contents = DatabaseContents::of($database);
@@ -171,7 +183,7 @@ final class BackupRunner
         $env = realpath(app()->environmentFilePath());
 
         if ($env === false) {
-            throw new BackupFailed(BackupStep::Keys, 'the settings file was not found');
+            throw new BackupFailed(BackupStep::Keys, BackupReason::SettingsFileMissing, 'the settings file was not found');
         }
 
         $files = [basename($env)];
@@ -197,12 +209,7 @@ final class BackupRunner
             .' { tar --create --file=- --directory="$dir" -- "$@" || [ $? -eq 1 ]; }'
             .' | gpg --homedir "$home" --batch --no-tty --quiet --trust-model always --recipient-file "$key1" --recipient-file "$key2" --output "$out" --encrypt';
 
-        $result = Process::timeout(Config::integer('backup.step_timeout'))
-            ->run(['bash', '-c', $script, 'backup', "{$partial}/{$name}", ...$keys, "{$partial}/gpg", $folder, ...$files]);
-
-        if ($result->failed()) {
-            throw new BackupFailed($step, "tar or gpg stopped with exit code {$result->exitCode()}");
-        }
+        BackupTool::run($step, 'tar or gpg', ['bash', '-c', $script, 'backup', "{$partial}/{$name}", ...$keys, "{$partial}/gpg", $folder, ...$files]);
     }
 
     /**
@@ -210,14 +217,10 @@ final class BackupRunner
      */
     private function encrypt(BackupStep $step, array $keys, string $partial, string $from, string $to): void
     {
-        $result = Process::timeout(Config::integer('backup.step_timeout'))->run([
+        BackupTool::run($step, 'gpg', [
             'gpg', '--homedir', "{$partial}/gpg", '--batch', '--no-tty', '--quiet', '--trust-model', 'always',
             '--compress-algo', 'none', '--recipient-file', $keys[0], '--recipient-file', $keys[1], '--output', $to, '--encrypt', $from,
         ]);
-
-        if ($result->failed()) {
-            throw new BackupFailed($step, "gpg stopped with exit code {$result->exitCode()}");
-        }
     }
 
     /**
@@ -231,14 +234,14 @@ final class BackupRunner
             $hash = is_file("{$partial}/{$file}") && filesize("{$partial}/{$file}") > 0 ? hash_file('sha256', "{$partial}/{$file}") : false;
 
             if ($hash === false) {
-                throw new BackupFailed(BackupStep::Finish, "{$file} is missing or empty");
+                throw new BackupFailed(BackupStep::Finish, BackupReason::Incomplete, "{$file} is missing or empty");
             }
 
             $lines .= "{$hash}  {$file}\n";
         }
 
         if (File::put("{$partial}/SHA256SUMS", $lines) !== strlen($lines)) {
-            throw new BackupFailed(BackupStep::Finish, 'the checksums could not be written');
+            throw new BackupFailed(BackupStep::Finish, BackupReason::Incomplete, 'the checksums could not be written');
         }
     }
 
@@ -276,11 +279,11 @@ final class BackupRunner
     private function settings(): array
     {
         if (! self::hasFolder()) {
-            throw new BackupFailed(BackupStep::Settings, 'BACKUP_PATH is not a folder the app can write to');
+            throw new BackupFailed(BackupStep::Settings, BackupReason::BackupFolder, 'BACKUP_PATH is not a folder the app can write to');
         }
 
         if (! self::hasPublicKeys()) {
-            throw new BackupFailed(BackupStep::Settings, 'the developer and company public keys must be two different, readable public keys');
+            throw new BackupFailed(BackupStep::Settings, BackupReason::PublicKeys, 'the developer and company public keys must be two different, readable public keys');
         }
 
         return [

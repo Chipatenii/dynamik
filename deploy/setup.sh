@@ -663,8 +663,8 @@ main() {
   create_database dynamik_staging dynamik_staging "$DATA_MOUNT/apps/dynamik-staging/shared"
   [[ -n "$DB_APP_PASSWORD" ]] && write_env dynamik-staging staging "https://$STAGING_DOMAIN" dynamik_staging dynamik_staging info
 
+  # Production only: staging holds test data (SYSTEM_DESIGN.md section 9).
   setup_backups dynamik dynamik
-  setup_backups dynamik-staging dynamik_staging
 
   setup_php
   setup_nginx

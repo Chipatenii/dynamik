@@ -31,13 +31,26 @@ final class RestoreCheck
             $restored = DatabaseContents::of(DB::connection(self::CONNECTION));
 
             if ($expected === [] || $restored !== $expected) {
-                throw new BackupFailed(BackupStep::RestoreCheck, 'the restored copy does not match the database');
+                throw new BackupFailed(BackupStep::RestoreCheck, BackupReason::RestoreDiffers, $this->differences($expected, $restored));
             }
         } finally {
             // The copy holds borrower data, so it never outlives the test.
             $this->emptyDatabase();
             DB::purge(self::CONNECTION);
         }
+    }
+
+    /**
+     * Names the tables that differ, never what is in them.
+     *
+     * @param  array<string, string>  $expected
+     * @param  array<string, string>  $restored
+     */
+    private function differences(array $expected, array $restored): string
+    {
+        $names = array_keys(array_diff_assoc($expected, $restored) + array_diff_assoc($restored, $expected));
+
+        return $names === [] ? 'no tables were found' : 'the copy differs in '.implode(', ', array_slice($names, 0, 5));
     }
 
     private function connect(string $mainConnection): void
@@ -47,7 +60,7 @@ final class RestoreCheck
 
         // Everything in this database is deleted, so it can never be the real one.
         if (! is_string($database) || ! str_ends_with($database, '_restore') || $database === $main) {
-            throw new BackupFailed(BackupStep::RestoreCheck, 'BACKUP_RESTORE_DATABASE must be a separate database whose name ends in _restore');
+            throw new BackupFailed(BackupStep::RestoreCheck, BackupReason::RestoreSettings, 'BACKUP_RESTORE_DATABASE must be a separate database whose name ends in _restore');
         }
 
         $settings = Config::array("database.connections.{$mainConnection}");
@@ -64,7 +77,7 @@ final class RestoreCheck
 
         // Ask the server itself, in case something redirected the connection.
         if (DB::connection(self::CONNECTION)->scalar('select current_database()') !== $database) {
-            throw new BackupFailed(BackupStep::RestoreCheck, 'connected to the wrong database');
+            throw new BackupFailed(BackupStep::RestoreCheck, BackupReason::RestoreSettings, 'connected to the wrong database');
         }
     }
 

@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
+use App\Support\Backup\BackupReason;
 use App\Support\Backup\BackupStep;
-use App\Support\LusakaTime;
 use App\Support\Text;
-use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -20,7 +19,12 @@ final class BackupFailedAlert extends Mailable
 {
     use Queueable;
 
-    public function __construct(public readonly BackupStep $step, public readonly ?CarbonImmutable $lastFinished) {}
+    public function __construct(
+        public readonly BackupStep $step,
+        public readonly BackupReason $reason,
+        public readonly string $detail,
+        public readonly string $lastBackup,
+    ) {}
 
     public function envelope(): Envelope
     {
@@ -29,9 +33,6 @@ final class BackupFailedAlert extends Mailable
 
     public function content(): Content
     {
-        return new Content(view: 'mail.backup-failed', with: [
-            'failure' => $this->step->alert(),
-            'lastDate' => $this->lastFinished === null ? null : LusakaTime::formatForText($this->lastFinished),
-        ]);
+        return new Content(view: 'mail.backup-failed');
     }
 }
