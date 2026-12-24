@@ -214,6 +214,41 @@ export const advanceText = {
     repaymentColumn: 'Repayment',
 };
 
+// The application form (PHASES.md P2-04, P2-05 and P2-18). The button and the payslip label
+// are from CONTENT.md section 11, the employer message from SYSTEM_DESIGN.md section 6.7. The
+// rest is waiting for Innocent's approval.
+export const applyText = {
+    heading: 'Apply for a salary advance',
+    unavailable: 'New applications are not available at the moment. Please contact your HR.',
+    employerHeading: 'Your employer',
+    employerLabel: 'Employer',
+    paydayLabel: 'Payday',
+    paydayStart: 'Day',
+    paydayEnd: 'of each month',
+    methodLabel: 'How you repay',
+    payrollMethod: 'Your employer deducts each repayment from your salary on payday.',
+    directMethod: 'You repay Dynamik directly by mobile money or bank transfer.',
+    payHeading: 'Your pay',
+    netPayLabel: 'Monthly net pay',
+    netPayHelper: 'Your pay after tax and other deductions, as shown on your payslip',
+    otherLoansLabel: 'Monthly repayments on other loans',
+    otherLoansHelper: 'Enter 0 if you have none. Leave out your Dynamik advances',
+    advanceHeading: 'Your advance',
+    amountLabel: 'Amount',
+    monthsLabel: 'Repayment period',
+    month: 'month',
+    months: 'months',
+    dateLabel: 'Repayment date',
+    documentsHeading: 'Your documents',
+    payslipLabel: 'Upload your latest payslip',
+    preApprovalLabel: 'Upload your signed pre-approval form',
+    calculate: 'Calculate charges',
+    chargesHeading: 'Your charges',
+    chargesNote: 'These figures are for a payout today. Your offer will show the charges you accept.',
+    submit: 'Submit application',
+    failed: 'We could not work out the charges. Try again in a minute.',
+};
+
 export const payoutAccountText = {
     heading: 'Your payout number',
     intro: 'We pay your advances to this mobile money number. It must be registered in your own name.',

@@ -12,7 +12,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * One status change on an advance (SYSTEM_DESIGN.md sections 4 and 6.4). Written only by
- * AdvanceTransitions, in the same transaction as the change.
+ * AdvanceTransitions, and by ApplyForAdvance for the first one, in the same transaction as
+ * the change.
  *
  * @property int $id
  * @property int $advance_id

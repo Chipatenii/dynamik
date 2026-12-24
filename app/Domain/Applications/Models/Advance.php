@@ -62,6 +62,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property CarbonImmutable|null $final_repayment_date
  * @property int|null $first_period_days
  * @property string|null $payout_reference
+ * @property string|null $application_key One per application form, so sending it twice makes one advance.
  * @property int|null $approved_by
  * @property CarbonImmutable|null $approved_at
  * @property CarbonImmutable|null $created_at

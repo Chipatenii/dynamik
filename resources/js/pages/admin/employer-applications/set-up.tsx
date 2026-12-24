@@ -1,5 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 import type { SubmitEvent } from 'react';
+import { CheckboxField } from '@/components/form/checkbox-field';
 import { FileField } from '@/components/form/file-field';
 import { SelectField } from '@/components/form/select-field';
 import { SubmitButton } from '@/components/form/submit-button';
@@ -38,13 +39,14 @@ type Fields = {
     max_tenure_months: string;
     payroll_cutoff_days: string;
     max_portal_users: string;
+    pre_approval_form_required: boolean;
     contact_name: string;
     contact_email: string;
     contact_phone: string;
     signed_mou: File | null;
 };
 
-type TextKey = Exclude<keyof Fields, 'repayment_method' | 'signed_mou'>;
+type TextKey = Exclude<keyof Fields, 'repayment_method' | 'signed_mou' | 'pre_approval_form_required'>;
 
 const panel = 'space-y-6 rounded-lg border border-border bg-white p-4 md:p-6';
 
@@ -68,6 +70,7 @@ export default function EmployerSetUp({
         max_tenure_months: '1',
         payroll_cutoff_days: '7',
         max_portal_users: '2',
+        pre_approval_form_required: false,
         contact_name: defaults.contactName,
         contact_email: defaults.contactEmail,
         contact_phone: defaults.contactPhone,
@@ -176,6 +179,17 @@ export default function EmployerSetUp({
                                 })}
                             </div>
                         )}
+                        <CheckboxField
+                            id="pre_approval_form_required"
+                            name="pre_approval_form_required"
+                            label={employersText.preApprovalLabel}
+                            checked={form.data.pre_approval_form_required}
+                            onChange={(checked) => {
+                                form.setData('pre_approval_form_required', checked);
+                            }}
+                            helper={employersText.preApprovalHelper}
+                            error={form.errors.pre_approval_form_required}
+                        />
                     </section>
 
                     <section aria-labelledby="users-heading" className={panel}>

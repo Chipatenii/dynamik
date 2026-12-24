@@ -16,6 +16,7 @@ type Props = {
     required?: boolean;
     pattern?: string | undefined;
     min?: string | undefined;
+    max?: string | undefined;
 };
 
 // BRAND_UI.md section 5, Forms: the label sits above the input, helper text in muted ink
@@ -36,6 +37,7 @@ export function TextField({
     required,
     pattern,
     min,
+    max,
 }: Props) {
     const describedBy =
         [helper === undefined ? null : `${id}-helper`, error === undefined ? null : `${id}-error`]
@@ -71,6 +73,7 @@ export function TextField({
                     required={required}
                     pattern={pattern}
                     min={min}
+                    max={max}
                     aria-invalid={error !== undefined}
                     aria-describedby={describedBy}
                     className={`block h-11 w-full min-w-0 rounded-sm border bg-white ${unit === 'ZMW' ? 'pr-3 pl-16 tabular-nums' : unit === '%' ? 'pr-10 pl-3 tabular-nums' : 'px-3'} text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald ${

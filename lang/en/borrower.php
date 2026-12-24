@@ -96,6 +96,19 @@ return [
     'payout_account_not_ready' => 'Dynamik must check that your mobile money number is registered in your own name before we can pay you.',
     'payout_account_locked' => 'You cannot change your number while a payout is on its way.',
     'payout_account_saved' => 'Your number was saved. Dynamik will check that it is registered in your name.',
+    // Applying for an advance (PHASES.md P2-04, December 2026). Waiting for Innocent's approval.
+    // The employer message is from SYSTEM_DESIGN.md section 6.7.
+    'apply_account_not_active' => 'You can apply once your account is active.',
+    'apply_employer_unavailable' => 'New applications are not available at the moment. Please contact your HR.',
+    'apply_net_pay_required' => 'Enter your monthly net pay.',
+    'apply_other_loans_required' => 'Enter what you repay each month on other loans. Enter 0 if you have none.',
+    'apply_tenure_range' => 'Choose a repayment period from the list.',
+    'apply_over_limit_payroll' => 'The monthly repayment is more than you can take on. Enter a smaller amount or choose a longer repayment period.',
+    'apply_over_limit_direct' => 'The repayment is more than you can take on. Enter a smaller amount.',
+    'apply_payslip_required' => 'Upload your latest payslip.',
+    'apply_pre_approval_form_required' => 'Upload your signed pre-approval form.',
+    'apply_reload' => 'We could not submit this form. Open the application page again and apply from there.',
+    'apply_submitted' => 'Your application was sent. Your employer will review it first.',
     'payout_provider_required' => 'Choose MTN, Airtel or Zamtel.',
 
 ];

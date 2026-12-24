@@ -48,6 +48,9 @@ return [
     'mail_account_activated_text' => 'The Dynamik account of :name, employee number :number, is now active.',
 
     // Advance updates for the employer's portal users (PHASES.md P1-C6). Approved by Innocent on 14 December 2026.
+    // PHASES.md P2-04, December 2026. Waiting for Innocent's approval.
+    'mail_advance_applied_subject' => 'An employee applied for an advance',
+    'mail_advance_applied_text' => ':name, employee number :number, applied for a Dynamik advance. It is waiting for your review.',
     'mail_advance_withdrawn_subject' => 'An employee turned down their offer',
     'mail_advance_withdrawn_text' => ':name, employee number :number, turned down their Dynamik offer.',
     'mail_advance_paid_subject' => 'An employee\'s advance was paid out',

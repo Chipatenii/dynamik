@@ -176,6 +176,13 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('uploads', static fn (Request $request): Limit => Limit::perHour(Config::integer('kyc.uploads_per_hour'))
             ->by('uploads:'.(string) $request->user('borrower')?->getAuthIdentifier()));
 
+        // SECURITY.md item 7: 5 applications an hour per borrower.
+        RateLimiter::for('application-submit', static fn (Request $request): Limit => Limit::perHour(5)
+            ->by('application-submit:'.(string) $request->user('borrower')?->getAuthIdentifier()));
+        // The same limit as the public estimator, for the charges on the application form.
+        RateLimiter::for('application-quote', static fn (Request $request): Limit => Limit::perMinute(30)
+            ->by('application-quote:'.(string) $request->user('borrower')?->getAuthIdentifier()));
+
         // The uptime monitor's checks of /health (P1-12).
         RateLimiter::for('health', static fn (Request $request): Limit => Limit::perMinute(60)->by('health:'.(string) $request->ip()));
 

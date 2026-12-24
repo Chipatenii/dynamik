@@ -27,6 +27,7 @@ type Employer = {
     payrollCutoffDays: number;
     status: keyof typeof employersText.statuses;
     maxPortalUsers: number;
+    preApprovalFormRequired: boolean;
 };
 
 type PortalUser = {
@@ -303,6 +304,10 @@ export default function EmployerShow({
                             <Detail label={employersText.cutoffLabel} value={String(employer.payrollCutoffDays)} />
                         )}
                         <Detail label={employersText.maxPortalUsersLabel} value={String(employer.maxPortalUsers)} />
+                        <Detail
+                            label={employersText.preApprovalLabel}
+                            value={employer.preApprovalFormRequired ? employersText.yes : employersText.no}
+                        />
                     </dl>
                     <FormActions>
                         <ButtonLink href={route('admin.employers.edit', employer.id)} variant="secondary">

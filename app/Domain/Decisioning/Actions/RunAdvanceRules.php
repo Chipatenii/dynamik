@@ -6,6 +6,7 @@ namespace App\Domain\Decisioning\Actions;
 
 use App\Domain\Affordability\Enums\EmploymentType;
 use App\Domain\Affordability\Models\AffordabilityAssessment;
+use App\Domain\Affordability\Support\RepaymentsHeld;
 use App\Domain\Applications\Data\AdvanceFigures;
 use App\Domain\Applications\Enums\AdvanceStatus;
 use App\Domain\Applications\Exceptions\AdvanceTransitionRefused;
@@ -15,7 +16,6 @@ use App\Domain\Applications\Support\AdvanceQuoter;
 use App\Domain\Applications\Support\AdvanceTransitions;
 use App\Domain\Decisioning\Enums\AdvanceRule;
 use App\Domain\Decisioning\Models\AdvanceRuleResult;
-use App\Domain\Employers\Enums\EmployerStatus;
 use App\Domain\Employers\Models\Employer;
 use App\Domain\Identity\Enums\AccountStatus;
 use App\Domain\Identity\Models\Borrower;
@@ -27,7 +27,6 @@ use App\Domain\Payouts\Models\PayoutAccount;
 use App\Domain\Pricing\Support\PricingPlans;
 use App\Support\LusakaTime;
 use App\Support\Text;
-use Brick\Money\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -142,11 +141,8 @@ final readonly class RunAdvanceRules
      */
     private function employer(Employer $employer, CarbonImmutable $today): array
     {
-        $mouActive = $employer->mou_start_date->lessThanOrEqualTo($today)
-            && ($employer->mou_end_date === null || $employer->mou_end_date->greaterThanOrEqualTo($today));
-
         return [
-            $employer->status === EmployerStatus::Active && $mouActive,
+            $employer->acceptsAdvances($today),
             ['status' => $employer->status->value, 'mou_start_date' => $employer->mou_start_date->toDateString(), 'mou_end_date' => $employer->mou_end_date?->toDateString()],
         ];
     }
@@ -166,13 +162,7 @@ final readonly class RunAdvanceRules
 
         $netPay = $assessment?->confirmedNetPay();
 
-        $others = array_values(Advance::query()->withoutGlobalScopes()
-            ->where('borrower_id', $advance->borrower_id)
-            ->whereKeyNot($advance->id)
-            ->whereIn('status', array_map(static fn (AdvanceStatus $status): string => $status->value, AdvanceStatus::holdingLimit()))
-            ->pluck('monthly_repayment_ngwee')
-            ->map(static fn (mixed $ngwee): Money => Money::ofMinor(is_int($ngwee) ? $ngwee : 0, 'ZMW'))
-            ->all());
+        $others = RepaymentsHeld::forBorrower($advance->borrower_id, $advance->id);
 
         $meetsMinimum = $this->calculator->meetsMinimum($advance->principal(), $pricing);
         $fits = $assessment !== null && $netPay !== null

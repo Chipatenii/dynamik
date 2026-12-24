@@ -33,6 +33,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property ContractExpiryRule $contract_expiry_rule Retired on 11 December 2026, see ContractExpiryRule.
  * @property EmployerStatus $status
  * @property int $max_portal_users Most active portal users, 2 to 10 (PHASES.md P1-D5).
+ * @property bool $pre_approval_form_required A signed form with every application (PHASES.md P2-18).
  * @property string|null $signed_mou_path On the private disk, never public.
  * @property string|null $signed_mou_mime_type
  * @property int|null $signed_mou_size_bytes
@@ -63,6 +64,7 @@ final class Employer extends Model
         'payroll_cutoff_days',
         'status',
         'max_portal_users',
+        'pre_approval_form_required',
     ];
 
     /**
@@ -74,6 +76,7 @@ final class Employer extends Model
         'contract_expiry_rule' => 'not_applicable',
         'status' => 'active',
         'max_portal_users' => 2,
+        'pre_approval_form_required' => false,
     ];
 
     /**
@@ -91,6 +94,7 @@ final class Employer extends Model
             'contract_expiry_rule' => ContractExpiryRule::class,
             'status' => EmployerStatus::class,
             'max_portal_users' => 'integer',
+            'pre_approval_form_required' => 'boolean',
             'signed_mou_size_bytes' => 'integer',
             'signed_mou_uploaded_by' => 'integer',
             'signed_mou_uploaded_at' => 'immutable_datetime',
@@ -124,6 +128,19 @@ final class Employer extends Model
     public function payrollTerms(): PayrollTerms
     {
         return new PayrollTerms($this->payday_day, $this->payroll_cutoff_days, $this->max_tenure_months);
+    }
+
+    /**
+     * The Employer rule in SYSTEM_DESIGN.md section 6.3: active, with an MOU in force.
+     */
+    public function acceptsAdvances(CarbonImmutable $on): bool
+    {
+        // Calendar dates, as a date read back from the database is midnight UTC, not Lusaka.
+        $date = $on->toDateString();
+
+        return $this->status === EmployerStatus::Active
+            && $this->mou_start_date->toDateString() <= $date
+            && ($this->mou_end_date === null || $this->mou_end_date->toDateString() >= $date);
     }
 
     public function hasSignedMou(): bool

@@ -43,6 +43,7 @@ function employerDetails(array $overrides = []): array
         'payroll_cutoff_days' => '7',
         'status' => 'active',
         'max_portal_users' => '2',
+        'pre_approval_form_required' => false,
     ], $overrides);
 }
 

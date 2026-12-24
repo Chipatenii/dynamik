@@ -116,8 +116,8 @@ The advance row describes the agreement; the ledger records what actually happen
 | `employer_remittances` | Combined payments from an employer | employer_id, payday, amount, proof of payment (private file), received_at, recorded_by |
 | `employer_balance_entries` | Append-only record of what each employer owes | employer_id, entry type (deduction_confirmed, remittance_received, reversal), amount, payday, reverses_entry_id |
 | `pricing_plans` | Rates, default or per employer | employer_id (null = default), `application_fee_bps`, `service_fee_monthly_bps`, `interest_monthly_bps`, `limit_share_bps`, `min_amount_ngwee`, effective_from, effective_to |
-| `affordability_assessments` | Net pay check behind each application | declared net pay, other commitments, confirmed net pay, confirmed_by, payslip document, pre-approval form document (only when the employer requires it, section 6.8), and the employer's answers from reviewing the advance: past probation (yes or no), employment type (permanent or fixed-term) and contract end date (fixed-term only) |
-| `advances` | One row per advance | principal, application fee, rate snapshot, repayment method, tenure months, payout date, first deduction date, first period days, total repayment, status, payout reference (the one fixed key every payout attempt carries, section 6.5) |
+| `affordability_assessments` | Net pay check behind each application | declared net pay, other commitments, confirmed net pay, confirmed_by, payslip document and pre-approval form document (only when the employer requires it, section 6.8), each with its private path, type, size and SHA-256 hash, and the employer's answers from reviewing the advance: past probation (yes or no), employment type (permanent or fixed-term) and contract end date (fixed-term only) |
+| `advances` | One row per advance | principal, application fee, rate snapshot, repayment method, tenure months, payout date, first deduction date, first period days, total repayment, status, payout reference (the one fixed key every payout attempt carries, section 6.5), application key (one per application form, unique per borrower) |
 | `instalments` | Repayment schedule | advance_id, number, due date, amount, amount paid, status |
 | `advance_events` | Every status change | from, to, actor, reason, timestamp |
 | `advance_rule_results` | Each automatic rule run | advance_id, rule, passed, values checked, run_at |
@@ -398,6 +398,18 @@ stateDiagram-v2
 | Overdue, Repaid | Daily job, ledger | Borrower, Dynamik staff |
 
 An interest-only payment (section 5.9) keeps the advance Active with a new due date, recorded as an `advance_events` row. There are no extensions (11 Dec 2026).
+
+**Applying (P2-04, Innocent, 24 Dec 2026)**
+
+- `ApplyForAdvance` creates the advance in Employer review, with its first `advance_events` row and the affordability assessment. No pricing is copied until the offer.
+- The borrower must have an Active account with KYC approved, and the employer must pass the Employer rule in section 6.3. If the employer does not, the borrower sees only the message in section 6.7.
+- The employer, payday and repayment method come from the employer chosen at sign-up, never from the form.
+- The borrower declares net pay and other loan repayments. The minimum, the repayment window or tenure, and the 40% rule are checked on the declared figures, then again by `RunAdvanceRules` on the net pay the employer confirms.
+- Direct settlement shows mobile money and bank transfer as ways to repay. Which one was used is recorded with the repayment.
+- The contract end date is not known when applying, so the Contract rule checks it after the employer's review.
+- The charges are shown before the application can be submitted. They are for a payout that day and nothing is stored.
+- Each form carries a key made by the server. Sending the same form twice gives back the first advance.
+- Payslips and pre-approval forms follow the upload rules in section 8, under `advance-documents/`. Among Dynamik staff, only those who review advances see the declared pay and open the payslip.
 
 ### 6.3 Automatic rules (`RunAdvanceRules`)
 

@@ -65,7 +65,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Never put these back into the session after a failed form (CLAUDE.md section 6, rule 13).
-        $exceptions->dontFlash(['nrc', 'code', 'password', 'password_confirmation', 'current_password']);
+        $exceptions->dontFlash(['nrc', 'code', 'password', 'password_confirmation', 'current_password', 'net_pay', 'other_loans']);
 
         // Document links last a few minutes. An old one sends the borrower back to their
         // documents, where every link is new.

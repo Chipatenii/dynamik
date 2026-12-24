@@ -24,6 +24,7 @@ final readonly class EmployerDetails
         public int $payrollCutoffDays,
         public EmployerStatus $status,
         public int $maxPortalUsers,
+        public bool $preApprovalFormRequired = false,
     ) {}
 
     /**
@@ -43,6 +44,7 @@ final readonly class EmployerDetails
             'payroll_cutoff_days' => $this->payrollCutoffDays,
             'status' => $this->status,
             'max_portal_users' => $this->maxPortalUsers,
+            'pre_approval_form_required' => $this->preApprovalFormRequired,
         ];
     }
 }

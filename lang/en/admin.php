@@ -112,6 +112,10 @@ return [
     'rule_probation' => 'Probation',
     'rule_tenure' => 'Tenure',
     'rule_payout_account' => 'Payout account',
+    // PHASES.md P2-04 and P2-18, December 2026. Waiting for Innocent's approval.
+    'mail_advance_applied_subject' => 'A borrower applied for an advance',
+    'mail_advance_applied_text' => ':name, an employee of :employer, applied for an advance. Their employer reviews it first.',
+    'pre_approval_form_choice' => 'Choose whether this employer needs a pre-approval form.',
     'mail_advance_officer_review_subject' => 'An advance needs a loan officer',
     'mail_advance_officer_review_text' => 'The advance for :name, an employee of :employer, failed these checks, :rules. A loan officer needs to approve or decline it.',
     'mail_advance_offered_subject' => 'An offer went to a borrower',

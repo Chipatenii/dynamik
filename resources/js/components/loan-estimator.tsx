@@ -3,6 +3,7 @@ import type { useLoanEstimate } from '@/lib/use-loan-estimate';
 import { SubmitButton } from '@/components/form/submit-button';
 import { chargeLabels, salaryAdvances } from '@/content/site';
 import { estimatorText } from '@/content/ui';
+import { tidyAmount } from '@/lib/tidy-amount';
 
 type Props = {
     model: ReturnType<typeof useLoanEstimate>;
@@ -10,14 +11,6 @@ type Props = {
     latestDate: string;
     maxTenureMonths: number;
 };
-
-// Keeps digits and one decimal point with up to two decimals (BRAND_UI.md section 5, Forms).
-// This only tidies what is typed. The server reads and checks the amount.
-function tidyAmount(value: string): string {
-    const [whole = '', ...decimals] = value.replace(/[^\d.]/g, '').split('.');
-
-    return decimals.length === 0 ? whole : `${whole}.${decimals.join('').slice(0, 2)}`;
-}
 
 // CONTENT.md section 4 product names.
 const payrollTitle = salaryAdvances.options[0]?.title ?? '';

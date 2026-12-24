@@ -1,5 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 import type { SubmitEvent } from 'react';
+import { CheckboxField } from '@/components/form/checkbox-field';
 import { SelectField } from '@/components/form/select-field';
 import { SubmitButton } from '@/components/form/submit-button';
 import { TextField } from '@/components/form/text-field';
@@ -21,6 +22,7 @@ type Employer = {
     payrollCutoffDays: number;
     status: Status;
     maxPortalUsers: number;
+    preApprovalFormRequired: boolean;
 };
 
 type Props = {
@@ -42,6 +44,7 @@ export default function EmployerForm({ employer, repaymentMethods, statuses }: P
         payroll_cutoff_days: String(employer?.payrollCutoffDays ?? 7),
         status: employer?.status ?? 'active',
         max_portal_users: String(employer?.maxPortalUsers ?? 2),
+        pre_approval_form_required: employer?.preApprovalFormRequired ?? false,
     });
     const heading = employer === null ? employersText.createHeading : employersText.editHeading;
     const payroll = form.data.repayment_method === 'payroll_deduction';
@@ -57,7 +60,7 @@ export default function EmployerForm({ employer, repaymentMethods, statuses }: P
     }
 
     const text = (
-        name: keyof typeof form.data,
+        name: Exclude<keyof typeof form.data, 'pre_approval_form_required'>,
         label: string,
         options: { type?: 'text' | 'date'; helper?: string; numeric?: boolean } = {},
     ) => (
@@ -131,6 +134,17 @@ export default function EmployerForm({ employer, repaymentMethods, statuses }: P
                             })}
                         </div>
                     )}
+                    <CheckboxField
+                        id="pre_approval_form_required"
+                        name="pre_approval_form_required"
+                        label={employersText.preApprovalLabel}
+                        checked={form.data.pre_approval_form_required}
+                        onChange={(checked) => {
+                            form.setData('pre_approval_form_required', checked);
+                        }}
+                        helper={employersText.preApprovalHelper}
+                        error={form.errors.pre_approval_form_required}
+                    />
                     {text('max_portal_users', employersText.maxPortalUsersLabel, {
                         helper: employersText.maxPortalUsersHelper,
                         numeric: true,

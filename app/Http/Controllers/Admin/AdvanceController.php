@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Applications\Enums\AdvanceDocument;
 use App\Domain\Applications\Enums\AdvanceStatus;
 use App\Domain\Applications\Exceptions\AdvanceTransitionRefused;
 use App\Domain\Applications\Models\Advance;
@@ -12,6 +13,7 @@ use App\Domain\Decisioning\Actions\ApproveAdvance;
 use App\Domain\Decisioning\Actions\DeclineAdvance;
 use App\Domain\Decisioning\Models\AdvanceRuleResult;
 use App\Domain\Identity\Enums\StaffPermission;
+use App\Domain\Identity\Models\User;
 use App\Domain\Ledger\Models\LedgerEntry;
 use App\Domain\Payouts\Models\Payout;
 use App\Http\Controllers\Controller;
@@ -22,7 +24,9 @@ use App\Support\LusakaTime;
 use App\Support\Text;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
 use InvalidArgumentException;
@@ -66,7 +70,7 @@ final class AdvanceController extends Controller
 
         $staff = CurrentStaff::user($request);
         $seesSalary = $staff->can(StaffPermission::ReviewAdvances->value);
-        $advance->load(['borrower.user:id,name', 'employer:id,name', 'offer', 'instalments' => fn ($query) => $query->orderBy('number')]);
+        $advance->load(['borrower.user:id,name', 'employer:id,name', 'offer', 'affordability', 'instalments' => fn ($query) => $query->orderBy('number')]);
 
         return Inertia::render('admin/advances/show', [
             'advance' => AdvanceView::summary($advance) + [
@@ -76,6 +80,7 @@ final class AdvanceController extends Controller
                 'employeeNumber' => $advance->borrower->employee_number,
                 'reason' => $advance->status_reason,
             ],
+            'application' => self::application($advance, $staff),
             'rules' => AdvanceRuleResult::query()->where('advance_id', $advance->id)->orderByDesc('run_at')->orderBy('id')->get()
                 ->map(fn (AdvanceRuleResult $result): array => [
                     'id' => $result->id,
@@ -143,6 +148,40 @@ final class AdvanceController extends Controller
         }
 
         return back()->with('status', Text::get('admin.advance_declined'));
+    }
+
+    /**
+     * What the borrower declared and uploaded. Salary figures and the payslip go to loan
+     * officers only. Each link is signed and lasts a few minutes (CLAUDE.md section 6, rule 14).
+     *
+     * @return array{netPay: string|null, otherLoans: string|null, documents: list<array{type: string, url: string}>}|null
+     */
+    private static function application(Advance $advance, User $staff): ?array
+    {
+        $assessment = $advance->affordability;
+
+        if ($assessment === null) {
+            return null;
+        }
+
+        $seesSalary = $staff->can(StaffPermission::ReviewAdvances->value);
+        $expires = now()->addMinutes(Config::integer('kyc.link_minutes'));
+        $documents = [];
+
+        foreach (AdvanceDocument::cases() as $document) {
+            if ($assessment->documentPath($document) !== null && $staff->can('viewDocument', [$advance, $document])) {
+                $documents[] = [
+                    'type' => $document->value,
+                    'url' => URL::temporarySignedRoute('admin.advances.documents.show', $expires, ['advance' => $advance->id, 'document' => $document->value]),
+                ];
+            }
+        }
+
+        return [
+            'netPay' => $seesSalary ? AdvanceView::money($assessment->declared_net_pay_ngwee) : null,
+            'otherLoans' => $seesSalary ? AdvanceView::money($assessment->other_loan_repayments_ngwee) : null,
+            'documents' => $documents,
+        ];
     }
 
     /**

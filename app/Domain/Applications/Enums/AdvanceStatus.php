@@ -7,8 +7,8 @@ namespace App\Domain\Applications\Enums;
 /**
  * The advance states approved on 25 November 2026 (SYSTEM_DESIGN.md section 6.2). This is
  * the one place the allowed moves are listed; any other move is refused (CLAUDE.md
- * section 5, rule 5). There are no extensions (client, 10 and 11 December 2026). PHASES.md P1-C6 writes the actions from Auto check to Active; the
- * moves before and after them come with Phase 2.
+ * section 5, rule 5). There are no extensions (client, 10 and 11 December 2026). PHASES.md P1-C6 wrote the actions from
+ * Auto check to Active, and P2-04 the application that starts in Employer review.
  */
 enum AdvanceStatus: string
 {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Borrower\AdvanceController as BorrowerAdvanceController;
+use App\Http\Controllers\Borrower\ApplicationController;
 use App\Http\Controllers\Borrower\DashboardController;
 use App\Http\Controllers\Borrower\EmailController;
 use App\Http\Controllers\Borrower\KycDocumentController;
@@ -83,7 +84,13 @@ Route::prefix('app')->name('borrower.')->group(function (): void {
         Route::get('documents/{document}', [KycDocumentController::class, 'show'])->middleware('signed')->name('documents.show');
         Route::delete('documents/{document}', [KycDocumentController::class, 'destroy'])->name('documents.destroy');
 
-        // Offers, "Get paid" and the payout number (PHASES.md P1-C6). Applying comes with Phase 2.
+        // Applying for an advance (PHASES.md P2-04). Before the advance page, whose address
+        // would otherwise match "apply".
+        Route::get('advances/apply', [ApplicationController::class, 'create'])->name('advances.apply');
+        Route::post('advances/quote', [ApplicationController::class, 'quote'])->middleware('throttle:application-quote')->name('advances.quote');
+        Route::post('advances', [ApplicationController::class, 'store'])->middleware('throttle:application-submit')->name('advances.store');
+
+        // Offers, "Get paid" and the payout number (PHASES.md P1-C6).
         Route::get('advances/{advance}', [BorrowerAdvanceController::class, 'show'])->name('advances.show');
         Route::post('advances/{advance}/offer/code', [OfferController::class, 'sendCode'])->middleware('throttle:otp-verify')->name('advances.offer.code');
         Route::post('advances/{advance}/offer/accept', [OfferController::class, 'accept'])->middleware('throttle:otp-verify')->name('advances.offer.accept');
@@ -191,6 +198,8 @@ Route::prefix('admin')->name('admin.')->middleware(NoIndex::class)->group(functi
         Route::middleware(PermissionMiddleware::using('view advances', 'staff'))->group(function (): void {
             Route::get('advances', [Admin\AdvanceController::class, 'index'])->name('advances.index');
             Route::get('advances/{advance}', [Admin\AdvanceController::class, 'show'])->name('advances.show');
+            // The payslip needs review advances as well (AdvancePolicy::viewDocument).
+            Route::get('advances/{advance}/documents/{document}', Admin\AdvanceDocumentController::class)->middleware('signed')->name('advances.documents.show');
             Route::get('deductions', [Admin\DeductionScheduleController::class, 'index'])->name('deductions.index');
             Route::get('deductions/{schedule}', [Admin\DeductionScheduleController::class, 'show'])->name('deductions.show');
         });

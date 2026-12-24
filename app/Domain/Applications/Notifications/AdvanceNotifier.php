@@ -28,6 +28,10 @@ final class AdvanceNotifier
     public function moved(Advance $advance, AdvanceStatus $to, string $rules = ''): void
     {
         switch ($to) {
+            case AdvanceStatus::EmployerReview:
+                $this->employerUsers($advance, 'applied');
+                $this->staff($advance, 'applied');
+                break;
             case AdvanceStatus::OfficerReview:
                 $this->staff($advance, 'officer_review', $rules);
                 break;

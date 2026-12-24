@@ -134,6 +134,7 @@ final class EmployerController extends Controller
             'payrollCutoffDays' => $employer->payroll_cutoff_days,
             'status' => $employer->status->value,
             'maxPortalUsers' => $employer->max_portal_users,
+            'preApprovalFormRequired' => $employer->pre_approval_form_required,
         ];
     }
 

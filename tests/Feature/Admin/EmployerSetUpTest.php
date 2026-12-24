@@ -57,6 +57,7 @@ function setUpForm(array $overrides = []): array
         'max_tenure_months' => '6',
         'payroll_cutoff_days' => '7',
         'max_portal_users' => '2',
+        'pre_approval_form_required' => '0',
         'contact_name' => 'Test Payroll',
         'contact_email' => 'payroll@example.com',
         'contact_phone' => '0970000789',

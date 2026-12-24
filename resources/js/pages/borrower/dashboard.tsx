@@ -4,7 +4,7 @@ import { ButtonLink } from '@/components/button-link';
 import { ContactLinks } from '@/components/contact-links';
 import { PageSection } from '@/components/page-section';
 import { type BadgeTone, StatusBadge } from '@/components/status-badge';
-import { accountText, advanceText, dashboardText, helpText, setupText } from '@/content/borrower';
+import { accountText, advanceText, applyText, dashboardText, helpText, setupText } from '@/content/borrower';
 import { documentsText, kycPanelText, kycStatusText } from '@/content/kyc';
 import BorrowerLayout from '@/layouts/borrower-layout';
 import { type AdvanceSummary, advanceStatusTone } from '@/types/advance';
@@ -30,6 +30,7 @@ type Props = {
     };
     documents: Record<DocumentType, DocumentState>;
     advances: AdvanceSummary[];
+    canApply: boolean;
 };
 
 type StepState = 'done' | 'todo' | 'waiting' | 'later';
@@ -177,6 +178,14 @@ export default function Dashboard(props: Props) {
                         <p className={`${panel} text-body text-ink`}>{dashboardText.empty}</p>
                     ) : (
                         <AdvanceList advances={props.advances} />
+                    )}
+
+                    {props.canApply && (
+                        <ButtonLink href={route('borrower.advances.apply')}>{applyText.heading}</ButtonLink>
+                    )}
+                    {/* An active account that cannot apply is held up on the employer's side. */}
+                    {!props.canApply && account.status === 'active' && (
+                        <p className={`${panel} text-body text-ink`}>{applyText.unavailable}</p>
                     )}
 
                     {settingUp && <SetupTracker {...props} />}

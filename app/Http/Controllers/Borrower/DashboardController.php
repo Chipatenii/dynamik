@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Borrower;
 
+use App\Domain\Applications\Exceptions\ApplicationRefused;
 use App\Domain\Applications\Models\Advance;
+use App\Domain\Applications\Support\ApplicationTerms;
+use App\Domain\Identity\Models\Borrower;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Support\ZambianMobile;
 use App\Domain\Kyc\Support\DocumentRequirements;
@@ -22,7 +25,7 @@ use LogicException;
  */
 final class DashboardController extends Controller
 {
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request, ApplicationTerms $terms): Response
     {
         $user = $request->user('borrower');
 
@@ -53,9 +56,21 @@ final class DashboardController extends Controller
                 'lenderConfirmedOn' => $borrower->lender_confirmed_at === null ? null : LusakaTime::formatForText($borrower->lender_confirmed_at),
             ],
             'documents' => DocumentRequirements::checklist($borrower),
-            // PHASES.md P1-C6: the borrower's advances, newest first. Applying comes with Phase 2.
+            'canApply' => self::canApply($terms, $borrower),
+            // PHASES.md P1-C6: the borrower's advances, newest first.
             'advances' => Advance::query()->where('borrower_id', $borrower->id)->orderByDesc('id')->limit(20)->get()
                 ->map(fn (Advance $advance): array => AdvanceView::summary($advance))->all(),
         ]);
+    }
+
+    private static function canApply(ApplicationTerms $terms, Borrower $borrower): bool
+    {
+        try {
+            $terms->employer($borrower, LusakaTime::today());
+        } catch (ApplicationRefused) {
+            return false;
+        }
+
+        return true;
     }
 }

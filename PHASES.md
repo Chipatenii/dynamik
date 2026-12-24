@@ -17,18 +17,18 @@ Innocent updates this table as the project moves. Claude reads it before every t
 
 | Item | Status |
 | --- | --- |
-| Current phase | **Phase 1 corrections** (section 1E). Phase 2 starts once its payment is received. |
+| Current phase | **Phase 2.** Started on 24 Dec 2026 on Innocent's instruction, before its payment is received. The remaining Phase 1 items (sections 1C and 1E) continue alongside. |
 | Phase 1 acceptance | **Accepted by the client** (Innocent, 18 Dec 2026). All Phase 1 payments made, K24,000 in total including the additions (Innocent, 18 Dec 2026). The client asked for one combined review after Phase 2 (16 Dec 2026); other wording changes are kept for that review. |
 | Phase 1 core | Paid (K10,000). Unlocked. |
 | Phase 1 extras (employer setup, employer portal, employer-specific rates) | Paid (K4,500). **Unlocked.** |
 | Company profile and brand identity | Delivered. Not part of the app build. |
 | Phase 2 price | **K15,000 for all of Phase 2**: the core (2A), the extras (2B) and DYN-CR-003 (2C). Approved by the client (Innocent, 18 Dec 2026). Nothing else is payable for Phase 2. |
-| Phase 2 core | **Locked until the K15,000 payment is received.** |
-| Phase 2 extras (employer verification, repayment options) | **Locked.** Included in the K15,000 Phase 2 price. Loan extensions were replaced by interest-only and early repayment at no extra cost (11 Dec 2026). |
+| Phase 2 core | **Unlocked** (Innocent, 24 Dec 2026). **The K15,000 payment is still outstanding.** |
+| Phase 2 extras (employer verification, repayment options) | **Unlocked** (Innocent, 24 Dec 2026). Included in the K15,000 Phase 2 price. Loan extensions were replaced by interest-only and early repayment at no extra cost (11 Dec 2026). |
 | Change request DYN-CR-001: Phase 1 additions (K5,500) | Approved 27 Nov 2026. **Paid in full:** K3,000 on 2 Dec 2026 and the K2,500 balance on 11 Dec 2026 (confirmed by Innocent on 12 Dec 2026). **Items C1 to C4 and C7 unlocked.** Items C5 and C6 started on Innocent's go-ahead on 8 Dec 2026 and are built, with the advance model and state machine they need (P2-07, P2-08). See section 1C. |
 | DYN-CR-002: employer self-registration (no charge) | Agreed 9 Dec 2026; fields, documents and approvals confirmed 10 Dec 2026. **Unlocked, priority.** See section 1D. |
-| DYN-CR-003: employer payments | Approved 11 Dec 2026 (quoted at K5,000). **Locked**, now included in the K15,000 Phase 2 price. See section 2C. |
-| Client review points (16 Dec 2026) | Points 4, 5 and 9 are Phase 1 corrections, **unlocked** (Innocent, 18 Dec 2026). The client answered points 3, 7 and 8 on 19 Dec 2026: point 7 is P1-R4, **unlocked**; points 3 and 8 are Phase 2 items at no charge (P2-X2 and P2-18), locked with Phase 2 (Innocent, 19 Dec 2026). Point 1 (email login codes) was added to Phase 1 at no charge as P1-R5, **unlocked** (Innocent, 22 Dec 2026). See section 1E. |
+| DYN-CR-003: employer payments | Approved 11 Dec 2026 (quoted at K5,000). **Unlocked** (Innocent, 24 Dec 2026), included in the K15,000 Phase 2 price. See section 2C. |
+| Client review points (16 Dec 2026) | Points 4, 5 and 9 are Phase 1 corrections, **unlocked** (Innocent, 18 Dec 2026). The client answered points 3, 7 and 8 on 19 Dec 2026: point 7 is P1-R4, **unlocked**; points 3 and 8 are Phase 2 items at no charge (P2-X2 and P2-18), unlocked with Phase 2 (Innocent, 24 Dec 2026). Point 1 (email login codes) was added to Phase 1 at no charge as P1-R5, **unlocked** (Innocent, 22 Dec 2026). See section 1E. |
 | Phase 3 (collateral-backed loans) | **Not quoted.** Do not build. |
 | Loan rules (`SYSTEM_DESIGN.md` section 5) | All confirmed by 11 Dec 2026, including penalties, repayment options and allocation order. Three small points remain in `SYSTEM_DESIGN.md` section 10. |
 
@@ -139,16 +139,16 @@ Backups run on production only, so the restore test moved here from the list abo
 
 **Goal:** borrowers can apply for and receive payday salary advances, and Dynamik can approve, disburse, collect and report on them. At the end of Phase 2 the system is ready to launch and lend.
 
-**Starts:** once the K15,000 Phase 2 payment is received (Phase 1 was accepted on 18 Dec 2026). The K15,000 covers all of Phase 2: the core (2A), the extras (2B) and DYN-CR-003 (2C). **Requires** written answers to the open rules in `SYSTEM_DESIGN.md` section 10 (or Innocent's confirmation of the listed defaults).
+**Started:** 24 Dec 2026, on Innocent's instruction because of time, before the K15,000 Phase 2 payment is received (Phase 1 was accepted on 18 Dec 2026). The K15,000 covers all of Phase 2: the core (2A), the extras (2B) and DYN-CR-003 (2C). **Requires** written answers to the open rules in `SYSTEM_DESIGN.md` section 10 (or Innocent's confirmation of the listed defaults).
 
-### 2A. Core (locked)
+### 2A. Core
 
 | ID | Item | Design reference |
 | --- | --- | --- |
 | P2-01 | Payday Salary Advance product setup: K500 minimum, 40% rule on the monthly repayment | `SYSTEM_DESIGN.md` section 5.7 |
-| P2-02 | Net pay assessment: borrower declares net pay and other loans; loan officer confirms | `SYSTEM_DESIGN.md` sections 3 and 4 (Affordability) |
+| P2-02 | Net pay assessment: borrower declares net pay and other loans; the employer confirms net pay when reviewing the advance (P2-X1) (Innocent, 24 Dec 2026) | `SYSTEM_DESIGN.md` sections 3 and 4 (Affordability) |
 | P2-03 | Multiple active advances while the borrower stays within the limit | `SYSTEM_DESIGN.md` section 5.7 |
-| P2-04 | Advance applications: select employer, payday locked automatically, latest payslip only | `SYSTEM_DESIGN.md` section 3 (Applications), `CONTENT.md` section 6 |
+| P2-04 | Advance applications: the employer chosen at sign-up and its payday are filled in and locked (Innocent, 24 Dec 2026), latest payslip only | `SYSTEM_DESIGN.md` section 3 (Applications), `CONTENT.md` section 6 |
 | P2-05 | Repayment method shown per employer setup (payroll deduction locked, or a choice of mobile money or bank) | `SYSTEM_DESIGN.md` section 3 |
 | P2-06 | Non-payroll repayment calendar (1st to 20th: up to the 10th of next month; 21st to month end: up to the last day of next month), capped by contract end; payroll tenure picker (1 month to the employer maximum) | `SYSTEM_DESIGN.md` sections 5.3 and 5.4 |
 | P2-07 | Pricing snapshot on each advance (the loan engine itself moved to P1-C2) | `SYSTEM_DESIGN.md` section 5 |
@@ -163,7 +163,7 @@ Backups run on production only, so the restore test moved here from the list abo
 | P2-16 | Loan closure letter (PDF): the borrower downloads it once an advance is fully repaid. No charge (agreed 9 Dec 2026). Wording and signatory from the client | To be added to `SYSTEM_DESIGN.md` with P2-12 statements |
 | P2-18 | Pre-approval form: a "Pre-approval form required" tick on each employer; when on, a signed pre-approval form must be uploaded with every advance application. The approval process does not change. No charge (client point 8, 19 Dec 2026). Build with P2-04, not before | `SYSTEM_DESIGN.md` section 6.8 |
 
-### 2B. Extras (locked, included in the K15,000 Phase 2 price)
+### 2B. Extras (included in the K15,000 Phase 2 price)
 
 | ID | Item | Design reference |
 | --- | --- | --- |
