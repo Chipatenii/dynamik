@@ -216,7 +216,7 @@ export const advanceText = {
 
 // The application form (PHASES.md P2-04, P2-05 and P2-18). The button and the payslip label
 // are from CONTENT.md section 11, the employer message from SYSTEM_DESIGN.md section 6.7. The
-// rest is waiting for Innocent's approval.
+// rest was approved by Innocent on 24 December 2026.
 export const applyText = {
     heading: 'Apply for a salary advance',
     unavailable: 'New applications are not available at the moment. Please contact your HR.',

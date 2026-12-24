@@ -265,6 +265,12 @@ Route::prefix('employer')->name('employer.')->middleware(NoIndex::class)->group(
         Route::get('employees', [EmployerPortal\EmployeeController::class, 'index'])->name('employees.index');
         Route::post('employees/{borrower}/confirm', [EmployerPortal\EmployeeController::class, 'confirm'])->name('employees.confirm');
         Route::post('employees/{borrower}/reject', [EmployerPortal\EmployeeController::class, 'reject'])->name('employees.reject');
+        // Reviewing the staff's advances (PHASES.md P2-X1).
+        Route::get('advances', [EmployerPortal\AdvanceController::class, 'index'])->name('advances.index');
+        Route::get('advances/{advance}', [EmployerPortal\AdvanceController::class, 'show'])->name('advances.show');
+        Route::post('advances/{advance}/approve', [EmployerPortal\AdvanceController::class, 'approve'])->name('advances.approve');
+        Route::post('advances/{advance}/decline', [EmployerPortal\AdvanceController::class, 'decline'])->name('advances.decline');
+        Route::get('advances/{advance}/documents/{document}', [EmployerPortal\AdvanceController::class, 'document'])->middleware('signed')->name('advances.documents.show');
         Route::get('deductions', [EmployerPortal\DeductionController::class, 'index'])->name('deductions.index');
     });
 });

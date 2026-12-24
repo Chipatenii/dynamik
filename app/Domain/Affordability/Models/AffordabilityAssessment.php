@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool|null $past_probation
  * @property EmploymentType|null $employment_type
  * @property CarbonImmutable|null $contract_end_date
+ * @property string|null $undertaking_version The wording the employer accepted when approving.
  * @property string|null $payslip_path On the private disk, never public.
  * @property string|null $pre_approval_form_path On the private disk, never public.
  */

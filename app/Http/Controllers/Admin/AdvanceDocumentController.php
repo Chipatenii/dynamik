@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Domain\Affordability\Models\AffordabilityAssessment;
 use App\Domain\Applications\Enums\AdvanceDocument;
 use App\Domain\Applications\Models\Advance;
 use App\Domain\Applications\Support\AdvanceDocuments;
@@ -23,16 +22,6 @@ final class AdvanceDocumentController extends Controller
     {
         Gate::authorize('viewDocument', [$advance, $document]);
 
-        $assessment = AffordabilityAssessment::query()->where('advance_id', $advance->id)->firstOrFail();
-        $path = $assessment->documentPath($document);
-        $disk = AdvanceDocuments::disk();
-
-        abort_if($path === null || ! $disk->exists($path), 404);
-
-        return $disk->download($path, str_replace('_', '-', $document->value)."-{$advance->id}.".pathinfo($path, PATHINFO_EXTENSION), [
-            'Content-Type' => (string) $assessment->getAttribute("{$document->value}_mime_type"),
-            'Cache-Control' => 'private, no-store',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        return AdvanceDocuments::download($advance, $document);
     }
 }

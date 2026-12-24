@@ -177,7 +177,7 @@ it('uses only the listed wording in the staff portal', function (): void {
         'A payout closer than this to payday is first deducted on the following payday',
         'Most active portal users',
         'From 2 to 10',
-        // PHASES.md P2-04 and P2-18. Waiting for Innocent's approval.
+        // PHASES.md P2-04 and P2-18. Approved by Innocent on 24 December 2026.
         'Pre-approval form required',
         'Employees upload a signed pre-approval form with every application',
         'Yes',

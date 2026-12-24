@@ -13,4 +13,13 @@ return [
     // fall on the contract end date itself? false = strictly before, the reading Innocent
     // chose on 11 December 2026 until the client answers. Read by RunAdvanceRules.
     'final_repayment_may_fall_on_contract_end' => false,
+
+    // Days after payday for the employer to pay Dynamik (client, 10 and 11 December 2026).
+    // Becomes employers.remittance_due_days with DYN-CR-003 (SYSTEM_DESIGN.md section 4).
+    'remittance_due_days' => 3,
+
+    // The employer undertaking in lang/en/undertaking.php (PHASES.md P2-X1). A new wording
+    // gets a new version. While approved is false, production refuses employer approvals.
+    'undertaking_version' => 'draft-2026-12-24',
+    'undertaking_approved' => false,
 ];

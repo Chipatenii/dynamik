@@ -198,7 +198,7 @@ final readonly class RunAdvanceRules
      * The final repayment falls before the contract end date the employer gives when
      * reviewing the advance (client, 10 December 2026). Permanent staff pass. Strictly before,
      * unless advances.final_repayment_may_fall_on_contract_end says otherwise, an open rule
-     * (CLAUDE.md section 8). With no answer yet, as until the employer review (P2-X1) is built,
+     * (CLAUDE.md section 8). With no answer,
      * the rule fails, so a loan officer decides.
      *
      * @return array{0: bool, 1: array<string, string|int|bool|null>}

@@ -172,7 +172,7 @@ it('uses only the listed wording on the borrower screens', function (): void {
         'Email address',
         // "Are you sure?" sentence, PHASES.md P1-R2. Approved by Innocent on 18 December 2026.
         'reject this offer',
-        // PHASES.md P2-04, P2-05 and P2-18. Waiting for Innocent's approval.
+        // PHASES.md P2-04, P2-05 and P2-18. Approved by Innocent on 24 December 2026.
         'Apply for a salary advance',
         'New applications are not available at the moment. Please contact your HR.',
         'Your employer',

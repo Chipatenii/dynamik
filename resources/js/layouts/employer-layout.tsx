@@ -1,5 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
-import { LayoutDashboard, Users, ClipboardList, FileText } from 'lucide-react';
+import { LayoutDashboard, Users, ClipboardList, FileText, HandCoins } from 'lucide-react';
 import { layoutText } from '@/content/ui';
 import type { ReactNode } from 'react';
 import { IdleWarning } from '@/components/idle-warning';
@@ -10,6 +10,7 @@ import { employerNavText } from '@/content/employer';
 const navigation: PortalPage[] = [
     { label: employerNavText.home, routeName: 'employer.home', icon: LayoutDashboard },
     { label: employerNavText.employees, routeName: 'employer.employees.index', icon: Users },
+    { label: employerNavText.advances, routeName: 'employer.advances.index', icon: HandCoins },
     { label: employerNavText.deductions, routeName: 'employer.deductions.index', icon: ClipboardList },
 ];
 

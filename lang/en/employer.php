@@ -47,8 +47,20 @@ return [
     'mail_account_activated_subject' => 'Your employee\'s Dynamik account is active',
     'mail_account_activated_text' => 'The Dynamik account of :name, employee number :number, is now active.',
 
+    // Reviewing advances (PHASES.md P2-X1). Approved by Innocent on 24 December 2026.
+    'review_approved' => 'You approved this request. Dynamik will take it from here.',
+    'review_declined' => 'You declined this request. We told the employee.',
+    'review_not_waiting' => 'This request is not waiting for your decision any more.',
+    'review_not_open' => 'Requests cannot be approved yet. Contact Dynamik on +260 962 663 638.',
+    'review_payroll_required' => 'Confirm that this person is on your payroll. If they are not, decline the request.',
+    'review_net_pay_required' => 'Enter the employee\'s monthly net pay.',
+    'review_contract_end_required' => 'Enter the date the contract ends.',
+    'review_contract_end_past' => 'Enter a contract end date after today.',
+    'review_undertaking_required' => 'Accept the undertaking to approve this request.',
+    'review_undertaking_changed' => 'The undertaking has changed. Reload the page and read it again.',
+
     // Advance updates for the employer's portal users (PHASES.md P1-C6). Approved by Innocent on 14 December 2026.
-    // PHASES.md P2-04, December 2026. Waiting for Innocent's approval.
+    // PHASES.md P2-04. Approved by Innocent on 24 December 2026.
     'mail_advance_applied_subject' => 'An employee applied for an advance',
     'mail_advance_applied_text' => ':name, employee number :number, applied for a Dynamik advance. It is waiting for your review.',
     'mail_advance_withdrawn_subject' => 'An employee turned down their offer',

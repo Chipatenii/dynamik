@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Employer;
 
+use App\Domain\Applications\Enums\AdvanceStatus;
+use App\Domain\Applications\Models\Advance;
 use App\Domain\Employers\Models\EmployerApplication;
 use App\Domain\Employers\Models\EmployerUser;
 use App\Domain\Identity\Enums\AccountStatus;
@@ -50,6 +52,7 @@ final class HomeController extends Controller
 
         return Inertia::render('employer/home', [
             'waiting' => $counts[AccountStatus::PendingEmployer->value],
+            'requestsWaiting' => Advance::query()->where('status', AdvanceStatus::EmployerReview->value)->count(),
             'employees' => array_sum($counts),
             'statusCounts' => $counts,
             'waitingList' => $waiting->map(fn (Borrower $borrower): array => EmployeeView::row($borrower))->all(),

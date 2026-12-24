@@ -96,7 +96,7 @@ return [
     'payout_account_not_ready' => 'Dynamik must check that your mobile money number is registered in your own name before we can pay you.',
     'payout_account_locked' => 'You cannot change your number while a payout is on its way.',
     'payout_account_saved' => 'Your number was saved. Dynamik will check that it is registered in your name.',
-    // Applying for an advance (PHASES.md P2-04, December 2026). Waiting for Innocent's approval.
+    // Applying for an advance (PHASES.md P2-04). Approved by Innocent on 24 December 2026.
     // The employer message is from SYSTEM_DESIGN.md section 6.7.
     'apply_account_not_active' => 'You can apply once your account is active.',
     'apply_employer_unavailable' => 'New applications are not available at the moment. Please contact your HR.',

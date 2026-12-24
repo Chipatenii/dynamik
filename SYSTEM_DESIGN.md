@@ -116,7 +116,7 @@ The advance row describes the agreement; the ledger records what actually happen
 | `employer_remittances` | Combined payments from an employer | employer_id, payday, amount, proof of payment (private file), received_at, recorded_by |
 | `employer_balance_entries` | Append-only record of what each employer owes | employer_id, entry type (deduction_confirmed, remittance_received, reversal), amount, payday, reverses_entry_id |
 | `pricing_plans` | Rates, default or per employer | employer_id (null = default), `application_fee_bps`, `service_fee_monthly_bps`, `interest_monthly_bps`, `limit_share_bps`, `min_amount_ngwee`, effective_from, effective_to |
-| `affordability_assessments` | Net pay check behind each application | declared net pay, other commitments, confirmed net pay, confirmed_by, payslip document and pre-approval form document (only when the employer requires it, section 6.8), each with its private path, type, size and SHA-256 hash, and the employer's answers from reviewing the advance: past probation (yes or no), employment type (permanent or fixed-term) and contract end date (fixed-term only) |
+| `affordability_assessments` | Net pay check behind each application | declared net pay, other commitments, confirmed net pay, confirmed_by, payslip document and pre-approval form document (only when the employer requires it, section 6.8), each with its private path, type, size and SHA-256 hash, and the employer's answers from reviewing the advance: past probation (yes or no), employment type (permanent or fixed-term), contract end date (fixed-term only) and the version of the undertaking accepted |
 | `advances` | One row per advance | principal, application fee, rate snapshot, repayment method, tenure months, payout date, first deduction date, first period days, total repayment, status, payout reference (the one fixed key every payout attempt carries, section 6.5), application key (one per application form, unique per borrower) |
 | `instalments` | Repayment schedule | advance_id, number, due date, amount, amount paid, status |
 | `advance_events` | Every status change | from, to, actor, reason, timestamp |
@@ -411,6 +411,15 @@ An interest-only payment (section 5.9) keeps the advance Active with a new due d
 - Each form carries a key made by the server. Sending the same form twice gives back the first advance.
 - Payslips and pre-approval forms follow the upload rules in section 8, under `advance-documents/`. Among Dynamik staff, only those who review advances see the declared pay and open the payslip.
 
+**Employer review (P2-X1, Innocent, 24 Dec 2026)**
+
+- Any active portal user of the borrower's employer, HR or payroll, can approve or decline (`ApproveAsEmployer`, `DeclineAsEmployer`).
+- To approve, they confirm the person is on their payroll, confirm or correct the net pay, say whether probation is finished and whether the contract is permanent or fixed-term with its end date, and accept the undertaking. Someone not on the payroll can only be declined. Declining needs a reason, which the borrower sees.
+- The answers, the move to Auto check and `RunAdvanceRules` are saved in one transaction, so an advance never stays in Auto check.
+- The declared and confirmed net pay are both kept, with who confirmed and when. The same user and time apply to the undertaking.
+- The undertaking is in `lang/en/undertaking.php` with its version in `config/advances.php`. The deduction and payment part is shown to payroll employers only. The wording is a draft: until the client approves it (`advances.undertaking_approved`), production refuses approvals.
+- The employer sees declared net pay and the documents only while the request waits for it. It never sees the other loan repayments the borrower declared, or what Dynamik or the borrower decided next, except in the notices listed above.
+
 ### 6.3 Automatic rules (`RunAdvanceRules`)
 
 Runs after employer approval. Every rule reads its numbers from config or `pricing_plans`, never from constants. **All must pass** for the offer to go out without a loan officer.
@@ -421,7 +430,7 @@ Runs after employer approval. Every rule reads its numbers from config or `prici
 | Employer | Employer MOU is active and the employer is not suspended |
 | Limit | The monthly repayment is within the 40% rule (section 5.7), using the employer-confirmed net pay |
 | Arrears | Borrower has no Overdue advance |
-| Contract | The final repayment date falls before the employment contract end date given by the employer when reviewing the advance. Permanent staff pass. No answer fails, so until the employer review (P2-X1) is built every advance goes to a loan officer (Innocent, 11 December 2026) |
+| Contract | The final repayment date falls before the employment contract end date given by the employer when reviewing the advance. Permanent staff pass. No answer fails (Innocent, 11 December 2026) |
 | Probation | The employer has confirmed the employee is past probation. No answer fails |
 | Tenure | Payroll tenure is within the employer's `max_tenure_months` |
 | Payout account | The mobile money number is registered in the borrower's own name. Until the Lenco integration is live, Accounts look up the registered name and type it in, and the system compares it with the borrower's name; the rule fails until that is done (Innocent, 8 December 2026) |
@@ -639,6 +648,7 @@ Approved by Innocent on 24 December 2026.
 | 3 | Non-payroll part payments: charges are not recalculated (section 5.11). This was not asked; confirm before building | P2-10 |
 | 4 | Contract end: may the final repayment fall on the contract end date itself? Taken as strictly before until confirmed (`advances.final_repayment_may_fall_on_contract_end`, Innocent, 11 Dec 2026) | P1-C6 |
 | 5 | Infratel's Microsoft email service: confirm the mailboxes are hosted in Zambia and that SMTP sending is allowed for the app's no-reply mailbox (host, port and TLS). Email codes do not go live until both are confirmed | P1-R5 |
+| 6 | Employer undertaking: approve the draft wording in `lang/en/undertaking.php`. Production refuses employer approvals until then | P2-X1 |
 
 ### Resolved
 

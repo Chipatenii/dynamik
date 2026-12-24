@@ -206,7 +206,8 @@ export const employersText = {
     // Portal user limit (DYN-CR-002, PHASES.md P1-D5). Approved by Innocent on 14 December 2026.
     maxPortalUsersLabel: 'Most active portal users',
     maxPortalUsersHelper: 'From 2 to 10',
-    // PHASES.md P2-18. The label is from SYSTEM_DESIGN.md section 6.8. The rest is waiting for Innocent's approval.
+    // PHASES.md P2-18. The label is from SYSTEM_DESIGN.md section 6.8. The rest was approved by
+    // Innocent on 24 December 2026.
     preApprovalLabel: 'Pre-approval form required',
     preApprovalHelper: 'Employees upload a signed pre-approval form with every application',
     yes: 'Yes',
@@ -327,7 +328,7 @@ export const advancesText = {
     back: 'All advances',
     employeeNumber: 'Employee number',
     reason: 'Reason',
-    // PHASES.md P2-04. Waiting for Innocent's approval.
+    // PHASES.md P2-04. Approved by Innocent on 24 December 2026.
     applicationHeading: 'Application',
     declaredNetPay: 'Declared net pay',
     declaredOtherLoans: 'Declared other loan repayments',

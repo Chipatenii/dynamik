@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domain\Applications\Support;
 
+use App\Domain\Affordability\Models\AffordabilityAssessment;
 use App\Domain\Applications\Enums\AdvanceDocument;
+use App\Domain\Applications\Models\Advance;
 use App\Domain\Kyc\Data\SanitizedDocument;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Where payslips and pre-approval forms are kept (SYSTEM_DESIGN.md sections 6.8 and 8): on
@@ -24,6 +27,25 @@ final class AdvanceDocuments
     public static function newPath(SanitizedDocument $document): string
     {
         return Config::string('advances.documents_directory').'/'.bin2hex(random_bytes(20)).'.'.$document->extension;
+    }
+
+    /**
+     * Sends the file as a download, never shown inline (SECURITY.md item 6). The controller
+     * checks who is asking first.
+     */
+    public static function download(Advance $advance, AdvanceDocument $document): StreamedResponse
+    {
+        $assessment = AffordabilityAssessment::query()->where('advance_id', $advance->id)->firstOrFail();
+        $path = $assessment->documentPath($document);
+        $disk = Storage::disk(Config::string('kyc.disk'));
+
+        abort_if($path === null || ! $disk->exists($path), 404);
+
+        return $disk->download($path, str_replace('_', '-', $document->value)."-{$advance->id}.".pathinfo($path, PATHINFO_EXTENSION), [
+            'Content-Type' => (string) $assessment->getAttribute("{$document->value}_mime_type"),
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /**

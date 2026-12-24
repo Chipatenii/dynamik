@@ -15,7 +15,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 
 /**
  * A loan officer declines an advance that failed a rule, with a reason (SYSTEM_DESIGN.md
- * section 6.2). Declining in Employer review is the employer's, and comes with P2-X1.
+ * section 6.2). Declining in Employer review is the employer's (DeclineAsEmployer).
  */
 final readonly class DeclineAdvance
 {

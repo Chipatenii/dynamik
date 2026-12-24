@@ -32,6 +32,9 @@ final class AdvanceNotifier
                 $this->employerUsers($advance, 'applied');
                 $this->staff($advance, 'applied');
                 break;
+            case AdvanceStatus::AutoCheck:
+                $this->staff($advance, 'employer_approved');
+                break;
             case AdvanceStatus::OfficerReview:
                 $this->staff($advance, 'officer_review', $rules);
                 break;
@@ -127,7 +130,7 @@ final class AdvanceNotifier
 
         foreach ($users as $user) {
             if ($user->email !== null) {
-                Mail::to($user->email)->queue((new AdvanceUpdateMail($advance, 'employer', $event, route('employer.home')))->afterCommit());
+                Mail::to($user->email)->queue((new AdvanceUpdateMail($advance, 'employer', $event, $event === 'applied' ? route('employer.advances.show', $advance->id) : route('employer.home')))->afterCommit());
             }
         }
     }
