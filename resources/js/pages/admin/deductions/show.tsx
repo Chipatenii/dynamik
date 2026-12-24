@@ -1,7 +1,10 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
-import { DeductionTable } from '@/components/deduction-table';
-import { deductionsText } from '@/content/admin';
+import { ReasonForm } from '@/components/admin/reason-form';
+import { type DeductionLine, DeductionTable } from '@/components/deduction-table';
+import { FigureList } from '@/components/figure-list';
+import { StatusMessage } from '@/components/form/status-message';
+import { adminConfirmText, deductionsText } from '@/content/admin';
 import AdminLayout from '@/layouts/admin-layout';
 
 type Props = {
@@ -10,19 +13,17 @@ type Props = {
         employer: string;
         payday: string;
         total: string | null;
-        lines: {
-            id: number;
-            name: string;
-            employeeNumber: string | null;
-            instalment: number;
-            of: number | null;
-            amount: string | null;
-        }[];
+        lines: DeductionLine[];
     };
+    owed: string;
+    canCorrect: boolean;
 };
 
-// One employer's deduction list for one payday (PHASES.md P1-C5).
-export default function DeductionShow({ schedule }: Props) {
+// One employer's deduction list for one payday (PHASES.md P1-C5), with the employer's answers
+// and what they owe. Accounts correct a wrong answer (P2-E1).
+export default function DeductionShow({ schedule, owed, canCorrect }: Props) {
+    const { errors } = usePage().props as { errors: Record<string, string | undefined> };
+
     return (
         <AdminLayout title={`${deductionsText.heading} ${schedule.employer}`}>
             <div className="space-y-6">
@@ -37,6 +38,15 @@ export default function DeductionShow({ schedule }: Props) {
                     <h1 className="text-page-title wrap-anywhere text-ink">{schedule.employer}</h1>
                     <p className="text-body text-ink">{`${deductionsText.paydayColumn} ${schedule.payday}`}</p>
                 </div>
+                <StatusMessage />
+                {errors.deduction !== undefined && (
+                    <p role="alert" className="rounded-md border border-danger bg-white p-4 text-body text-danger">
+                        {errors.deduction}
+                    </p>
+                )}
+                <div className="rounded-lg border border-border bg-white px-4 md:px-6">
+                    <FigureList rows={[[deductionsText.owedLabel, owed]]} />
+                </div>
                 <DeductionTable
                     lines={schedule.lines}
                     headings={{
@@ -47,6 +57,29 @@ export default function DeductionShow({ schedule }: Props) {
                     }}
                     of={deductionsText.of}
                     total={{ label: deductionsText.total, value: schedule.total }}
+                    answers={{
+                        heading: deductionsText.answerColumn,
+                        labels: deductionsText.answer,
+                        action: (line, answer) =>
+                            canCorrect &&
+                            answer !== 'waiting' && (
+                                <ReasonForm
+                                    key={answer}
+                                    label={
+                                        answer === 'deducted'
+                                            ? deductionsText.correctToMissed
+                                            : deductionsText.correctToDeducted
+                                    }
+                                    fieldLabel={deductionsText.correctReasonLabel}
+                                    cancelLabel={deductionsText.cancel}
+                                    action={route('admin.deductions.correct', [
+                                        line.id,
+                                        answer === 'deducted' ? 'missed' : 'deducted',
+                                    ])}
+                                    confirmation={{ action: adminConfirmText.correctDeduction, name: line.name }}
+                                />
+                            ),
+                    }}
                 />
             </div>
         </AdminLayout>

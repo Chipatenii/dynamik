@@ -6,6 +6,8 @@ namespace App\Http\Controllers\Employer;
 
 use App\Domain\Applications\Enums\AdvanceStatus;
 use App\Domain\Applications\Models\Advance;
+use App\Domain\Collections\Models\DeductionSchedule;
+use App\Domain\Collections\Models\DeductionScheduleLine;
 use App\Domain\Employers\Models\EmployerApplication;
 use App\Domain\Employers\Models\EmployerUser;
 use App\Domain\Identity\Enums\AccountStatus;
@@ -13,6 +15,7 @@ use App\Domain\Identity\Models\Borrower;
 use App\Http\Controllers\Controller;
 use App\Http\Support\AccountCounts;
 use App\Http\Support\EmployeeView;
+use App\Support\LusakaTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -53,6 +56,10 @@ final class HomeController extends Controller
         return Inertia::render('employer/home', [
             'waiting' => $counts[AccountStatus::PendingEmployer->value],
             'requestsWaiting' => Advance::query()->where('status', AdvanceStatus::EmployerReview->value)->count(),
+            'deductionsWaiting' => DeductionScheduleLine::query()
+                ->whereIn('deduction_schedule_id', DeductionSchedule::query()->select('id')->where('payday', '<=', LusakaTime::today()->toDateString()))
+                ->whereDoesntHave('confirmation')
+                ->count(),
             'employees' => array_sum($counts),
             'statusCounts' => $counts,
             'waitingList' => $waiting->map(fn (Borrower $borrower): array => EmployeeView::row($borrower))->all(),

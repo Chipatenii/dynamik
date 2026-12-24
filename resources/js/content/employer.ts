@@ -22,6 +22,9 @@ export const employerHomeText = {
     // Added with the fuller home page on 3 December 2026. Approved by Innocent on 14 December 2026.
     requestsHeading: 'Advance requests waiting for you',
     seeRequests: 'See advance requests',
+    // P2-E1. Approved by Innocent on 25 December 2026.
+    deductionsHeading: 'Deductions to answer',
+    seeDeductions: 'See deductions',
     seeAllWaiting: 'See all waiting employees',
     total: 'Total',
     contactHeading: 'Contact Dynamik',
@@ -72,6 +75,17 @@ export const deductionsText = {
     listsEmpty: 'No deduction lists yet.',
     payday: 'Payday',
     total: 'Total',
+    // Telling Dynamik who was deducted (PHASES.md P2-E1 and P2-E2). Approved by Innocent on 25 December 2026.
+    owedLabel: 'You owe Dynamik',
+    owedIntro: 'What you told us you deducted and have not paid to Dynamik yet.',
+    answerIntro: 'Tell us who was deducted. Only Dynamik can change an answer after you give it.',
+    answerColumn: 'Deducted from pay',
+    answer: { waiting: 'Waiting for you', deducted: 'Deducted', missed: 'Not deducted' },
+    confirm: 'Mark as deducted',
+    missed: 'Mark as not deducted',
+    missedReasonLabel: 'Why it was not deducted',
+    confirmRemaining: 'Mark everyone waiting as deducted',
+    cancel: 'Cancel',
     upcomingHeading: 'Coming up',
     upcomingIntro: 'Deductions on later paydays. They join the list for their payday once its cut-off has passed.',
     upcomingEmpty: 'No deductions are coming up.',
@@ -87,6 +101,10 @@ export const deductionsText = {
 // rejecting an employee (PHASES.md P1-R2). Approved by Innocent on 18 December 2026.
 export const employeeConfirmText = {
     markLeft: 'mark this person as having left your company',
+    // P2-E1. Approved by Innocent on 25 December 2026.
+    deducted: 'mark the repayment as deducted',
+    missed: 'mark the repayment as not deducted',
+    deductedRemaining: 'mark everyone still waiting as deducted',
     confirm: 'confirm employment',
     reject: 'reject the registration',
 };

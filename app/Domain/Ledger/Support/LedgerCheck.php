@@ -7,8 +7,8 @@ namespace App\Domain\Ledger\Support;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Compares every advance's ledger with its status, its figures, its repayments and its
- * instalments (PHASES.md P2-15, CLAUDE.md section 5, rule 2). Reads only.
+ * Compares every advance's ledger with its status, its figures, its repayments, its
+ * instalments and its employer's deductions (PHASES.md P2-15, CLAUDE.md section 5, rule 2). Reads only.
  */
 final class LedgerCheck
 {
@@ -33,9 +33,20 @@ final class LedgerCheck
         ), received AS (
             SELECT r.advance_id, SUM(r.amount_ngwee) AS amount, SUM(r.fee_ngwee) AS fees, SUM(r.penalties_ngwee) AS penalties,
                 COALESCE(SUM(r.charges_ngwee + r.principal_ngwee) FILTER (WHERE r.kind = 'standard'), 0) AS on_schedule,
+                COALESCE(SUM(r.amount_ngwee) FILTER (WHERE r.channel = 'employer_deduction'), 0) AS deducted,
                 COALESCE(SUM(a.amount_ngwee) FILTER (WHERE r.kind IN ('part_direct', 'keep_tenure', 'shorten_tenure')), 0) AS taken_off
             FROM repayments r LEFT JOIN ledger_entries a ON a.id = r.adjustment_entry_id
             WHERE r.reversed_at IS NULL GROUP BY r.advance_id
+        ), confirmed AS (
+            SELECT l.advance_id, SUM(l.amount_ngwee) AS amount
+            FROM deduction_confirmations c JOIN deduction_schedule_lines l ON l.instalment_id = c.instalment_id
+            WHERE c.deducted AND c.corrected_at IS NULL GROUP BY l.advance_id
+        ), employer_owes AS (
+            SELECT l.advance_id, SUM(e.amount_ngwee) AS amount
+            FROM employer_balance_entries e
+            JOIN deduction_confirmations c ON c.id = e.deduction_confirmation_id
+            JOIN deduction_schedule_lines l ON l.instalment_id = c.instalment_id
+            GROUP BY l.advance_id
         ), schedules AS (
             SELECT advance_id, SUM(amount_ngwee) AS amount, SUM(amount_paid_ngwee) AS paid FROM instalments GROUP BY advance_id
         )
@@ -45,6 +56,8 @@ final class LedgerCheck
         LEFT JOIN balances b ON b.advance_id = a.id
         LEFT JOIN received r ON r.advance_id = a.id
         LEFT JOIN schedules i ON i.advance_id = a.id
+        LEFT JOIN confirmed c ON c.advance_id = a.id
+        LEFT JOIN employer_owes o ON o.advance_id = a.id
         WHERE CASE WHEN a.status IN ('active', 'overdue', 'repaid') THEN
                 b.balance IS NULL
                 OR b.balance <> COALESCE(s.net, 0)
@@ -57,6 +70,9 @@ final class LedgerCheck
                 OR i.paid IS DISTINCT FROM COALESCE(r.on_schedule, 0)
                 OR (a.status = 'repaid') <> (b.balance = 0)
                 OR b.balance < 0
+                -- What the employer deducted is what it paid off and what it owes.
+                OR COALESCE(c.amount, 0) <> COALESCE(r.deducted, 0)
+                OR COALESCE(o.amount, 0) <> COALESCE(r.deducted, 0)
             ELSE b.advance_id IS NOT NULL END
         ORDER BY a.id
         SQL;

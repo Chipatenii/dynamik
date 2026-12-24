@@ -32,7 +32,7 @@ final class RecordRepaymentRequest extends FormRequest
     {
         return [
             'amount' => ['required', 'string', 'regex:/^\d{1,9}(\.\d{1,2})?$/'],
-            'channel' => ['required', Rule::enum(RepaymentChannel::class)],
+            'channel' => ['required', Rule::enum(RepaymentChannel::class)->except([RepaymentChannel::EmployerDeduction])],
             'kind' => ['nullable', Rule::enum(RepaymentKind::class)->except([RepaymentKind::PartDirect])],
             'reference' => ['required', 'string', 'max:64'],
             'received_on' => ['required', 'string', 'date_format:Y-m-d'],

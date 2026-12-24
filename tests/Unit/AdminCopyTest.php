@@ -483,6 +483,18 @@ it('uses only the listed wording in the staff portal', function (): void {
         'This borrower was suspended or left their employer. Do not send the money. Mark the payout as failed.',
         'mark the borrower as having left',
         'make the account active again',
+        // PHASES.md P2-E1 and P2-E2. Approved by Innocent on 25 December 2026.
+        'Employer deduction',
+        'The employer owes Dynamik',
+        'Employer answer',
+        'Not answered',
+        'Deducted',
+        'Not deducted',
+        'Change to deducted',
+        'Change to not deducted',
+        'Why the answer was wrong',
+        'Cancel',
+        "change the employer's answer",
     ]);
 });
 

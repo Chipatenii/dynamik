@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property DeductionScheduleStatus $status
  * @property int $total_ngwee
  * @property CarbonImmutable $built_at
+ * @property CarbonImmutable|null $sent_at When the employer was emailed that it is ready.
  * @property-read Employer $employer
  */
 #[ScopedBy([EmployerScope::class])]
@@ -55,6 +56,7 @@ final class DeductionSchedule extends Model
             'status' => DeductionScheduleStatus::class,
             'total_ngwee' => 'integer',
             'built_at' => 'immutable_datetime',
+            'sent_at' => 'immutable_datetime',
         ];
     }
 

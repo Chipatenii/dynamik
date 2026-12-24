@@ -8,6 +8,7 @@ use App\Domain\Applications\Enums\AdvanceStatus;
 use App\Domain\Applications\Models\Advance;
 use App\Domain\Applications\Models\AdvanceEvent;
 use App\Domain\Applications\Support\AdvanceTransitions;
+use App\Domain\Collections\Enums\RepaymentChannel;
 use App\Domain\Collections\Enums\RepaymentKind;
 use App\Domain\Collections\Exceptions\RepaymentRefused;
 use App\Domain\Collections\Models\Repayment;
@@ -33,13 +34,19 @@ final readonly class ReverseRepayment
     public function __construct(private AdvanceAccount $account, private MarkAdvanceOverdue $markOverdue, private ScheduleRestart $schedule) {}
 
     /**
+     * @param  bool  $correctsDeduction  Only CorrectDeduction, which also changes what the employer owes.
+     *
      * @throws AuthorizationException
      * @throws RepaymentRefused
      */
-    public function handle(Repayment $repayment, User $accountsUser, string $reason): Repayment
+    public function handle(Repayment $repayment, User $accountsUser, string $reason, bool $correctsDeduction = false): Repayment
     {
         if (! $accountsUser->can(StaffPermission::RecordRepayments->value)) {
             throw new AuthorizationException('Only Accounts can reverse a repayment.');
+        }
+
+        if ($repayment->channel === RepaymentChannel::EmployerDeduction && ! $correctsDeduction) {
+            throw new RepaymentRefused('repayment_is_deduction');
         }
 
         $reversed = DB::transaction(function () use ($repayment, $accountsUser, $reason): Repayment {

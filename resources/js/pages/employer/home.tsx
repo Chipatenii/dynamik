@@ -10,6 +10,7 @@ import type { AccountStatus } from '@/types/kyc';
 type Props = {
     waiting: number;
     requestsWaiting: number;
+    deductionsWaiting: number;
     employees: number;
     statusCounts: Record<AccountStatus, number>;
     // The oldest few waiting employees, to confirm here without opening the list.
@@ -22,7 +23,14 @@ const panel = 'rounded-lg border border-border bg-white p-4 md:p-6';
 
 // The employer portal home (PHASES.md P1-X2 and P1-C1): who is waiting for the employer to
 // confirm them, their staff by account status, and how to reach Dynamik.
-export default function EmployerHome({ waiting, requestsWaiting, employees, statusCounts, waitingList }: Props) {
+export default function EmployerHome({
+    waiting,
+    requestsWaiting,
+    deductionsWaiting,
+    employees,
+    statusCounts,
+    waitingList,
+}: Props) {
     const { employerUser, errors } = usePage().props;
 
     return (
@@ -45,6 +53,20 @@ export default function EmployerHome({ waiting, requestsWaiting, employees, stat
                             <p className="text-amount text-ink tabular-nums">{requestsWaiting}</p>
                         </div>
                         <ButtonLink href={route('employer.advances.index')}>{employerHomeText.seeRequests}</ButtonLink>
+                    </section>
+                )}
+
+                {deductionsWaiting > 0 && (
+                    <section aria-labelledby="deductions-heading" className={`${panel} space-y-4`}>
+                        <div className="flex flex-wrap items-baseline justify-between gap-3">
+                            <h2 id="deductions-heading" className="text-section-heading text-ink">
+                                {employerHomeText.deductionsHeading}
+                            </h2>
+                            <p className="text-amount text-ink tabular-nums">{deductionsWaiting}</p>
+                        </div>
+                        <ButtonLink href={route('employer.deductions.index')}>
+                            {employerHomeText.seeDeductions}
+                        </ButtonLink>
                     </section>
                 )}
 

@@ -12,6 +12,7 @@ use App\Domain\Collections\Enums\RepaymentKind;
 use App\Domain\Collections\Enums\RepaymentRequestType;
 use App\Domain\Collections\Exceptions\RepaymentRefused;
 use App\Domain\Collections\Models\RepaymentRequest;
+use App\Domain\Collections\Support\AdvanceAccount;
 use App\Domain\Collections\Support\RepaymentChoices;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Borrower\RepaymentChoiceRequest;
@@ -31,7 +32,7 @@ use Inertia\Response;
  */
 final class RepaymentController extends Controller
 {
-    public function create(Advance $advance, RepaymentChoices $choices): Response|RedirectResponse
+    public function create(Advance $advance, RepaymentChoices $choices, AdvanceAccount $account): Response|RedirectResponse
     {
         Gate::authorize('view', $advance);
 
@@ -47,6 +48,8 @@ final class RepaymentController extends Controller
             'today' => LusakaTime::formatForText(LusakaTime::today()),
             // Empty while payroll is making a deduction.
             'full' => $full,
+            // After payday the employer still has to say whether it was deducted.
+            'waitingForEmployer' => $full === null && $advance->isPayroll() && ! $account->closedForEarlyRepayment($advance, LusakaTime::today()),
             'interestOnly' => $this->offer($choices, $advance, RepaymentRequestType::InterestOnly),
             'request' => $request === null ? null : [
                 'type' => $request->type->value,

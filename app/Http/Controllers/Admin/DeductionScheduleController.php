@@ -4,18 +4,27 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Collections\Exceptions\RepaymentRefused;
 use App\Domain\Collections\Models\DeductionSchedule;
+use App\Domain\Collections\Models\DeductionScheduleLine;
+use App\Domain\EmployerPayments\Actions\CorrectDeduction;
+use App\Domain\EmployerPayments\Support\EmployerBalance;
 use App\Domain\Identity\Enums\StaffPermission;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\ReasonRequest;
+use App\Http\Support\CurrentStaff;
 use App\Http\Support\DeductionView;
 use App\Support\LusakaTime;
+use App\Support\MoneyFormatter;
+use App\Support\Text;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Each payroll employer's monthly deduction lists (PHASES.md P1-C5). Sending them to the
- * employer is P2-11; employer users already see their own in the employer portal.
+ * Each payroll employer's monthly deduction lists (PHASES.md P1-C5), what the employer
+ * answered and what they owe. Accounts correct a wrong answer (P2-E1 and P2-E2).
  */
 final class DeductionScheduleController extends Controller
 {
@@ -49,6 +58,22 @@ final class DeductionScheduleController extends Controller
 
         return Inertia::render('admin/deductions/show', [
             'schedule' => DeductionView::schedule($schedule),
+            'owed' => MoneyFormatter::format(EmployerBalance::owed($schedule->employer_id)),
+            'canCorrect' => Gate::allows(StaffPermission::RecordRepayments->value),
         ]);
+    }
+
+    public function correct(ReasonRequest $request, DeductionScheduleLine $line, string $answer, CorrectDeduction $correct): RedirectResponse
+    {
+        Gate::authorize(StaffPermission::RecordRepayments->value);
+        abort_unless(in_array($answer, ['deducted', 'missed'], true), 404);
+
+        try {
+            $correct->handle($line, CurrentStaff::user($request), $answer === 'deducted', $request->reason());
+        } catch (RepaymentRefused $exception) {
+            return back()->withErrors(['deduction' => Text::get("admin.{$exception->reason}")]);
+        }
+
+        return back()->with('status', Text::get('admin.deduction_corrected'));
     }
 }

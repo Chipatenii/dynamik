@@ -428,6 +428,8 @@ export const advancesText = {
     channelLabel: 'How it was received',
     channelPlaceholder: 'Choose one',
     channel: { mobile_money: 'Mobile money', bank_transfer: 'Bank transfer' },
+    // P2-E1. Approved by Innocent on 25 December 2026.
+    deductedByEmployer: 'Employer deduction',
     receivedReferenceLabel: 'Reference from the payment',
     receivedOnLabel: 'Date received',
     recordRepayment: 'Record repayment',
@@ -518,6 +520,14 @@ export const deductionsText = {
     amountColumn: 'Amount',
     of: 'of',
     total: 'Total',
+    // P2-E1 and P2-E2. Approved by Innocent on 25 December 2026.
+    owedLabel: 'The employer owes Dynamik',
+    answerColumn: 'Employer answer',
+    answer: { waiting: 'Not answered', deducted: 'Deducted', missed: 'Not deducted' },
+    correctToDeducted: 'Change to deducted',
+    correctToMissed: 'Change to not deducted',
+    correctReasonLabel: 'Why the answer was wrong',
+    cancel: 'Cancel',
 };
 
 // Completes "You are about to ..." in the "Are you sure?" step before each staff decision
@@ -538,6 +548,8 @@ export const adminConfirmText = {
     undoLeft: 'make the account active again',
     recordRepayment: 'record the repayment',
     reverseRepayment: 'reverse the repayment',
+    // P2-E1. Approved by Innocent on 25 December 2026.
+    correctDeduction: "change the employer's answer",
     markPayoutFailed: 'mark the payout as failed',
     turnOffAccess: 'turn off access',
     turnOnAccess: 'turn on access',

@@ -14,13 +14,12 @@ use App\Domain\Applications\Support\AdvanceTransitions;
 use App\Domain\Collections\Data\RepaymentPlan;
 use App\Domain\Collections\Enums\RepaymentChannel;
 use App\Domain\Collections\Enums\RepaymentKind;
-use App\Domain\Collections\Enums\RepaymentRequestStatus;
 use App\Domain\Collections\Exceptions\RepaymentRefused;
 use App\Domain\Collections\Models\Repayment;
-use App\Domain\Collections\Models\RepaymentRequest;
 use App\Domain\Collections\Notifications\RepaymentSms;
 use App\Domain\Collections\Support\AdvanceAccount;
 use App\Domain\Collections\Support\RepaymentPlanner;
+use App\Domain\Collections\Support\RepaymentPosting;
 use App\Domain\Collections\Support\ScheduleRestart;
 use App\Domain\Identity\Enums\StaffPermission;
 use App\Domain\Identity\Models\User;
@@ -54,6 +53,7 @@ final readonly class RecordRepayment
         private MarkAdvanceOverdue $markOverdue,
         private RepaymentPlanner $planner,
         private ScheduleRestart $schedule,
+        private RepaymentPosting $posting,
     ) {}
 
     /**
@@ -65,6 +65,10 @@ final readonly class RecordRepayment
     {
         if (! $accountsUser->can(StaffPermission::RecordRepayments->value)) {
             throw new AuthorizationException('Only Accounts can record a repayment.');
+        }
+
+        if ($channel === RepaymentChannel::EmployerDeduction) {
+            throw new LogicException('A deduction is recorded by ConfirmDeduction, which also adds what the employer owes.');
         }
 
         // The same reference typed with other spacing or capitals is the same payment.
@@ -101,9 +105,7 @@ final readonly class RecordRepayment
                 throw new RepaymentRefused('repayment_date_before_payout');
             }
 
-            // Everything paid so far counts, so the position is on the day of the latest payment.
-            $latest = Repayment::live($locked->id)->orderByDesc('received_on')->first()?->received_on;
-            $on = $latest !== null && $latest->toDateString() > $receivedOn->toDateString() ? $latest : $receivedOn;
+            $on = RepaymentPosting::positionDate($locked, $receivedOn);
 
             $directPart = $kind === RepaymentKind::Standard ? $this->planner->directPart($locked, $amount, $on) : null;
             $kind = $directPart->kind ?? $kind;
@@ -125,65 +127,7 @@ final readonly class RecordRepayment
 
             $this->checkEarly($locked, $amount, $on, $settles);
 
-            $split = $this->calculator->allocate($amount, $owed);
-            $entry = Ledger::post($locked->id, LedgerEntryType::RepaymentReceived, $amount->negated(), $receivedOn, $accountsUser->id);
-            $adjustment = null;
-
-            if ($settles) {
-                $unused = $this->account->scheduledCharges($locked)->minus($this->account->accrued($locked, $on));
-
-                if (! $unused->isZero()) {
-                    $adjustment = Ledger::post($locked->id, LedgerEntryType::SettlementAdjustment, $unused->negated(), $on, $accountsUser->id);
-                }
-
-                // The money was here, so penalties added after that day come off.
-                $this->reversePenaltiesAfter($locked, $on, $accountsUser);
-            }
-
-            $repayment = Repayment::query()->create([
-                'advance_id' => $locked->id,
-                'borrower_id' => $locked->borrower_id,
-                'amount_ngwee' => AdvanceQuoter::ngwee($amount),
-                'channel' => $channel,
-                'external_reference' => $reference,
-                'received_on' => $receivedOn->toDateString(),
-                'charges_ngwee' => AdvanceQuoter::ngwee($split->charges),
-                'penalties_ngwee' => AdvanceQuoter::ngwee($split->penalties),
-                'principal_ngwee' => AdvanceQuoter::ngwee($split->principal),
-                'ledger_entry_id' => $entry->id,
-                'adjustment_entry_id' => $adjustment?->id,
-                'recorded_by' => $accountsUser->id,
-            ]);
-
-            $this->closeRequest($repayment);
-
-            $note = Text::get('admin.event_repayment', ['amount' => MoneyFormatter::format($amount), 'date' => LusakaTime::formatForText($receivedOn)]);
-
-            if ($settles) {
-                $locked = AdvanceTransitions::move($locked, AdvanceStatus::Repaid, $accountsUser->id, $note, static function (): void {});
-                $this->account->assertCleared($locked);
-                $this->account->updateInstalments($locked);
-
-                return [$repayment, $locked];
-            }
-
-            $this->account->updateInstalments($locked);
-
-            // A payroll borrower who has caught up is no longer late. Direct settlement has
-            // one due date, so it is late until it is repaid.
-            if ($locked->status === AdvanceStatus::Overdue && $locked->isPayroll() && $this->account->payableWithoutSettling($locked, LusakaTime::today())->isZero()) {
-                return [$repayment, AdvanceTransitions::move($locked, AdvanceStatus::Active, $accountsUser->id, $note, static function (): void {})];
-            }
-
-            AdvanceEvent::query()->create([
-                'advance_id' => $locked->id,
-                'from_status' => $locked->status,
-                'to_status' => $locked->status,
-                'actor_id' => $accountsUser->id,
-                'reason' => $note,
-            ]);
-
-            return [$repayment, $locked];
+            return $this->posting->post($locked, $accountsUser->id, $amount, $channel, $reference, $receivedOn, $on);
         });
 
         $repaid = $moved->status === AdvanceStatus::Repaid;
@@ -242,7 +186,7 @@ final readonly class RecordRepayment
                 'service_fee_entry_id' => $post(LedgerEntryType::ServiceFeeCharged, $plan->newCharges->serviceFee, $plan->startOn),
                 'interest_entry_id' => $post(LedgerEntryType::InterestCharged, $plan->newCharges->interest, $plan->startOn),
             ];
-            $this->reversePenaltiesAfter($advance, $on, $accountsUser);
+            $this->posting->reversePenaltiesAfter($advance, $on, $user);
         }
 
         $this->schedule->apply($advance, $plan);
@@ -277,7 +221,7 @@ final readonly class RecordRepayment
             'terms_instalments' => count($plan->instalments),
             'previous_terms' => $before,
         ]);
-        $this->closeRequest($repayment);
+        $this->posting->closeRequest($repayment);
         $this->account->updateInstalments($advance);
 
         // Penalties are on the ledger but never on the schedule. A direct advance has some when
@@ -308,29 +252,6 @@ final readonly class RecordRepayment
         return [$repayment, $advance];
     }
 
-    private function reversePenaltiesAfter(Advance $advance, CarbonImmutable $on, User $accountsUser): void
-    {
-        foreach ($this->account->penalties($advance) as $penalty) {
-            if ($penalty->effective_date->toDateString() > $on->toDateString()) {
-                Ledger::reverse($penalty, LusakaTime::today(), $accountsUser->id);
-            }
-        }
-    }
-
-    /**
-     * What the borrower asked for was worked out before this payment, so it is done with.
-     */
-    private function closeRequest(Repayment $repayment): void
-    {
-        $request = RepaymentRequest::openFor($repayment->advance_id);
-
-        if ($request !== null) {
-            $request->status = RepaymentRequestStatus::Recorded;
-            $request->repayment_id = $repayment->id;
-            $request->save();
-        }
-    }
-
     private function interestOnlyInARow(Advance $advance): int
     {
         $lastOther = Repayment::live($advance->id)->where('kind', '!=', RepaymentKind::InterestOnly->value)->max('id');
@@ -353,6 +274,10 @@ final readonly class RecordRepayment
 
         if ($this->account->closedForEarlyRepayment($advance, LusakaTime::today())) {
             throw new RepaymentRefused('repayment_after_payday');
+        }
+
+        if ($advance->isPayroll() && $this->account->waitingForDeduction($advance)) {
+            throw new RepaymentRefused('repayment_deduction_waiting');
         }
 
         if (! $settles) {

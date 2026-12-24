@@ -218,6 +218,8 @@ Route::prefix('admin')->name('admin.')->middleware(NoIndex::class)->group(functi
         Route::middleware(PermissionMiddleware::using('record repayments', 'staff'))->group(function (): void {
             Route::post('advances/{advance}/repayments', [Admin\RepaymentController::class, 'store'])->name('advances.repayments.store');
             Route::post('repayments/{repayment}/reverse', [Admin\RepaymentController::class, 'reverse'])->name('repayments.reverse');
+            // A wrong answer on a deduction list (PHASES.md P2-E1).
+            Route::post('deduction-lines/{line}/correct/{answer}', [Admin\DeductionScheduleController::class, 'correct'])->name('deductions.correct');
         });
 
         Route::middleware(PermissionMiddleware::using('record payouts', 'staff'))->group(function (): void {
@@ -284,5 +286,9 @@ Route::prefix('employer')->name('employer.')->middleware(NoIndex::class)->group(
         Route::post('advances/{advance}/decline', [EmployerPortal\AdvanceController::class, 'decline'])->name('advances.decline');
         Route::get('advances/{advance}/documents/{document}', [EmployerPortal\AdvanceController::class, 'document'])->middleware('signed')->name('advances.documents.show');
         Route::get('deductions', [EmployerPortal\DeductionController::class, 'index'])->name('deductions.index');
+        // Who was deducted on a payday (PHASES.md P2-E1).
+        Route::post('deductions/{schedule}/confirm-remaining', [EmployerPortal\DeductionController::class, 'confirmRemaining'])->name('deductions.confirm-remaining');
+        Route::post('deduction-lines/{line}/confirm', [EmployerPortal\DeductionController::class, 'confirm'])->name('deductions.confirm');
+        Route::post('deduction-lines/{line}/missed', [EmployerPortal\DeductionController::class, 'missed'])->name('deductions.missed');
     });
 });

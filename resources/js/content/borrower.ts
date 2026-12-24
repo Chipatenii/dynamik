@@ -194,6 +194,9 @@ export const repayText = {
     chooseShorten: 'Choose fewer months',
     chooseInterest: 'Choose interest only',
     closed: "Your employer is preparing this month's deduction. You can repay early again from the day after payday.",
+    // P2-E1. Approved by Innocent on 25 December 2026.
+    waitingForEmployer:
+        'We are waiting for your employer to tell us if your last repayment was deducted. You can repay early again after that.',
     requestHeading: 'Your choice',
     requested: {
         full: 'Repay in full',

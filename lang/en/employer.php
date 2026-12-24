@@ -53,6 +53,18 @@ return [
     'mail_account_left_subject' => 'An employee was marked as left',
     'mail_account_left_text' => ':name, employee number :number, was marked as no longer working for you. They cannot apply for new advances. Any advance they have still has to be repaid.',
 
+    // Deduction lists (PHASES.md P2-11 and P2-E1). Approved by Innocent on 25 December 2026.
+    'mail_deduction_list_subject' => 'Your deduction list is ready',
+    'mail_deduction_list_text' => 'The Dynamik deduction list for payday :date is ready in the employer portal. Deduct the amounts shown on that day, then tell us who was deducted.',
+    'deduction_confirmed' => 'You marked this repayment as deducted.',
+    'deduction_missed' => 'You marked this repayment as not deducted.',
+    'deductions_confirmed' => 'You marked everyone still waiting as deducted.',
+    'deductions_some_refused' => ':count person could not be marked as deducted. Call Dynamik on +260 962 663 638.|:count people could not be marked as deducted. Call Dynamik on +260 962 663 638.',
+    'deduction_before_payday' => 'You can answer from payday.',
+    'deduction_reason_required' => 'Enter why it was not deducted.',
+    'deduction_answered' => 'You already answered this one. If the answer is wrong, call Dynamik on +260 962 663 638.',
+    'deduction_already_paid' => 'This repayment was already paid another way. If you deducted it as well, call Dynamik on +260 962 663 638. If not, mark it as not deducted.',
+
     // Reviewing advances (PHASES.md P2-X1). Approved by Innocent on 24 December 2026.
     'review_approved' => 'You approved this request. Dynamik will take it from here.',
     'review_declined' => 'You declined this request. We told the employee.',

@@ -9,6 +9,8 @@ use App\Domain\Applications\Models\Advance;
 use App\Domain\Applications\Support\AdvanceQuoter;
 use App\Domain\Collections\Enums\InstalmentStatus;
 use App\Domain\Collections\Enums\RepaymentKind;
+use App\Domain\Collections\Models\DeductionConfirmation;
+use App\Domain\Collections\Models\DeductionScheduleLine;
 use App\Domain\Collections\Models\Instalment;
 use App\Domain\Collections\Models\Repayment;
 use App\Domain\Ledger\Enums\LedgerEntryType;
@@ -91,6 +93,19 @@ final readonly class AdvanceAccount
     }
 
     /**
+     * An unpaid repayment is on a deduction list and the employer has not said whether it was
+     * deducted, so repaying early could pay it twice (Innocent, 25 December 2026).
+     */
+    public function waitingForDeduction(Advance $advance): bool
+    {
+        return DeductionScheduleLine::query()
+            ->where('advance_id', $advance->id)
+            ->whereDoesntHave('confirmation')
+            ->whereRelation('instalment', 'status', InstalmentStatus::Due->value)
+            ->exists();
+    }
+
+    /**
      * Penalties that still count.
      *
      * @return Collection<int, LedgerEntry>
@@ -107,18 +122,27 @@ final readonly class AdvanceAccount
 
     /**
      * Shares what was paid on charges and the amount borrowed over the instalments, oldest
-     * first. Worked out again from the repayments each time, so a reversal needs nothing more.
+     * first, after each deduction the employer confirmed has paid its own. Worked out again from the repayments each time, so a reversal needs nothing more.
      * Payments that started new terms already changed the instalments, so they are not shared.
      */
     public function updateInstalments(Advance $advance): void
     {
         $paid = $this->paid($advance, standardOnly: true);
-        $left = $paid->charges->plus($paid->principal);
+        $instalments = $this->instalments($advance);
+        $deducted = DeductionConfirmation::query()->whereIn('instalment_id', $instalments->modelKeys())->where('deducted', true)->whereNull('corrected_at')->pluck('instalment_id')->all();
+        $left = $paid->charges->plus($paid->principal)->minus($this->calculator->sum(...array_values($instalments
+            ->filter(static fn (Instalment $instalment): bool => in_array($instalment->id, $deducted, true))
+            ->map(static fn (Instalment $instalment): Money => Money::ofMinor($instalment->amount_ngwee, 'ZMW'))->all())));
 
-        foreach ($this->instalments($advance) as $instalment) {
+        foreach ($instalments as $instalment) {
             $amount = Money::ofMinor($instalment->amount_ngwee, 'ZMW');
-            $share = $left->isGreaterThan($amount) ? $amount : $left;
-            $left = $left->minus($share);
+
+            if (in_array($instalment->id, $deducted, true)) {
+                $share = $amount;
+            } else {
+                $share = $left->isGreaterThan($amount) ? $amount : $left;
+                $left = $left->minus($share);
+            }
 
             $instalment->amount_paid_ngwee = AdvanceQuoter::ngwee($share);
             $instalment->status = match (true) {

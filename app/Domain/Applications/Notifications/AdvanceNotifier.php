@@ -98,6 +98,15 @@ final class AdvanceNotifier
     }
 
     /**
+     * The employer did not deduct a repayment, so the borrower is late (SYSTEM_DESIGN.md
+     * section 6.7). The borrower gets DeductionMissedSms.
+     */
+    public function deductionMissed(Advance $advance): void
+    {
+        $this->staff($advance, 'deduction_missed');
+    }
+
+    /**
      * The borrower chose what to repay. Accounts look out for the money (PHASES.md P2-X2).
      */
     public function repaymentRequested(Advance $advance): void

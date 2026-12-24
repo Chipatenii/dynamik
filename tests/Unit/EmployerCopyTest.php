@@ -132,6 +132,24 @@ it('uses only the listed wording', function (): void {
         'Why this employee left',
         'Left',
         'mark this person as having left your company',
+        // PHASES.md P2-E1 and P2-E2. Approved by Innocent on 25 December 2026.
+        'You owe Dynamik',
+        'What you told us you deducted and have not paid to Dynamik yet.',
+        'Tell us who was deducted. Only Dynamik can change an answer after you give it.',
+        'Deducted from pay',
+        'Waiting for you',
+        'Deducted',
+        'Not deducted',
+        'Mark as deducted',
+        'Mark as not deducted',
+        'Why it was not deducted',
+        'Mark everyone waiting as deducted',
+        'Cancel',
+        'Deductions to answer',
+        'See deductions',
+        'mark the repayment as deducted',
+        'mark the repayment as not deducted',
+        'mark everyone still waiting as deducted',
     ]);
 });
 

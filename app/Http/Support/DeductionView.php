@@ -11,7 +11,7 @@ use App\Support\LusakaTime;
 
 /**
  * A deduction list as the staff and employer portals show it: name, employee number,
- * which instalment and the amount. No NRC, phone or salary.
+ * which instalment, the amount and the employer's answer. No NRC, phone or salary.
  */
 final class DeductionView
 {
@@ -21,7 +21,7 @@ final class DeductionView
     public static function schedule(DeductionSchedule $schedule): array
     {
         $lines = DeductionScheduleLine::query()
-            ->with(['borrower' => fn ($query) => $query->withoutGlobalScopes()->select('id', 'user_id', 'employee_number'), 'borrower.user:id,name', 'instalment:id,number', 'advance' => fn ($query) => $query->withoutGlobalScopes()->select('id', 'tenure_months')])
+            ->with(['confirmation', 'borrower' => fn ($query) => $query->withoutGlobalScopes()->select('id', 'user_id', 'employee_number'), 'borrower.user:id,name', 'instalment:id,number', 'advance' => fn ($query) => $query->withoutGlobalScopes()->select('id', 'tenure_months')])
             ->where('deduction_schedule_id', $schedule->id)
             ->orderBy('id')
             ->get();
@@ -31,6 +31,9 @@ final class DeductionView
             'employer' => $schedule->employer->name,
             'payday' => LusakaTime::formatForText($schedule->payday),
             'total' => self::money($schedule->total_ngwee),
+            // Answers are given from payday on.
+            'open' => $schedule->payday->toDateString() <= LusakaTime::today()->toDateString(),
+            'waiting' => $lines->filter(static fn (DeductionScheduleLine $line): bool => $line->confirmation === null)->count(),
             'lines' => $lines->map(fn (DeductionScheduleLine $line): array => [
                 'id' => $line->id,
                 'name' => $line->borrower->user->name,
@@ -38,6 +41,12 @@ final class DeductionView
                 'instalment' => $line->instalment->number,
                 'of' => $line->advance->tenure_months,
                 'amount' => self::money($line->amount_ngwee),
+                'answer' => match ($line->confirmation?->deducted) {
+                    null => 'waiting',
+                    true => 'deducted',
+                    false => 'missed',
+                },
+                'reason' => $line->confirmation?->reason,
             ])->all(),
         ];
     }

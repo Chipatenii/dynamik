@@ -154,6 +154,10 @@ final readonly class RepaymentPlanner
             throw new RepaymentRefused('repayment_after_payday');
         }
 
+        if ($this->account->waitingForDeduction($advance)) {
+            throw new RepaymentRefused('repayment_deduction_waiting');
+        }
+
         $current = Money::ofMinor($next->amount_ngwee, 'ZMW');
 
         if ($amount->isLessThan($current)) {

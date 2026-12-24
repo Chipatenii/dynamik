@@ -10,12 +10,17 @@ use App\Domain\Collections\Enums\InstalmentStatus;
 use App\Domain\Collections\Models\DeductionSchedule;
 use App\Domain\Collections\Models\DeductionScheduleLine;
 use App\Domain\Collections\Models\Instalment;
+use App\Domain\Collections\Notifications\DeductionListMail;
 use App\Domain\Employers\Enums\RepaymentMethod;
 use App\Domain\Employers\Models\Employer;
+use App\Domain\Employers\Models\EmployerUser;
+use App\Domain\Identity\Enums\UserType;
+use App\Domain\Identity\Models\User;
 use App\Domain\LoanEngine\LoanCalculator;
 use Brick\Money\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 
 /**
  * Builds a payroll employer's deduction list for one payday: one line per instalment due
@@ -72,9 +77,29 @@ final readonly class BuildDeductionSchedule
             }
 
             $schedule->total_ngwee = $total->getMinorAmount()->toInt();
+            // Told once. Someone added later is on the list when the employer opens it.
+            if ($schedule->sent_at === null && ! $total->isZero()) {
+                $schedule->sent_at = now()->toImmutable();
+                $this->tellEmployer($schedule);
+            }
+
             $schedule->save();
 
             return $schedule;
         });
+    }
+
+    private function tellEmployer(DeductionSchedule $schedule): void
+    {
+        $users = User::query()
+            ->where('type', UserType::Employer->value)
+            ->where('is_active', true)
+            ->whereNotNull('email')
+            ->whereIn('id', EmployerUser::query()->where('employer_id', $schedule->employer_id)->select('user_id'))
+            ->get();
+
+        foreach ($users as $user) {
+            Mail::to((string) $user->email)->queue((new DeductionListMail($schedule, route('employer.deductions.index')))->afterCommit());
+        }
     }
 }

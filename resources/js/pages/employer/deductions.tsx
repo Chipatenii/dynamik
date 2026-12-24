@@ -1,20 +1,25 @@
-import { DeductionTable } from '@/components/deduction-table';
+import { useForm, usePage } from '@inertiajs/react';
+import { ReasonForm } from '@/components/admin/reason-form';
+import { useConfirm } from '@/components/confirm-dialog';
+import { type DeductionLine, DeductionTable } from '@/components/deduction-table';
+import { StatusMessage } from '@/components/form/status-message';
+import { SubmitButton } from '@/components/form/submit-button';
 import { ListMessage, PageHeading } from '@/components/page-heading';
-import { deductionsText } from '@/content/employer';
+import { deductionsText, employeeConfirmText } from '@/content/employer';
 import EmployerLayout from '@/layouts/employer-layout';
 
-type Line = {
-    id: number;
-    name: string;
-    employeeNumber: string | null;
-    instalment: number;
-    of: number | null;
-    amount: string | null;
-};
-
 type Props = {
-    schedules: { id: number; payday: string; total: string | null; lines: Line[] }[];
-    upcoming: (Line & { dueDate: string })[];
+    owed: string;
+    schedules: {
+        id: number;
+        payday: string;
+        total: string | null;
+        // Payday has come, so the employer can answer.
+        open: boolean;
+        waiting: number;
+        lines: DeductionLine[];
+    }[];
+    upcoming: (DeductionLine & { dueDate: string })[];
 };
 
 const headings = {
@@ -24,13 +29,60 @@ const headings = {
     amount: deductionsText.amountColumn,
 };
 
-// The employer's advance schedules (PHASES.md P1-X2 and P1-C5): each payday's deduction list
-// and the deductions coming up. Only their own staff.
-export default function EmployerDeductions({ schedules, upcoming }: Props) {
+// A step with nothing to type, confirmed first (PHASES.md P1-R2).
+function ConfirmButton({
+    label,
+    action,
+    confirming,
+    name,
+}: {
+    label: string;
+    action: string;
+    confirming: string;
+    name?: string;
+}) {
+    const form = useForm({});
+    const { ask, dialog } = useConfirm();
+
+    return (
+        <form
+            onSubmit={(event) => {
+                event.preventDefault();
+                ask({ action: confirming, name, button: label, final: true }, () => {
+                    form.post(action, { preserveScroll: true });
+                });
+            }}
+        >
+            <SubmitButton processing={form.processing}>{label}</SubmitButton>
+            {dialog}
+        </form>
+    );
+}
+
+// The employer's advance schedules (PHASES.md P1-X2 and P1-C5): what they owe, each payday's
+// deduction list with who was deducted (P2-E1), and the deductions coming up. Only their own
+// staff.
+export default function EmployerDeductions({ owed, schedules, upcoming }: Props) {
+    const { errors } = usePage().props as { errors: Record<string, string | undefined> };
+
     return (
         <EmployerLayout title={deductionsText.heading}>
             <div className="space-y-10">
                 <PageHeading title={deductionsText.heading} intro={deductionsText.intro} />
+                <StatusMessage />
+                {errors.deduction !== undefined && (
+                    <p role="alert" className="rounded-md border border-danger bg-white p-4 text-body text-danger">
+                        {errors.deduction}
+                    </p>
+                )}
+
+                <section aria-labelledby="owed-heading" className="rounded-lg border border-border bg-white p-4 md:p-6">
+                    <h2 id="owed-heading" className="text-card-heading text-ink">
+                        {deductionsText.owedLabel}
+                    </h2>
+                    <p className="text-amount text-ink tabular-nums">{owed}</p>
+                    <p className="text-body text-ink">{deductionsText.owedIntro}</p>
+                </section>
 
                 <section aria-labelledby="lists-heading" className="space-y-4">
                     <h2 id="lists-heading" className="text-section-heading text-ink">
@@ -49,11 +101,51 @@ export default function EmployerDeductions({ schedules, upcoming }: Props) {
                                 <h3 id={`payday-${String(schedule.id)}`} className="text-card-heading text-ink">
                                     {`${deductionsText.payday} ${schedule.payday}`}
                                 </h3>
+                                {schedule.open && schedule.waiting > 0 && (
+                                    <>
+                                        <p className="text-body text-ink">{deductionsText.answerIntro}</p>
+                                        <ConfirmButton
+                                            label={deductionsText.confirmRemaining}
+                                            action={route('employer.deductions.confirm-remaining', schedule.id)}
+                                            confirming={employeeConfirmText.deductedRemaining}
+                                        />
+                                    </>
+                                )}
                                 <DeductionTable
                                     lines={schedule.lines}
                                     headings={headings}
                                     of={deductionsText.of}
                                     total={{ label: deductionsText.total, value: schedule.total }}
+                                    answers={
+                                        schedule.open
+                                            ? {
+                                                  heading: deductionsText.answerColumn,
+                                                  labels: deductionsText.answer,
+                                                  action: (line, answer) =>
+                                                      answer === 'waiting' && (
+                                                          <>
+                                                              <ConfirmButton
+                                                                  label={deductionsText.confirm}
+                                                                  action={route('employer.deductions.confirm', line.id)}
+                                                                  confirming={employeeConfirmText.deducted}
+                                                                  name={line.name}
+                                                              />
+                                                              <ReasonForm
+                                                                  label={deductionsText.missed}
+                                                                  fieldLabel={deductionsText.missedReasonLabel}
+                                                                  cancelLabel={deductionsText.cancel}
+                                                                  action={route('employer.deductions.missed', line.id)}
+                                                                  confirmation={{
+                                                                      action: employeeConfirmText.missed,
+                                                                      name: line.name,
+                                                                      final: true,
+                                                                  }}
+                                                              />
+                                                          </>
+                                                      ),
+                                              }
+                                            : undefined
+                                    }
                                 />
                             </section>
                         ))

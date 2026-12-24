@@ -42,6 +42,10 @@ final readonly class RepaymentChoices
             throw new RepaymentRefused('repayment_closed');
         }
 
+        if ($advance->isPayroll() && $this->account->waitingForDeduction($advance)) {
+            throw new RepaymentRefused('repayment_deduction_waiting');
+        }
+
         $owed = $this->account->owed($advance, $today);
 
         if ($type === RepaymentRequestType::Full) {

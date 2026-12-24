@@ -112,9 +112,9 @@ The advance row describes the agreement; the ledger records what actually happen
 | `employer_users` | Portal logins | employer_id, user_id, role (HR or payroll), at most `max_portal_users` active per employer (default 2) |
 | `employer_applications` | Self-registration (DYN-CR-002) | the fields in section 6.6, status (Draft, Submitted, Changes requested, Approved, Rejected), reviewer, decision reason, employer_id (set once, when the employer is set up) |
 | `employer_documents` | KYB files | employer_application_id, type, private path, SHA-256 hash, review status |
-| `deduction_confirmations` | Employer confirms a payday's deductions (DYN-CR-003) | deduction_schedule_id, instalment_id, deducted (yes or no), reason if not, confirmed_by, confirmed_at |
+| `deduction_confirmations` | Employer confirms a payday's deductions (DYN-CR-003) | deduction_schedule_id, instalment_id, deducted (yes or no), reason if not (or why Accounts corrected it), confirmed_by, confirmed_at, the repayment it made, and who corrected it and when. One answer counts per instalment; a corrected one is kept |
 | `employer_remittances` | Combined payments from an employer | employer_id, payday, amount, proof of payment (private file), received_at, recorded_by |
-| `employer_balance_entries` | Append-only record of what each employer owes | employer_id, entry type (deduction_confirmed, remittance_received, reversal), amount, payday, reverses_entry_id |
+| `employer_balance_entries` | Append-only record of what each employer owes | employer_id, entry type (deduction_confirmed, remittance_received, reversal), amount, payday, deduction_confirmation_id, created_by, reverses_entry_id. The database refuses changes and deletes |
 | `pricing_plans` | Rates, default or per employer | employer_id (null = default), `application_fee_bps`, `service_fee_monthly_bps`, `interest_monthly_bps`, `limit_share_bps`, `min_amount_ngwee`, effective_from, effective_to |
 | `affordability_assessments` | Net pay check behind each application | declared net pay, other commitments, confirmed net pay, confirmed_by, payslip document and pre-approval form document (only when the employer requires it, section 6.8), each with its private path, type, size and SHA-256 hash, and the employer's answers from reviewing the advance: past probation (yes or no), employment type (permanent or fixed-term), contract end date (fixed-term only) and the version of the undertaking accepted |
 | `advances` | One row per advance | principal, application fee, rate snapshot, repayment method, tenure months, payout date, first deduction date, first period days, total repayment, status, payout reference (the one fixed key every payout attempt carries, section 6.5), application key (one per application form, unique per borrower) |
@@ -125,8 +125,8 @@ The advance row describes the agreement; the ledger records what actually happen
 | `payouts` | Each payout attempt | advance_id, idempotency key, channel, provider reference, status, requested_at, confirmed_at, failure reason |
 | `ledger_entries` | Append-only money record | advance_id, entry type, amount, effective date, created_by (empty only for automatic penalties), reverses_entry_id, idempotency key (penalties: advance and date, so a day is never charged twice) |
 | `disbursements` | Payouts | advance_id, amount, channel, external reference, disbursed_at |
-| `repayments` | Money received | advance_id, borrower_id, amount, channel (mobile money or bank transfer), external reference (unique per channel unless reversed), received on, kind (standard, interest only, part of a direct advance, keep or shorten the tenure), what it cleared (charges, penalties, amount borrowed, new application fee), its ledger entries, the new terms it started and the figures before it, recorded by, and who reversed it, when and why |
-| `deduction_schedules` | Monthly list per employer | employer_id, payday, status, one line per instalment due |
+| `repayments` | Money received | advance_id, borrower_id, amount, channel (mobile money, bank transfer or employer deduction), external reference (unique per channel unless reversed), received on, kind (standard, interest only, part of a direct advance, keep or shorten the tenure), what it cleared (charges, penalties, amount borrowed, new application fee), its ledger entries, the new terms it started and the figures before it, recorded by, and who reversed it, when and why |
+| `deduction_schedules` | Monthly list per employer | employer_id, payday, status, when the employer was emailed that it is ready, one line per instalment due |
 | `repayment_requests` | Early or part repayment, and interest-only (section 5.9 and 5.10) | advance_id, requested_by, type (full, part or interest only), amount, tenure choice (keep or shorten), status (open, replaced or recorded), matched repayment_id |
 | `notifications` | Every SMS and email sent | channel, template, recipient, status (sent, failed or delivered), provider reference, provider status and when it was checked |
 
@@ -537,7 +537,16 @@ The `PayoutGateway` interface is the same in both stages, so the integration rep
 7. **On hold** blocks new advances for the employer's staff (the Employer rule in section 6.3). Existing advances, schedules and the employer's balance carry on. Employees see "New applications are not available at the moment. Please contact your HR." with no details of the employer's payments.
 8. Only the CEO or the COO can lift a hold, with a reason. Every hold and reinstatement is logged.
 
-Lines marked not deducted stay owed by the borrower and follow the normal overdue rules (section 5.8).
+Lines marked not deducted stay owed by the borrower, whose advance becomes Overdue. No penalty is charged on payroll advances until the client answers (section 10).
+
+**How deductions are recorded (P2-11, P2-E1 and P2-E2, Innocent, 25 Dec 2026)**
+
+- The employer's portal users are emailed once per list, with no names or amounts. Someone added later is on the list when they open it.
+- Answers are taken from payday on, one person at a time or everyone still waiting at once. The same answer twice changes nothing. The employer cannot change an answer.
+- A deduction counts from payday, whatever day it is confirmed, and pays its own instalment, even when an earlier one is unpaid.
+- While an unpaid listed instalment waits for an answer, early part repayment and early settlement in full are refused, so nothing is paid twice. Accounts can still record direct money for instalments already due. The employer can then only answer not deducted for one paid that way, and the borrower is not late.
+- Accounts correct a wrong answer with a reason (`CorrectDeduction`). Changing to not deducted reverses the repayment and the employer's balance entry, newest repayment first. Changing to deducted is refused once the borrower has paid it another way. A deduction cannot be reversed as an ordinary repayment.
+- `ReconcileLedger` also checks that confirmed deductions, their repayments and the employer's balance entries match.
 
 ### 6.8 Pre-approval form (client, 16 and 19 Dec 2026, no charge)
 

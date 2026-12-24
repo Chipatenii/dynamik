@@ -29,6 +29,7 @@ type Props = {
     advance: AdvanceSummary;
     today: string;
     full: Choice | null;
+    waitingForEmployer: boolean;
     interestOnly: Choice | null;
     request: {
         type: Choice['type'];
@@ -179,7 +180,7 @@ function RepayPart({ advance, preview }: { advance: AdvanceSummary; preview: Cho
 
 // "Repay loan" (PHASES.md P2-X2, SYSTEM_DESIGN.md sections 5.6, 5.9 and 5.10): exact amounts
 // first, then one choice. Nothing changes until Dynamik records the money.
-export default function Repay({ advance, today, full, interestOnly, request, preview }: Props) {
+export default function Repay({ advance, today, full, waitingForEmployer, interestOnly, request, preview }: Props) {
     const { errors } = usePage().props as { errors: Record<string, string | undefined> };
 
     return (
@@ -221,7 +222,9 @@ export default function Repay({ advance, today, full, interestOnly, request, pre
                     )}
 
                     {full === null ? (
-                        <p className={`${panel} text-body text-ink`}>{repayText.closed}</p>
+                        <p className={`${panel} text-body text-ink`}>
+                            {waitingForEmployer ? repayText.waitingForEmployer : repayText.closed}
+                        </p>
                     ) : (
                         <>
                             <Panel id="full-heading" heading={repayText.fullHeading}>

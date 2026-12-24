@@ -10,7 +10,7 @@ import { ResponsiveTable } from '@/components/responsive-table';
 import { StatusBadge } from '@/components/status-badge';
 import { adminConfirmText, advancesText } from '@/content/admin';
 
-type Channel = keyof typeof advancesText.channel;
+type Channel = keyof typeof advancesText.channel | 'employer_deduction';
 type Kind = keyof typeof advancesText.kind;
 
 export type AdvanceRepayments = {
@@ -249,7 +249,11 @@ export function RepaymentsPanel({ advanceId, name, repayments }: Props) {
                             render: (row) => (
                                 <>
                                     <p className="wrap-anywhere">{row.reference}</p>
-                                    <p className="text-caption text-ink-muted">{advancesText.channel[row.channel]}</p>
+                                    <p className="text-caption text-ink-muted">
+                                        {row.channel === 'employer_deduction'
+                                            ? advancesText.deductedByEmployer
+                                            : advancesText.channel[row.channel]}
+                                    </p>
                                     <p className="text-caption text-ink-muted">{advancesText.kind[row.kind]}</p>
                                 </>
                             ),

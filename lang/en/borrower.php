@@ -96,6 +96,9 @@ return [
     'sms_repayment_interest_only' => 'We received your interest-only payment of :amount. You now owe :balance, due on :date.',
     'sms_repayment_rescheduled' => 'We received your early repayment of :amount. Your monthly repayment is now :monthly. Your last repayment is on :date.',
     'sms_account_left' => 'Your account shows that you left your employer. You can still log in and repay, but you cannot borrow. Call us on +260 962 663 638 for help.',
+    // PHASES.md P2-E1. Approved by Innocent on 25 December 2026.
+    'sms_deduction_missed' => 'Your employer told us that your repayment of :amount was not deducted on :date. You still owe it. Call us on +260 962 663 638 to pay.',
+    'repayment_deduction_waiting' => 'We are waiting for your employer to tell us if your last repayment was deducted. You can repay early again after that.',
     'repayment_requested' => 'We have your choice. Pay the amount shown, then we will update your advance.',
     'repayment_type_required' => 'Choose how you want to repay.',
     'repayment_amount_required' => 'Enter the amount you want to repay.',

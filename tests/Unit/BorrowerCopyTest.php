@@ -202,6 +202,8 @@ it('uses only the listed wording on the borrower screens', function (): void {
         'These figures are for a payout today. Your offer will show the charges you accept.',
         'Submit application',
         'We could not work out the charges. Try again in a minute.',
+        // PHASES.md P2-E1. Approved by Innocent on 25 December 2026.
+        'We are waiting for your employer to tell us if your last repayment was deducted. You can repay early again after that.',
         // PHASES.md P2-X2 and P2-17. Approved by Innocent on 24 December 2026.
         'Left employer',
         'You no longer work for this employer, so you cannot borrow. You can still repay any advance you have.',

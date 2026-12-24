@@ -9,6 +9,7 @@ use App\Domain\Applications\Enums\AdvanceStatus;
 use App\Domain\Applications\Exceptions\AdvanceTransitionRefused;
 use App\Domain\Applications\Models\Advance;
 use App\Domain\Applications\Models\AdvanceEvent;
+use App\Domain\Collections\Enums\RepaymentChannel;
 use App\Domain\Collections\Enums\RepaymentKind;
 use App\Domain\Collections\Models\Repayment;
 use App\Domain\Collections\Models\RepaymentRequest;
@@ -205,7 +206,8 @@ final class AdvanceController extends Controller
                 'reference' => $repayment->external_reference,
                 'recordedBy' => $repayment->recordedBy->name,
                 'reversalReason' => $repayment->reversal_reason,
-                'canReverse' => $records && $repayment->id === $newest,
+                // A deduction is corrected on its list, which also changes what the employer owes.
+                'canReverse' => $records && $repayment->id === $newest && $repayment->channel !== RepaymentChannel::EmployerDeduction,
             ])->all()),
         ];
     }
