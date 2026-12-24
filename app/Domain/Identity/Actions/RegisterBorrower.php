@@ -14,8 +14,8 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Creates the borrower's login and profile once their mobile number is confirmed. The
- * account starts as Pending employer (SYSTEM_DESIGN.md section 6.1).
+ * Creates the borrower's login and profile once their mobile number, and email address
+ * when one is asked for, are confirmed. The account starts as Pending employer (SYSTEM_DESIGN.md section 6.1).
  */
 final readonly class RegisterBorrower
 {
@@ -31,6 +31,8 @@ final readonly class RegisterBorrower
                 $user = User::create([
                     'type' => UserType::Borrower,
                     'name' => $registration->name,
+                    'email' => $registration->email,
+                    'email_verified_at' => $registration->email === null ? null : CarbonImmutable::now(),
                     'phone' => $registration->phone,
                     'phone_verified_at' => CarbonImmutable::now(),
                     'password' => $registration->passwordHash,
@@ -49,7 +51,7 @@ final readonly class RegisterBorrower
                 return $user;
             });
         } catch (UniqueConstraintViolationException) {
-            // The unique indexes on phone and nrc_hash catch a race between two sign-ups.
+            // The unique indexes on phone, email and nrc_hash catch a race between two sign-ups.
             throw new RegistrationConflict;
         }
     }

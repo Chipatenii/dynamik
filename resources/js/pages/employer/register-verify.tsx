@@ -15,7 +15,7 @@ export default function EmployerRegisterVerify({ phone, localCode }: Props) {
             <AuthCard heading={verifyText.phoneHeading}>
                 <CodeEntry
                     sentTo={verifyText.sentTo}
-                    phone={phone}
+                    recipient={phone}
                     localCode={localCode}
                     submitUrl={route('employer.register.verify.store')}
                     resendUrl={route('employer.register.resend')}

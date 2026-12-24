@@ -120,7 +120,7 @@ it('uses only the listed wording on the borrower screens', function (): void {
         'Your offer',
         'Repayment date',
         'Accept by',
-        'To accept, we send a 6-digit code to your mobile number.',
+        'To accept, we send you a 6-digit code.',
         'Send code',
         'Send a new code',
         'Code',
@@ -157,6 +157,19 @@ it('uses only the listed wording on the borrower screens', function (): void {
         'Mobile money number',
         'A Zambian number that starts with 07 or 09',
         'Save number',
+        // Borrower email and login by email, PHASES.md P1-R5. Waiting for Innocent's approval.
+        'Email address',
+        'We send a code to this address to confirm it',
+        'Confirm your email address',
+        'Confirm email address',
+        'We sent the same code to your email address. You can use either one.',
+        'Add your email address',
+        'We now send your codes by SMS and by email. Add an email address to continue. You can also use it to log in.',
+        'Send code',
+        'Mobile number or email address',
+        'Enter your mobile number or email address and we will send you a code.',
+        'If this account is registered, we sent a 6-digit code to its mobile number and confirmed email address. You entered',
+        'Email address',
         // "Are you sure?" sentence, PHASES.md P1-R2. Approved by Innocent on 18 December 2026.
         'reject this offer',
     ]);

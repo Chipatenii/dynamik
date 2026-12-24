@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Borrower;
 
+use App\Domain\Identity\Support\EmailCodes;
+use App\Domain\Identity\Support\LoginName;
 use App\Domain\Identity\Support\ZambianMobile;
-use App\Support\Text;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
-use LogicException;
 
 final class ForgotPasswordRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // Open to guests. The SMS code proves who they are.
+        // Open to guests. The code proves who they are.
         return true;
     }
 
@@ -25,7 +25,7 @@ final class ForgotPasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'phone' => ['required', 'string', 'max:20'],
+            'phone' => ['required', 'string', 'max:255'],
         ];
     }
 
@@ -35,9 +35,9 @@ final class ForgotPasswordRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'phone.required' => Text::get('borrower.phone_required'),
-            'phone.string' => Text::get('borrower.phone_format'),
-            'phone.max' => Text::get('borrower.phone_format'),
+            'phone.required' => EmailCodes::text('login_name_required'),
+            'phone.string' => EmailCodes::text('login_name_format'),
+            'phone.max' => EmailCodes::text('login_name_format'),
         ];
     }
 
@@ -48,16 +48,21 @@ final class ForgotPasswordRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
-                if (! $validator->errors()->has('phone') && ZambianMobile::normalise($this->string('phone')->toString()) === null) {
-                    $validator->errors()->add('phone', Text::get('borrower.phone_format'));
+                if (! $validator->errors()->has('phone') && ! $this->isLoginName()) {
+                    $validator->errors()->add('phone', EmailCodes::text('login_name_format'));
                 }
             },
         ];
     }
 
-    public function phone(): string
+    public function loginName(): string
     {
-        return ZambianMobile::normalise($this->string('phone')->toString())
-            ?? throw new LogicException('Read the phone number only after it has passed validation.');
+        return LoginName::normalise($this->string('phone')->toString());
+    }
+
+    private function isLoginName(): bool
+    {
+        return ZambianMobile::normalise($this->string('phone')->toString()) !== null
+            || (EmailCodes::enabled() && LoginName::isEmail($this->loginName()));
     }
 }

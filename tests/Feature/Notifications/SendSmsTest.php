@@ -37,7 +37,7 @@ it('records a failed send and lets the queue retry it', function (): void {
     expect(NotificationLog::query()->sole()->status)->toBe(NotificationStatus::Failed);
 });
 
-it('sends a fresh code on the retry after a failure', function (): void {
+it('sends the code on the retry after a failure', function (): void {
     app(FakeSmsGateway::class)->failNext = true;
     $job = otpJobFor();
 
@@ -50,7 +50,7 @@ it('sends a fresh code on the retry after a failure', function (): void {
     $job->handle(app(SmsGateway::class));
 
     expect(app(FakeSmsGateway::class)->sent)->toHaveCount(1)
-        ->and(NotificationLog::query()->pluck('status')->all())->toBe([NotificationStatus::Failed, NotificationStatus::Sent]);
+        ->and(NotificationLog::query()->orderBy('id')->pluck('status')->all())->toBe([NotificationStatus::Failed, NotificationStatus::Sent]);
 });
 
 it('does not send the same code twice when a job runs again after success', function (): void {

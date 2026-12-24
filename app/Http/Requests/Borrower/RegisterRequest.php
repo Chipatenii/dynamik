@@ -9,6 +9,7 @@ use App\Domain\Identity\Data\PendingRegistration;
 use App\Domain\Identity\Models\Borrower;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Rules\StrongPassword;
+use App\Domain\Identity\Support\EmailCodes;
 use App\Domain\Identity\Support\Nrc;
 use App\Domain\Identity\Support\NrcHasher;
 use App\Domain\Identity\Support\ZambianMobile;
@@ -30,6 +31,16 @@ final class RegisterRequest extends FormRequest
     }
 
     /**
+     * Addresses are stored in lower case, so the duplicate check sees every spelling.
+     */
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('email')) {
+            $this->merge(['email' => strtolower(trim($this->string('email')->toString()))]);
+        }
+    }
+
+    /**
      * @return array<string, list<mixed>>
      */
     public function rules(): array
@@ -38,6 +49,8 @@ final class RegisterRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'nrc' => ['required', 'string', 'max:20'],
             'phone' => ['required', 'string', 'max:20'],
+            // PHASES.md P1-R5. Ignored while email codes are switched off.
+            ...(EmailCodes::enabled() ? ['email' => EmailRequest::emailRules()] : []),
             // Only active MOU employers can be chosen (PHASES.md P1-C1).
             'employer_id' => ['required', 'integer', Rule::exists('employers', 'id')->where('status', EmployerStatus::Active->value)],
             'employee_number' => ['required', 'string', 'max:50'],
@@ -60,6 +73,7 @@ final class RegisterRequest extends FormRequest
             'phone.required' => Text::get('borrower.phone_required'),
             'phone.string' => Text::get('borrower.phone_format'),
             'phone.max' => Text::get('borrower.phone_format'),
+            ...EmailRequest::emailMessages(),
             'employer_id.required' => Text::get('borrower.employer_required'),
             'employer_id.integer' => Text::get('borrower.employer_required'),
             'employer_id.exists' => Text::get('borrower.employer_required'),
@@ -132,6 +146,7 @@ final class RegisterRequest extends FormRequest
             passwordHash: Hash::make($this->string('password')->toString()),
             employerId: $this->integer('employer_id'),
             employeeNumber: $this->employeeNumber(),
+            email: EmailCodes::enabled() ? $this->string('email')->toString() : null,
         );
     }
 

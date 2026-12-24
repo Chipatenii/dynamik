@@ -5,18 +5,20 @@ import PublicLayout from '@/layouts/public-layout';
 
 type Props = {
     phone: string;
+    emailed: boolean;
     localCode: string | null;
 };
 
 // Login from a device we do not know yet (SYSTEM_DESIGN.md section 8).
-export default function VerifyDevice({ phone, localCode }: Props) {
+export default function VerifyDevice({ phone, emailed, localCode }: Props) {
     return (
         <PublicLayout title={verifyText.deviceHeading}>
             <AuthCard heading={verifyText.deviceHeading}>
                 <p className="text-body text-ink">{verifyText.newDevice}</p>
+                {emailed && <p className="text-body text-ink">{verifyText.alsoEmailed}</p>}
                 <CodeEntry
                     sentTo={verifyText.sentTo}
-                    phone={phone}
+                    recipient={phone}
                     localCode={localCode}
                     submitUrl={route('borrower.login.verify.store')}
                     resendUrl={route('borrower.login.resend')}

@@ -20,6 +20,24 @@ return [
     'phone_format' => 'Enter a Zambian mobile number that starts with 07 or 09 and has 10 digits.',
     'phone_taken' => 'This mobile number is already registered. Log in or reset your password.',
 
+    // Borrower email and login by email (PHASES.md P1-R5, December 2026). Waiting for
+    // Innocent's approval of the wording. A key that ends in _any replaces the one without it
+    // once email codes are switched on.
+    'email_required' => 'Enter your email address.',
+    'email_format' => 'Enter an email address in the format name@example.com.',
+    'email_taken' => 'This email address is already registered. Use a different one, or log in with your account.',
+    'email_confirmed' => 'Your email address is confirmed.',
+    'login_name_required' => 'Enter your mobile number.',
+    'login_name_required_any' => 'Enter your mobile number or email address.',
+    'login_name_format' => 'Enter a Zambian mobile number that starts with 07 or 09 and has 10 digits.',
+    'login_name_format_any' => 'Enter a Zambian mobile number that starts with 07 or 09, or an email address.',
+    'login_failed_any' => 'These login details are not right. Check them and try again.',
+    'code_required_any' => 'Enter the :digits-digit code we sent you.',
+    'code_format_any' => 'Enter the :digits digits of the code we sent you.',
+    'code_wrong_any' => 'This code is not right. Check the code we sent you and try again.',
+    'registration_conflict_any' => 'This mobile number, email address or NRC number is already registered. Log in or reset your password.',
+    'offer_code_sent_any' => 'We sent a 6-digit code to your mobile number and email address.',
+
     'password_required' => 'Enter a password.',
     'password_too_short' => 'Use at least :min characters for your password.',
     'password_too_long' => 'Use at most 255 characters for your password.',

@@ -9,8 +9,12 @@ final readonly class PasswordResetFlow
     public const KEY = 'borrower.password_reset';
 
     public function __construct(
+        // The number or address typed, which is all the page may show. Never the account's
+        // other details, as the visitor has not proved who they are.
+        public string $loginName,
+        // The account's number, or what was typed when there is no account.
         public string $phone,
-        // Null when the number has no account. The page looks the same, but no SMS goes out.
+        // Null when there is no account. The page looks the same, but nothing goes out.
         public ?int $userId,
         public string $challengeId,
     ) {}

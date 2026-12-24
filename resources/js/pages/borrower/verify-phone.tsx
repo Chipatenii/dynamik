@@ -14,7 +14,7 @@ export default function VerifyPhone({ phone, localCode }: Props) {
             <AuthCard heading={verifyText.phoneHeading}>
                 <CodeEntry
                     sentTo={verifyText.sentTo}
-                    phone={phone}
+                    recipient={phone}
                     localCode={localCode}
                     submitUrl={route('borrower.register.verify.store')}
                     resendUrl={route('borrower.register.resend')}

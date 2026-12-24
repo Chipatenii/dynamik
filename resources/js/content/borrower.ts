@@ -9,6 +9,9 @@ export const registerText = {
     nrcHelper: 'In the format 123456/78/9',
     phoneLabel: 'Mobile number',
     phoneHelper: 'We send a code to this number to confirm it',
+    // P1-R5, shown once email codes are switched on. Waiting for Innocent's approval.
+    emailLabel: 'Email address',
+    emailHelper: 'We send a code to this address to confirm it',
     // P1-C1. Approved by Innocent on 14 December 2026.
     employerLabel: 'Employer',
     employerChoose: 'Choose your employer',
@@ -33,14 +36,28 @@ export const verifyText = {
     codeLabel: 'Code',
     confirmPhoneButton: 'Confirm mobile number',
     confirmDeviceButton: 'Log in',
+    // P1-R5. Waiting for Innocent's approval.
+    emailHeading: 'Confirm your email address',
+    confirmEmailButton: 'Confirm email address',
+    alsoEmailed: 'We sent the same code to your email address. You can use either one.',
     resendButton: 'Send a new code',
     // Shown only with APP_ENV=local and SMS_DRIVER=local-screen.
     localNotice: 'Local development. No SMS was sent. The code is',
 };
 
+// For accounts made before sign-up asked for an email address (P1-R5). Waiting for
+// Innocent's approval.
+export const addEmailText = {
+    heading: 'Add your email address',
+    intro: 'We now send your codes by SMS and by email. Add an email address to continue. You can also use it to log in.',
+    button: 'Send code',
+};
+
 export const loginText = {
     heading: 'Log in',
     phoneLabel: 'Mobile number',
+    // P1-R5. Waiting for Innocent's approval.
+    phoneOrEmailLabel: 'Mobile number or email address',
     passwordLabel: 'Password',
     button: 'Log in',
     forgotLink: 'Reset your password',
@@ -51,10 +68,15 @@ export const loginText = {
 export const resetText = {
     requestHeading: 'Reset your password',
     requestIntro: 'Enter your mobile number and we will send you a code.',
+    // P1-R5. Waiting for Innocent's approval.
+    requestIntroEmail: 'Enter your mobile number or email address and we will send you a code.',
     requestButton: 'Send code',
     heading: 'Choose a new password',
     // Worded so the page never reveals whether a number has an account.
     sentTo: 'If this number is registered, we sent a 6-digit code to',
+    // P1-R5. Waiting for Innocent's approval.
+    sentToAccount:
+        'If this account is registered, we sent a 6-digit code to its mobile number and confirmed email address. You entered',
     codeLabel: 'Code',
     passwordLabel: 'New password',
     confirmLabel: 'Confirm new password',
@@ -75,6 +97,8 @@ export const accountText = {
     heading: 'Your account',
     nameLabel: 'Name',
     phoneLabel: 'Mobile number',
+    // P1-R5. Waiting for Innocent's approval.
+    emailLabel: 'Email address',
     employerLabel: 'Employer',
     employeeNumberLabel: 'Employee number',
     reasonLabel: 'Reason',
@@ -168,7 +192,7 @@ export const advanceText = {
     offerHeading: 'Your offer',
     repaymentDate: 'Repayment date',
     expires: 'Accept by',
-    acceptIntro: 'To accept, we send a 6-digit code to your mobile number.',
+    acceptIntro: 'To accept, we send you a 6-digit code.',
     sendCode: 'Send code',
     sendNewCode: 'Send a new code',
     codeLabel: 'Code',

@@ -8,11 +8,18 @@ use Illuminate\Support\Facades\Config;
 
 final class OtpCode
 {
-    public static function generate(): string
+    /**
+     * The code for one challenge. It is worked out from the app key and the challenge's
+     * random 128-bit ID, so the SMS and email jobs send the same code without it ever being
+     * stored or queued. The ID stays on the server and is never shown to the visitor.
+     */
+    public static function for(string $challengeId): string
     {
         $digits = Config::integer('identity.otp.digits');
+        // 60 bits, so every code is as likely as any other.
+        $number = (int) hexdec(substr(hash_hmac('sha256', 'otp-code|'.$challengeId, Config::string('app.key')), 0, 15));
 
-        return str_pad((string) random_int(0, (10 ** $digits) - 1), $digits, '0', STR_PAD_LEFT);
+        return str_pad((string) ($number % (10 ** $digits)), $digits, '0', STR_PAD_LEFT);
     }
 
     /**

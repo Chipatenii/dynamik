@@ -12,6 +12,7 @@ use App\Domain\Identity\Actions\VerifyOtp;
 use App\Domain\Identity\Enums\OtpPurpose;
 use App\Domain\Identity\Exceptions\InvalidOtp;
 use App\Domain\Identity\Exceptions\OtpThrottled;
+use App\Domain\Identity\Support\EmailCodes;
 use App\Domain\Offers\Actions\AcceptOffer;
 use App\Domain\Offers\Actions\RejectOffer;
 use App\Domain\Offers\Exceptions\OfferExpired;
@@ -25,7 +26,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Accepting an offer with an SMS code, or turning it down (SYSTEM_DESIGN.md section 6.4).
+ * Accepting an offer with a code, or turning it down (SYSTEM_DESIGN.md section 6.4).
  */
 final class OfferController extends Controller
 {
@@ -51,7 +52,7 @@ final class OfferController extends Controller
 
         $request->session()->put(self::sessionKey($advance), $challenge->id);
 
-        return back()->with('status', Text::get('borrower.offer_code_sent'));
+        return back()->with('status', EmailCodes::text('offer_code_sent'));
     }
 
     public function accept(VerifyCodeRequest $request, Advance $advance, VerifyOtp $verifyOtp, AcceptOffer $accept): RedirectResponse

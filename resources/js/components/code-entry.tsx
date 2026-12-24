@@ -7,15 +7,16 @@ import { verifyText } from '@/content/borrower';
 
 type Props = {
     sentTo: string;
-    phone: string;
+    // A mobile number or an email address.
+    recipient: string;
     localCode: string | null;
     submitUrl: string;
     resendUrl: string;
     buttonLabel: string;
 };
 
-// Entering an SMS code, shared by sign-up and login on a new device.
-export function CodeEntry({ sentTo, phone, localCode, submitUrl, resendUrl, buttonLabel }: Props) {
+// Entering a code, shared by sign-up, login on a new device and adding an email address.
+export function CodeEntry({ sentTo, recipient, localCode, submitUrl, resendUrl, buttonLabel }: Props) {
     const form = useForm({ code: '' });
     const [resending, setResending] = useState(false);
     // Errors for the code come back from both the check and the resend.
@@ -51,7 +52,7 @@ export function CodeEntry({ sentTo, phone, localCode, submitUrl, resendUrl, butt
         <>
             <StatusMessage />
             <p className="text-body text-ink">
-                {sentTo} <span className="font-bold whitespace-nowrap tabular-nums">{phone}</span>.
+                {sentTo} <span className="font-bold wrap-anywhere tabular-nums">{recipient}</span>.
             </p>
 
             {localCode !== null && (

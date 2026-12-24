@@ -12,6 +12,9 @@ final readonly class RegistrationFlow
 
     public function __construct(
         public PendingRegistration $registration,
-        public string $challengeId,
+        // Null when the email code could not be sent yet. The page then offers a new code.
+        public ?string $challengeId,
+        // The mobile number comes first, then the email address (PHASES.md P1-R5).
+        public bool $phoneConfirmed = false,
     ) {}
 }

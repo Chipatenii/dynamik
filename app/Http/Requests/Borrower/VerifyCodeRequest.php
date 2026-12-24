@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Borrower;
 
-use App\Support\Text;
+use App\Domain\Identity\Support\EmailCodes;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Config;
 
@@ -34,9 +34,9 @@ final class VerifyCodeRequest extends FormRequest
         $digits = ['digits' => Config::integer('identity.otp.digits')];
 
         return [
-            'code.required' => Text::get('borrower.code_required', $digits),
-            'code.string' => Text::get('borrower.code_format', $digits),
-            'code.regex' => Text::get('borrower.code_format', $digits),
+            'code.required' => EmailCodes::text('code_required', $digits),
+            'code.string' => EmailCodes::text('code_format', $digits),
+            'code.regex' => EmailCodes::text('code_format', $digits),
         ];
     }
 

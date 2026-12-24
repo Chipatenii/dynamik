@@ -8,12 +8,13 @@ import { registerText, resetText, verifyText } from '@/content/borrower';
 import PublicLayout from '@/layouts/public-layout';
 
 type Props = {
-    phone: string;
+    loginName: string;
+    emailLogin: boolean;
     localCode: string | null;
     passwordMinLength: number;
 };
 
-export default function ResetPassword({ phone, localCode, passwordMinLength }: Props) {
+export default function ResetPassword({ loginName, emailLogin, localCode, passwordMinLength }: Props) {
     const form = useForm({ code: '', password: '', password_confirmation: '' });
     const [resending, setResending] = useState(false);
 
@@ -48,7 +49,8 @@ export default function ResetPassword({ phone, localCode, passwordMinLength }: P
             <AuthCard heading={resetText.heading}>
                 <StatusMessage />
                 <p className="text-body text-ink">
-                    {resetText.sentTo} <span className="font-bold whitespace-nowrap tabular-nums">{phone}</span>.
+                    {emailLogin ? resetText.sentToAccount : resetText.sentTo}{' '}
+                    <span className="font-bold wrap-anywhere tabular-nums">{loginName}</span>.
                 </p>
 
                 {localCode !== null && (

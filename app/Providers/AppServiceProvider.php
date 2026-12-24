@@ -16,8 +16,9 @@ use App\Domain\Identity\Enums\UserType;
 use App\Domain\Identity\Models\Borrower;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Policies\BorrowerPolicy;
+use App\Domain\Identity\Support\EmailCodes;
+use App\Domain\Identity\Support\LoginName;
 use App\Domain\Identity\Support\StaffAccounts;
-use App\Domain\Identity\Support\ZambianMobile;
 use App\Domain\Kyc\Models\KycDocument;
 use App\Domain\Kyc\Policies\KycDocumentPolicy;
 use App\Domain\Notifications\Contracts\SmsGateway;
@@ -83,6 +84,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         self::guardSmsDriver((string) $this->app->environment(), self::smsDriver());
+        EmailCodes::guardMailer((string) $this->app->environment(), EmailCodes::enabled(), Config::string('mail.default'));
 
         // CLAUDE.md section 9: dates are CarbonImmutable.
         Date::use(CarbonImmutable::class);
@@ -147,15 +149,15 @@ class AppServiceProvider extends ServiceProvider
             ->by('web:'.(string) ($request->user('borrower')?->getAuthIdentifier() ?? $request->user('staff')?->getAuthIdentifier() ?? $request->user('employer')?->getAuthIdentifier() ?? $request->ip())));
 
         RateLimiter::for('login', static fn (Request $request): Limit => Limit::perMinute(5)
-            ->by('login:'.self::phoneKey($request->string('phone')->toString()).'|'.$request->ip()));
+            ->by('login:'.self::loginNameKey($request->string('phone')->toString()).'|'.$request->ip()));
 
-        // The first request and every resend count against the same number.
+        // The first request and every resend count against the same number or email address.
         RateLimiter::for('password-reset', static function (Request $request): Limit {
-            $phone = $request->routeIs('borrower.password.email')
+            $loginName = $request->routeIs('borrower.password.email')
                 ? $request->string('phone')->toString()
-                : (FlowState::get($request->session(), PasswordResetFlow::KEY, PasswordResetFlow::class)->phone ?? '');
+                : (FlowState::get($request->session(), PasswordResetFlow::KEY, PasswordResetFlow::class)->loginName ?? '');
 
-            return Limit::perHour(3)->by('password-reset:'.self::phoneKey($phone));
+            return Limit::perHour(3)->by('password-reset:'.self::loginNameKey($loginName));
         });
 
         // Staff and employer logins: 5 a minute per email address and visitor, 3 reset emails
@@ -185,10 +187,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('employer-register', static fn (Request $request): Limit => Limit::perMinutes(15, 10)->by((string) $request->ip()));
     }
 
-    // A number counts once however it is typed. Anything else counts as typed.
-    private static function phoneKey(string $input): string
+    // A number or email address counts once however it is typed.
+    private static function loginNameKey(string $input): string
     {
-        return hash('sha256', ZambianMobile::normalise($input) ?? $input);
+        return hash('sha256', LoginName::normalise($input));
     }
 
     /**

@@ -16,6 +16,7 @@ type Props = {
     account: {
         name: string;
         phone: string | null;
+        email: string | null;
         employer: string | null;
         employeeNumber: string | null;
         status: AccountStatus;
@@ -253,6 +254,12 @@ export default function Dashboard(props: Props) {
                                     <div>
                                         <dt className="text-caption text-ink-muted">{accountText.phoneLabel}</dt>
                                         <dd className="text-body text-ink tabular-nums">{account.phone}</dd>
+                                    </div>
+                                )}
+                                {account.email !== null && (
+                                    <div>
+                                        <dt className="text-caption text-ink-muted">{accountText.emailLabel}</dt>
+                                        <dd className="text-body wrap-anywhere text-ink">{account.email}</dd>
                                     </div>
                                 )}
                             </dl>

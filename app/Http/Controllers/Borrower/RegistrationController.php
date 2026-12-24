@@ -13,6 +13,7 @@ use App\Domain\Identity\Enums\OtpPurpose;
 use App\Domain\Identity\Exceptions\InvalidOtp;
 use App\Domain\Identity\Exceptions\OtpThrottled;
 use App\Domain\Identity\Exceptions\RegistrationConflict;
+use App\Domain\Identity\Support\EmailCodes;
 use App\Domain\Identity\Support\NrcHasher;
 use App\Domain\Identity\Support\TrustedDevices;
 use App\Domain\Identity\Support\ZambianMobile;
@@ -32,8 +33,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Borrower sign-up (PHASES.md P1-05). The account is created only after the mobile
- * number is confirmed with an SMS code.
+ * Borrower sign-up (PHASES.md P1-05 and P1-R5). The account is created only after the
+ * mobile number is confirmed with an SMS code, then the email address with a code of its own.
  */
 final class RegistrationController extends Controller
 {
@@ -41,6 +42,7 @@ final class RegistrationController extends Controller
     {
         return Inertia::render('borrower/register', [
             'passwordMinLength' => Config::integer('identity.password_min_length'),
+            'asksForEmail' => EmailCodes::enabled(),
             // Active MOU partners, chosen at sign-up (Innocent, 2 December 2026).
             'employers' => Employer::query()
                 ->where('status', EmployerStatus::Active->value)
@@ -74,17 +76,25 @@ final class RegistrationController extends Controller
             return $this->restart();
         }
 
+        if ($flow->phoneConfirmed) {
+            return redirect()->route('borrower.register.email');
+        }
+
         return Inertia::render('borrower/verify-phone', [
             'phone' => ZambianMobile::format($flow->registration->phone),
             'localCode' => OtpMessages::localCode($flow->registration->phone),
         ]);
     }
 
-    public function verify(VerifyCodeRequest $request, VerifyOtp $verifyOtp, RegisterBorrower $registerBorrower, TrustedDevices $devices): RedirectResponse
+    public function verify(VerifyCodeRequest $request, VerifyOtp $verifyOtp, RequestOtp $requestOtp, RegisterBorrower $registerBorrower, TrustedDevices $devices): RedirectResponse
     {
         $flow = FlowState::get($request->session(), RegistrationFlow::KEY, RegistrationFlow::class);
 
-        if ($flow === null) {
+        if ($flow?->phoneConfirmed === true) {
+            return redirect()->route('borrower.register.email');
+        }
+
+        if ($flow === null || $flow->challengeId === null) {
             return $this->restart();
         }
 
@@ -94,12 +104,63 @@ final class RegistrationController extends Controller
             return back()->withErrors(['code' => OtpMessages::invalid($exception)]);
         }
 
+        if ($flow->registration->email === null) {
+            return $this->finish($request, $flow, $registerBorrower, $devices);
+        }
+
+        // The used SMS code is gone, so the step is saved even when the email code must wait.
+        $emailStep = new RegistrationFlow($flow->registration, null, phoneConfirmed: true);
+        FlowState::put($request->session(), RegistrationFlow::KEY, $emailStep);
+        $throttled = $this->sendCode($request, $requestOtp, $emailStep);
+        $next = redirect()->route('borrower.register.email');
+
+        return $throttled === null ? $next : $next->withErrors(['code' => OtpMessages::throttled($throttled)]);
+    }
+
+    public function emailVerification(Request $request): Response|RedirectResponse
+    {
+        $flow = $this->emailStep($request);
+
+        if ($flow === null) {
+            return $this->restart();
+        }
+
+        return Inertia::render('borrower/verify-email', [
+            'email' => $flow->registration->email,
+            'localCode' => $flow->challengeId === null ? null : OtpMessages::localEmailCode($flow->challengeId),
+            'signingUp' => true,
+        ]);
+    }
+
+    public function verifyEmail(VerifyCodeRequest $request, VerifyOtp $verifyOtp, RegisterBorrower $registerBorrower, TrustedDevices $devices): RedirectResponse
+    {
+        $flow = $this->emailStep($request);
+
+        if ($flow === null) {
+            return $this->restart();
+        }
+
+        try {
+            if ($flow->challengeId === null) {
+                throw InvalidOtp::expired();
+            }
+
+            $verifyOtp->handle($flow->challengeId, OtpPurpose::EmailConfirmation, $request->code());
+        } catch (InvalidOtp $exception) {
+            return back()->withErrors(['code' => OtpMessages::invalid($exception)]);
+        }
+
+        return $this->finish($request, $flow, $registerBorrower, $devices);
+    }
+
+    private function finish(Request $request, RegistrationFlow $flow, RegisterBorrower $registerBorrower, TrustedDevices $devices): RedirectResponse
+    {
         FlowState::forget($request->session(), RegistrationFlow::KEY);
 
         try {
             $user = $registerBorrower->handle($flow->registration);
         } catch (RegistrationConflict) {
-            return redirect()->route('borrower.register')->withErrors(['phone' => Text::get('borrower.registration_conflict')]);
+            return redirect()->route('borrower.register')->withErrors(['phone' => EmailCodes::text('registration_conflict')]);
         }
 
         Auth::guard('borrower')->login($user);
@@ -120,15 +181,38 @@ final class RegistrationController extends Controller
             return $this->restart();
         }
 
+        $throttled = $this->sendCode($request, $requestOtp, $flow);
+
+        return $throttled === null
+            ? back()->with('status', Text::get('borrower.code_sent'))
+            : back()->withErrors(['code' => OtpMessages::throttled($throttled)]);
+    }
+
+    /**
+     * Sends the code for the step the sign-up is at and remembers it, or returns why not.
+     */
+    private function sendCode(Request $request, RequestOtp $requestOtp, RegistrationFlow $flow): ?OtpThrottled
+    {
+        $registration = $flow->registration;
+
         try {
-            $challenge = $requestOtp->handle(OtpPurpose::Registration, $flow->registration->phone, null, (string) $request->ip());
+            $challenge = $flow->phoneConfirmed && $registration->email !== null
+                ? $requestOtp->confirmEmail($registration->email, $registration->phone, null, (string) $request->ip())
+                : $requestOtp->handle(OtpPurpose::Registration, $registration->phone, null, (string) $request->ip());
         } catch (OtpThrottled $exception) {
-            return back()->withErrors(['code' => OtpMessages::throttled($exception)]);
+            return $exception;
         }
 
-        FlowState::put($request->session(), RegistrationFlow::KEY, new RegistrationFlow($flow->registration, $challenge->id));
+        FlowState::put($request->session(), RegistrationFlow::KEY, new RegistrationFlow($registration, $challenge->id, $flow->phoneConfirmed));
 
-        return back()->with('status', Text::get('borrower.code_sent'));
+        return null;
+    }
+
+    private function emailStep(Request $request): ?RegistrationFlow
+    {
+        $flow = FlowState::get($request->session(), RegistrationFlow::KEY, RegistrationFlow::class);
+
+        return $flow !== null && $flow->phoneConfirmed && $flow->registration->email !== null ? $flow : null;
     }
 
     private function restart(): RedirectResponse

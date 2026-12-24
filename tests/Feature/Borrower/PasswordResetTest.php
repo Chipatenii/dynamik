@@ -37,7 +37,7 @@ it('changes the password after the SMS code is confirmed', function (): void {
 
     $this->get('/app/reset-password')->assertInertia(fn (AssertableInertia $page) => $page
         ->component('borrower/reset-password')
-        ->where('phone', '+260 970 000 333'));
+        ->where('loginName', '+260 970 000 333'));
 
     $this->post('/app/reset-password', [
         'code' => app(FakeSmsGateway::class)->lastMessageTo(RESET_PHONE),
@@ -59,7 +59,7 @@ it('behaves the same for a number with no account, without sending an SMS', func
 
     $this->get('/app/reset-password')->assertInertia(fn (AssertableInertia $page) => $page
         ->component('borrower/reset-password')
-        ->where('phone', '+260 970 000 444'));
+        ->where('loginName', '+260 970 000 444'));
 
     expect(app(FakeSmsGateway::class)->sent)->toBe([]);
 

@@ -8,13 +8,16 @@ use App\Domain\Identity\Enums\OtpPurpose;
 use App\Domain\Identity\Exceptions\OtpThrottled;
 use App\Domain\Identity\Otp\OtpChallenge;
 use App\Domain\Identity\Otp\OtpChallengeStore;
+use App\Domain\Identity\Otp\OtpEmail;
 use App\Domain\Identity\Otp\OtpSms;
+use App\Domain\Identity\Support\BorrowerAccounts;
+use App\Domain\Notifications\Jobs\SendEmail;
 use App\Domain\Notifications\Jobs\SendSms;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
- * Starts an SMS code check and queues the SMS on the high-priority queue
+ * Starts a code check and queues the messages on the high-priority queue
  * (SYSTEM_DESIGN.md section 7). Rate limited per number and per visitor
  * (CLAUDE.md section 6, rule 6).
  */
@@ -23,38 +26,76 @@ final class RequestOtp
     public function __construct(private readonly OtpChallengeStore $challenges) {}
 
     /**
+     * A code to the mobile number and, once the account has a confirmed email address, the
+     * same code to that address at the same time (PHASES.md P1-R5). Both count as one code.
+     *
      * @throws OtpThrottled
      */
     public function handle(OtpPurpose $purpose, string $phone, ?int $userId, string $visitor, bool $deliver = true): OtpChallenge
     {
+        $this->limit([$phone], $phone, $visitor);
+
+        $email = $deliver && $userId !== null ? BorrowerAccounts::find($userId)?->emailForCodes() : null;
+        $challenge = $this->challenges->create($purpose, $phone, $userId, $deliver, $email);
+
+        if ($deliver) {
+            SendSms::dispatch(new OtpSms($challenge->id))->onQueue(Config::string('sms.otp_queue'));
+        }
+
+        if ($email !== null) {
+            SendEmail::dispatch(new OtpEmail($challenge->id))->onQueue(Config::string('sms.otp_queue'));
+        }
+
+        return $challenge;
+    }
+
+    /**
+     * A code to an email address only, to prove the borrower owns it. It counts towards the
+     * mobile number's limit too (SECURITY.md item 7), and has its own wait between codes, so
+     * it can follow the SMS code straight away.
+     *
+     * @throws OtpThrottled
+     */
+    public function confirmEmail(string $email, string $phone, ?int $userId, string $visitor): OtpChallenge
+    {
+        $this->limit([$phone, $email], $email, $visitor);
+
+        $challenge = $this->challenges->create(OtpPurpose::EmailConfirmation, null, $userId, true, $email);
+        SendEmail::dispatch(new OtpEmail($challenge->id))->onQueue(Config::string('sms.otp_queue'));
+
+        return $challenge;
+    }
+
+    /**
+     * @param  list<string>  $recipients  Each has its own limit on codes.
+     *
+     * @throws OtpThrottled
+     */
+    private function limit(array $recipients, string $waitsFor, string $visitor): void
+    {
         $window = Config::integer('identity.otp.limit_window_minutes') * 60;
-        $numberKey = 'otp-number:'.hash('sha256', $phone);
-        $cooldownKey = 'otp-cooldown:'.hash('sha256', $phone);
-        $visitorKey = 'otp-visitor:'.hash('sha256', $visitor);
+        $cooldownKey = 'otp-cooldown:'.hash('sha256', $waitsFor);
 
         if (RateLimiter::tooManyAttempts($cooldownKey, 1)) {
             throw OtpThrottled::tooSoon(RateLimiter::availableIn($cooldownKey));
         }
 
-        foreach ([
-            $numberKey => Config::integer('identity.otp.max_codes_per_number'),
-            $visitorKey => Config::integer('identity.otp.max_codes_per_visitor'),
-        ] as $key => $limit) {
+        $limits = ['otp-visitor:'.hash('sha256', $visitor) => Config::integer('identity.otp.max_codes_per_visitor')];
+
+        foreach ($recipients as $recipient) {
+            $limits['otp-number:'.hash('sha256', $recipient)] = Config::integer('identity.otp.max_codes_per_number');
+        }
+
+        foreach ($limits as $key => $limit) {
             if (RateLimiter::tooManyAttempts($key, $limit)) {
                 throw OtpThrottled::tooMany(RateLimiter::availableIn($key));
             }
         }
 
         RateLimiter::hit($cooldownKey, Config::integer('identity.otp.resend_after_seconds'));
-        RateLimiter::hit($numberKey, $window);
-        RateLimiter::hit($visitorKey, $window);
 
-        $challenge = $this->challenges->create($purpose, $phone, $userId, $deliver);
-
-        if ($deliver) {
-            SendSms::dispatch(new OtpSms($challenge->id))->onQueue(Config::string('sms.otp_queue'));
+        foreach (array_keys($limits) as $key) {
+            RateLimiter::hit($key, $window);
         }
-
-        return $challenge;
     }
 }

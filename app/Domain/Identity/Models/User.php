@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Identity\Models;
 
 use App\Domain\Identity\Enums\UserType;
+use App\Domain\Identity\Support\EmailCodes;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -56,6 +57,7 @@ final class User extends Authenticatable
         'type',
         'name',
         'email',
+        'email_verified_at',
         'phone',
         'phone_verified_at',
         'password',
@@ -117,6 +119,14 @@ final class User extends Authenticatable
     public function borrower(): HasOne
     {
         return $this->hasOne(Borrower::class);
+    }
+
+    /**
+     * Where a borrower's codes go besides the SMS (PHASES.md P1-R5), or null for SMS only.
+     */
+    public function emailForCodes(): ?string
+    {
+        return EmailCodes::enabled() && $this->email_verified_at !== null ? $this->email : null;
     }
 
     protected static function newFactory(): UserFactory

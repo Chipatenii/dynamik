@@ -10,15 +10,18 @@ import PublicLayout from '@/layouts/public-layout';
 
 export default function Register({
     passwordMinLength,
+    asksForEmail,
     employers,
 }: {
     passwordMinLength: number;
+    asksForEmail: boolean;
     employers: { id: number; name: string }[];
 }) {
     const form = useForm({
         name: '',
         nrc: '',
         phone: '',
+        email: '',
         employer_id: '',
         employee_number: '',
         password: '',
@@ -78,6 +81,23 @@ export default function Register({
                         inputMode="tel"
                         maxLength={20}
                     />
+                    {asksForEmail && (
+                        <TextField
+                            id="email"
+                            name="email"
+                            type="email"
+                            label={registerText.emailLabel}
+                            value={form.data.email}
+                            onChange={(value) => {
+                                form.setData('email', value);
+                            }}
+                            error={form.errors.email}
+                            helper={registerText.emailHelper}
+                            autoComplete="email"
+                            inputMode="email"
+                            maxLength={255}
+                        />
+                    )}
                     <SelectField
                         id="employer_id"
                         name="employer_id"

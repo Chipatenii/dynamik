@@ -123,7 +123,7 @@ To try a branch before merging, use its name instead of `main`.
 | Feature | Why | Fix |
 | --- | --- | --- |
 | OTP codes for borrower sign-up | SMS is set to `unconfigured` | Build the ExciteSMS adapter (P1-11) and add its API key to `.env` |
-| Emails | Mail is set to `array`, so emails are discarded | Decide the mail option (Microsoft 365 Graph or a Zambian SMTP account), then set it in `.env` |
+| Emails, and borrower email codes | Mail is set to `array`, so emails are discarded, and `EMAIL_CODES_ENABLED` is off | Once Infratel confirms Zambian hosting and SMTP access, set `MAIL_MAILER=smtp` and the other `MAIL_*` settings in `.env`, check that a staff password email arrives, then set `EMAIL_CODES_ENABLED=true` and redeploy |
 
 Staff login, the employer portal and the public site work.
 
@@ -146,7 +146,7 @@ Production uses the same paths with `dynamik` instead of `dynamik-staging`.
 
 The server is already set up for production. Before the first `deploy.sh prod`:
 
-1. **Mail and alerts set** in `/data/apps/dynamik/shared/.env`: `MAIL_*` and `ALERT_EMAIL`.
+1. **Mail and alerts set** in `/data/apps/dynamik/shared/.env`: `MAIL_*`, `ALERT_EMAIL` and `EMAIL_CODES_ENABLED=true`.
 2. **SMS working:** the ExciteSMS adapter built, `SMS_DRIVER` set and the API key added. The production deploy runs `php artisan app:check-env` first and stops if anything is missing.
 3. **Nightly backups working:** the `BackupDatabase` job built, and Infratel's backup site details known.
 4. **Uptime monitor** watching `https://dynamik.co.zm/health`.

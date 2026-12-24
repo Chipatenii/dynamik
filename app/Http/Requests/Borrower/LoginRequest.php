@@ -7,8 +7,9 @@ namespace App\Http\Requests\Borrower;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Otp\AccountLockedSms;
 use App\Domain\Identity\Support\BorrowerAccounts;
+use App\Domain\Identity\Support\EmailCodes;
 use App\Domain\Identity\Support\LoginLockout;
-use App\Domain\Identity\Support\ZambianMobile;
+use App\Domain\Identity\Support\LoginName;
 use App\Domain\Notifications\Jobs\SendSms;
 use App\Support\Text;
 use Illuminate\Foundation\Http\FormRequest;
@@ -30,7 +31,8 @@ final class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'phone' => ['required', 'string', 'max:20'],
+            // A mobile number or an email address. The field keeps the name it had for numbers only.
+            'phone' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string', 'max:255'],
         ];
     }
@@ -41,30 +43,31 @@ final class LoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'phone.required' => Text::get('borrower.phone_required'),
-            'phone.string' => Text::get('borrower.phone_format'),
-            'phone.max' => Text::get('borrower.phone_format'),
+            'phone.required' => EmailCodes::text('login_name_required'),
+            'phone.string' => EmailCodes::text('login_name_format'),
+            'phone.max' => EmailCodes::text('login_name_format'),
             'password.required' => Text::get('borrower.password_required'),
             'password.string' => Text::get('borrower.password_required'),
-            'password.max' => Text::get('borrower.login_failed'),
+            'password.max' => EmailCodes::text('login_failed'),
         ];
     }
 
     /**
-     * Checks the mobile number and password against borrower accounts only. After 5
-     * failures the number is locked for 15 minutes and the holder is told by SMS
-     * (SECURITY.md item 2). Numbers without an account lock the same way, so the
+     * Checks the login name and password against borrower accounts only. After 5
+     * failures the account is locked for 15 minutes and the holder is told by SMS
+     * (SECURITY.md item 2). Login names without an account lock the same way, so the
      * answer never shows whether an account exists. The route's login limiter adds
-     * 5 requests a minute per number and visitor (SECURITY.md item 7).
+     * 5 requests a minute per login name and visitor (SECURITY.md item 7).
      *
      * @throws ValidationException
      */
     public function authenticate(): User
     {
-        $input = $this->string('phone')->toString();
-        $phone = ZambianMobile::normalise($input);
-        // The number as typed when it is not a valid mobile number, so every input locks the same way.
-        $lockout = LoginLockout::for('borrower', $phone ?? $input);
+        $loginName = LoginName::normalise($this->string('phone')->toString());
+        $user = LoginName::find($loginName);
+        // One lock for each account, so typing its email address gives no extra tries. What
+        // was typed is used when there is no account, so every input locks the same way.
+        $lockout = LoginLockout::for('borrower', $user->phone ?? $loginName);
         $lockedUntil = $lockout->lockedUntil();
 
         if ($lockedUntil !== null) {
@@ -73,11 +76,10 @@ final class LoginRequest extends FormRequest
 
         $provider = BorrowerAccounts::provider();
         $password = $this->string('password')->toString();
-        $user = $phone === null ? null : $provider->retrieveByCredentials(['phone' => $phone]);
         $valid = $user instanceof User && $provider->validateCredentials($user, ['password' => $password]);
 
         if (! $user instanceof User) {
-            // Takes as long as a real check, so timing does not show which numbers have accounts.
+            // Takes as long as a real check, so timing does not show who has an account.
             Hash::make($password);
         }
 
@@ -86,7 +88,7 @@ final class LoginRequest extends FormRequest
             $until = $lockout->recordFailure();
 
             if ($until === null) {
-                throw ValidationException::withMessages(['phone' => Text::get('borrower.login_failed')]);
+                throw ValidationException::withMessages(['phone' => EmailCodes::text('login_failed')]);
             }
 
             if ($user instanceof User) {

@@ -7,7 +7,7 @@ import { TextField } from '@/components/form/text-field';
 import { loginText, resetText } from '@/content/borrower';
 import PublicLayout from '@/layouts/public-layout';
 
-export default function ForgotPassword() {
+export default function ForgotPassword({ emailLogin }: { emailLogin: boolean }) {
     const form = useForm({ phone: '' });
 
     function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -19,21 +19,23 @@ export default function ForgotPassword() {
         <PublicLayout title={resetText.requestHeading}>
             <AuthCard heading={resetText.requestHeading}>
                 <StatusMessage />
-                <p className="text-body text-ink">{resetText.requestIntro}</p>
+                <p className="text-body text-ink">
+                    {emailLogin ? resetText.requestIntroEmail : resetText.requestIntro}
+                </p>
                 <form onSubmit={submit} noValidate className="space-y-6">
                     <TextField
                         id="phone"
                         name="phone"
-                        type="tel"
-                        label={loginText.phoneLabel}
+                        type={emailLogin ? 'text' : 'tel'}
+                        label={emailLogin ? loginText.phoneOrEmailLabel : loginText.phoneLabel}
                         value={form.data.phone}
                         onChange={(value) => {
                             form.setData('phone', value);
                         }}
                         error={form.errors.phone}
-                        autoComplete="tel"
-                        inputMode="tel"
-                        maxLength={20}
+                        autoComplete={emailLogin ? 'username' : 'tel'}
+                        inputMode={emailLogin ? 'email' : 'tel'}
+                        maxLength={emailLogin ? 255 : 20}
                     />
                     <SubmitButton processing={form.processing}>{resetText.requestButton}</SubmitButton>
                 </form>

@@ -7,35 +7,28 @@ namespace App\Domain\Identity\Otp;
 use App\Domain\Identity\Enums\OtpPurpose;
 
 /**
- * One SMS code request. The code itself is never kept, only a keyed hash of it.
+ * One code request, sent by SMS, by email or both. The code itself is never kept, only a
+ * keyed hash of it.
  */
 final readonly class OtpChallenge
 {
     public function __construct(
         public string $id,
         public OtpPurpose $purpose,
-        public string $phone,
+        // Null when the code goes by email only.
+        public ?string $phone,
+        // Null when the code goes by SMS only.
+        public ?string $email,
         public ?int $userId,
-        // False when the number has no account during a password reset, so the page
-        // behaves the same but no SMS goes out.
+        // False when there is no account during a password reset, so the page behaves the
+        // same but nothing goes out.
         public bool $deliver,
         public ?string $codeHash,
-        public bool $sent,
         public int $expiresAt,
     ) {}
 
-    public function withCodeHash(string $codeHash): self
-    {
-        return new self($this->id, $this->purpose, $this->phone, $this->userId, $this->deliver, $codeHash, false, $this->expiresAt);
-    }
-
-    public function asSent(): self
-    {
-        return new self($this->id, $this->purpose, $this->phone, $this->userId, $this->deliver, $this->codeHash, true, $this->expiresAt);
-    }
-
     /**
-     * @return array{id: string, purpose: string, phone: string, user_id: int|null, deliver: bool, code_hash: string|null, sent: bool, expires_at: int}
+     * @return array{id: string, purpose: string, phone: string|null, email: string|null, user_id: int|null, deliver: bool, code_hash: string|null, expires_at: int}
      */
     public function toArray(): array
     {
@@ -43,16 +36,16 @@ final readonly class OtpChallenge
             'id' => $this->id,
             'purpose' => $this->purpose->value,
             'phone' => $this->phone,
+            'email' => $this->email,
             'user_id' => $this->userId,
             'deliver' => $this->deliver,
             'code_hash' => $this->codeHash,
-            'sent' => $this->sent,
             'expires_at' => $this->expiresAt,
         ];
     }
 
     /**
-     * @param  array{id: string, purpose: string, phone: string, user_id: int|null, deliver: bool, code_hash: string|null, sent: bool, expires_at: int}  $data
+     * @param  array{id: string, purpose: string, phone: string|null, email?: string|null, user_id: int|null, deliver: bool, code_hash: string|null, expires_at: int}  $data
      */
     public static function fromArray(array $data): self
     {
@@ -60,10 +53,11 @@ final readonly class OtpChallenge
             $data['id'],
             OtpPurpose::from($data['purpose']),
             $data['phone'],
+            // Missing on a challenge made just before this change was deployed.
+            $data['email'] ?? null,
             $data['user_id'],
             $data['deliver'],
             $data['code_hash'],
-            $data['sent'],
             $data['expires_at'],
         );
     }

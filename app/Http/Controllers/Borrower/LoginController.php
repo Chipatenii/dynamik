@@ -11,6 +11,7 @@ use App\Domain\Identity\Exceptions\InvalidOtp;
 use App\Domain\Identity\Exceptions\OtpThrottled;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Support\BorrowerAccounts;
+use App\Domain\Identity\Support\EmailCodes;
 use App\Domain\Identity\Support\TrustedDevices;
 use App\Domain\Identity\Support\ZambianMobile;
 use App\Http\Controllers\Controller;
@@ -28,14 +29,14 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Borrower login with mobile number and password, plus an SMS code on a new device
+ * Borrower login with a mobile number or confirmed email address and a password, plus a code on a new device
  * (SYSTEM_DESIGN.md section 8).
  */
 final class LoginController extends Controller
 {
     public function create(): Response
     {
-        return Inertia::render('borrower/login');
+        return Inertia::render('borrower/login', ['emailLogin' => EmailCodes::enabled()]);
     }
 
     public function store(LoginRequest $request, TrustedDevices $devices, RequestOtp $requestOtp): RedirectResponse
@@ -68,6 +69,8 @@ final class LoginController extends Controller
 
         return Inertia::render('borrower/verify-device', [
             'phone' => ZambianMobile::format($flow->phone),
+            // Said without showing the address, as the number typed may be all they know.
+            'emailed' => BorrowerAccounts::find($flow->userId)?->emailForCodes() !== null,
             'localCode' => OtpMessages::localCode($flow->phone),
         ]);
     }

@@ -11,7 +11,7 @@ import PublicLayout from '@/layouts/public-layout';
 const linkStyle =
     'inline-flex min-h-11 items-center text-emerald underline underline-offset-4 hover:text-emerald-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald';
 
-export default function Login() {
+export default function Login({ emailLogin }: { emailLogin: boolean }) {
     const form = useForm({ phone: '', password: '' });
 
     function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -32,16 +32,16 @@ export default function Login() {
                     <TextField
                         id="phone"
                         name="phone"
-                        type="tel"
-                        label={loginText.phoneLabel}
+                        type={emailLogin ? 'text' : 'tel'}
+                        label={emailLogin ? loginText.phoneOrEmailLabel : loginText.phoneLabel}
                         value={form.data.phone}
                         onChange={(value) => {
                             form.setData('phone', value);
                         }}
                         error={form.errors.phone}
-                        autoComplete="tel"
-                        inputMode="tel"
-                        maxLength={20}
+                        autoComplete={emailLogin ? 'username' : 'tel'}
+                        inputMode={emailLogin ? 'email' : 'tel'}
+                        maxLength={emailLogin ? 255 : 20}
                     />
                     <TextField
                         id="password"

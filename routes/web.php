@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Borrower\AdvanceController as BorrowerAdvanceController;
 use App\Http\Controllers\Borrower\DashboardController;
+use App\Http\Controllers\Borrower\EmailController;
 use App\Http\Controllers\Borrower\KycDocumentController;
 use App\Http\Controllers\Borrower\LoginController;
 use App\Http\Controllers\Borrower\OfferController;
@@ -44,6 +45,9 @@ Route::prefix('app')->name('borrower.')->group(function (): void {
         Route::post('register', [RegistrationController::class, 'store'])->middleware('throttle:borrower-register')->name('register.store');
         Route::get('register/verify', [RegistrationController::class, 'verification'])->name('register.verify');
         Route::post('register/verify', [RegistrationController::class, 'verify'])->middleware('throttle:otp-verify')->name('register.verify.store');
+        // The email address is confirmed after the mobile number (PHASES.md P1-R5).
+        Route::get('register/email', [RegistrationController::class, 'emailVerification'])->name('register.email');
+        Route::post('register/email', [RegistrationController::class, 'verifyEmail'])->middleware('throttle:otp-verify')->name('register.email.store');
         Route::post('register/resend', [RegistrationController::class, 'resend'])->name('register.resend');
 
         Route::get('login', [LoginController::class, 'create'])->name('login');
@@ -60,8 +64,18 @@ Route::prefix('app')->name('borrower.')->group(function (): void {
     });
 
     Route::middleware(['auth:borrower', 'active:borrower'])->group(function (): void {
-        Route::get('/', DashboardController::class)->name('dashboard');
         Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
+
+        // Accounts made before sign-up asked for an email address add one here (PHASES.md P1-R5).
+        Route::get('email', [EmailController::class, 'edit'])->name('email.edit');
+        Route::post('email', [EmailController::class, 'store'])->middleware('throttle:otp-verify')->name('email.store');
+        Route::get('email/verify', [EmailController::class, 'verification'])->name('email.verify');
+        Route::post('email/verify', [EmailController::class, 'verify'])->middleware('throttle:otp-verify')->name('email.verify.store');
+        Route::post('email/resend', [EmailController::class, 'resend'])->name('email.resend');
+    });
+
+    Route::middleware(['auth:borrower', 'active:borrower', 'borrower.email'])->group(function (): void {
+        Route::get('/', DashboardController::class)->name('dashboard');
 
         // KYC documents (PHASES.md P1-06). Files are served only through the signed show route.
         Route::get('documents', [KycDocumentController::class, 'index'])->name('documents.index');

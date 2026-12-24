@@ -8,11 +8,12 @@ use App\Domain\Identity\Actions\RequestOtp;
 use App\Domain\Identity\Actions\ResetBorrowerPassword;
 use App\Domain\Identity\Actions\VerifyOtp;
 use App\Domain\Identity\Enums\OtpPurpose;
-use App\Domain\Identity\Enums\UserType;
 use App\Domain\Identity\Exceptions\InvalidOtp;
 use App\Domain\Identity\Exceptions\OtpThrottled;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Support\BorrowerAccounts;
+use App\Domain\Identity\Support\EmailCodes;
+use App\Domain\Identity\Support\LoginName;
 use App\Domain\Identity\Support\ZambianMobile;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Borrower\ForgotPasswordRequest;
@@ -28,21 +29,23 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Password reset by SMS code (SYSTEM_DESIGN.md section 8). A number with no account
+ * Password reset by code (SYSTEM_DESIGN.md section 8). A number or address with no account
  * gets the same pages and messages, so the form cannot reveal who is registered.
  */
 final class PasswordResetController extends Controller
 {
     public function create(): Response
     {
-        return Inertia::render('borrower/forgot-password');
+        return Inertia::render('borrower/forgot-password', ['emailLogin' => EmailCodes::enabled()]);
     }
 
     public function store(ForgotPasswordRequest $request, RequestOtp $requestOtp): RedirectResponse
     {
-        $phone = $request->phone();
-        $userId = User::query()->where('type', UserType::Borrower)->where('phone', $phone)->value('id');
-        $userId = is_int($userId) ? $userId : null;
+        $loginName = $request->loginName();
+        $user = LoginName::find($loginName);
+        $userId = $user?->id;
+        // The limits on codes follow the account, so its number and address share them.
+        $phone = $user->phone ?? $loginName;
 
         try {
             $challenge = $requestOtp->handle(OtpPurpose::PasswordReset, $phone, $userId, (string) $request->ip(), deliver: $userId !== null);
@@ -50,7 +53,7 @@ final class PasswordResetController extends Controller
             return back()->withErrors(['phone' => OtpMessages::throttled($exception)]);
         }
 
-        FlowState::put($request->session(), PasswordResetFlow::KEY, new PasswordResetFlow($phone, $userId, $challenge->id));
+        FlowState::put($request->session(), PasswordResetFlow::KEY, new PasswordResetFlow($loginName, $phone, $userId, $challenge->id));
 
         return redirect()->route('borrower.password.reset');
     }
@@ -64,7 +67,8 @@ final class PasswordResetController extends Controller
         }
 
         return Inertia::render('borrower/reset-password', [
-            'phone' => ZambianMobile::format($flow->phone),
+            'loginName' => LoginName::isEmail($flow->loginName) ? $flow->loginName : ZambianMobile::format($flow->loginName),
+            'emailLogin' => EmailCodes::enabled(),
             'localCode' => OtpMessages::localCode($flow->phone),
             'passwordMinLength' => Config::integer('identity.password_min_length'),
         ]);
@@ -88,7 +92,7 @@ final class PasswordResetController extends Controller
 
         if (! $user instanceof User) {
             // Only reachable with a number that has no account, where no code was ever sent.
-            return back()->withErrors(['code' => Text::get('borrower.code_wrong')]);
+            return back()->withErrors(['code' => EmailCodes::text('code_wrong')]);
         }
 
         $resetPassword->handle($user, $request->password());
@@ -111,7 +115,7 @@ final class PasswordResetController extends Controller
             return back()->withErrors(['code' => OtpMessages::throttled($exception)]);
         }
 
-        FlowState::put($request->session(), PasswordResetFlow::KEY, new PasswordResetFlow($flow->phone, $flow->userId, $challenge->id));
+        FlowState::put($request->session(), PasswordResetFlow::KEY, new PasswordResetFlow($flow->loginName, $flow->phone, $flow->userId, $challenge->id));
 
         return back()->with('status', Text::get('borrower.code_sent'));
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\HealthController;
 use App\Http\Middleware\AssignReference;
+use App\Http\Middleware\EnsureBorrowerEmailConfirmed;
 use App\Http\Middleware\EnsureTwoFactorConfirmed;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -46,6 +47,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'active' => EnsureUserIsActive::class,
+            'borrower.email' => EnsureBorrowerEmailConfirmed::class,
             'portal.2fa' => EnsureTwoFactorConfirmed::class,
         ]);
 

@@ -30,7 +30,7 @@ it('refuses to hash without a key', function (): void {
 
 it('makes 6-digit codes', function (): void {
     foreach (range(1, 50) as $attempt) {
-        expect(OtpCode::generate())->toMatch('/^\d{6}$/');
+        expect(OtpCode::for(bin2hex(random_bytes(16))))->toMatch('/^\d{6}$/');
     }
 });
 

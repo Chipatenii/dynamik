@@ -6,6 +6,8 @@ namespace App\Http\Support;
 
 use App\Domain\Identity\Exceptions\InvalidOtp;
 use App\Domain\Identity\Exceptions\OtpThrottled;
+use App\Domain\Identity\Otp\OtpCode;
+use App\Domain\Identity\Support\EmailCodes;
 use App\Domain\Notifications\Gateways\LocalScreenSmsGateway;
 use App\Support\Text;
 use Illuminate\Support\Facades\App;
@@ -31,8 +33,16 @@ final class OtpMessages
         return match ($exception->reason) {
             InvalidOtp::EXPIRED => Text::get('borrower.code_expired'),
             InvalidOtp::CANCELLED => Text::get('borrower.code_cancelled', ['tries' => Config::integer('identity.otp.max_wrong_tries')]),
-            default => Text::get('borrower.code_wrong'),
+            default => EmailCodes::text('code_wrong'),
         };
+    }
+
+    /**
+     * The same, for a code that went to an email address only.
+     */
+    public static function localEmailCode(string $challengeId): ?string
+    {
+        return Config::string('sms.driver') === 'local-screen' && App::environment('local') ? OtpCode::for($challengeId) : null;
     }
 
     /**
