@@ -49,7 +49,11 @@ it('refuses to delete a ledger entry', function (): void {
 it('refuses to empty the ledger', function (): void {
     ledgerEntry();
 
-    expect(fn () => DB::statement('TRUNCATE ledger_entries'))
+    // PostgreSQL refuses the plain form itself, as repayments point at the ledger. CASCADE gets
+    // past that, so the ledger's own trigger must stop it.
+    expect(fn () => DB::transaction(fn () => DB::statement('TRUNCATE ledger_entries')))
+        ->toThrow(QueryException::class)
+        ->and(fn () => DB::transaction(fn () => DB::statement('TRUNCATE ledger_entries CASCADE')))
         ->toThrow(QueryException::class, 'ledger_entries is append-only');
 });
 

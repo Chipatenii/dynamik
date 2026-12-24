@@ -222,6 +222,10 @@ it('allows only the moves in the approved state machine', function (): void {
 
     expect(AdvanceStatus::tryFrom('extended'))->toBeNull()
         ->and(AdvanceStatus::Active->allowedMoves())->toBe([AdvanceStatus::Overdue, AdvanceStatus::Repaid])
+        // Innocent, 24 December 2026: back to paid out once nothing is late, or when the
+        // repayment that settled it is reversed.
+        ->and(AdvanceStatus::Overdue->allowedMoves())->toBe([AdvanceStatus::Repaid, AdvanceStatus::Active])
+        ->and(AdvanceStatus::Repaid->allowedMoves())->toBe([AdvanceStatus::Active])
         ->and(fn () => DB::table('advances')->where('id', $advance->id)->update(['status' => 'extended']))->toThrow(QueryException::class);
 
     expect(AdvanceStatus::Offered->allowedMoves())->toBe([AdvanceStatus::Accepted, AdvanceStatus::Withdrawn, AdvanceStatus::Expired])

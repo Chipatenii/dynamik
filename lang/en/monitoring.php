@@ -42,5 +42,10 @@ return [
     'backup_reason_still_running' => 'The reason is that the earlier backup has not finished or was cut off. The block clears by itself within three hours.',
     'backup_reason_incomplete' => 'The reason is that a backup file was missing, empty or could not be saved.',
     'backup_reason_unknown' => 'The reason is not one the app recognises. A developer needs to look at the technical detail and the server.',
+    // Ledger check (PHASES.md P2-15). Approved by Innocent on 24 December 2026.
+    'ledger_subject' => 'The Dynamik ledger check found a problem',
+    'ledger_text' => 'The balance of :count advance does not match its records.|The balances of :count advances do not match their records.',
+    'ledger_numbers' => 'The advance numbers are :numbers.',
+    'ledger_next' => 'Nothing was changed. A developer needs to look at this before more repayments are recorded on it.',
 
 ];

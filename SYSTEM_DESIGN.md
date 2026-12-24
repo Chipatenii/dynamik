@@ -118,14 +118,14 @@ The advance row describes the agreement; the ledger records what actually happen
 | `pricing_plans` | Rates, default or per employer | employer_id (null = default), `application_fee_bps`, `service_fee_monthly_bps`, `interest_monthly_bps`, `limit_share_bps`, `min_amount_ngwee`, effective_from, effective_to |
 | `affordability_assessments` | Net pay check behind each application | declared net pay, other commitments, confirmed net pay, confirmed_by, payslip document and pre-approval form document (only when the employer requires it, section 6.8), each with its private path, type, size and SHA-256 hash, and the employer's answers from reviewing the advance: past probation (yes or no), employment type (permanent or fixed-term), contract end date (fixed-term only) and the version of the undertaking accepted |
 | `advances` | One row per advance | principal, application fee, rate snapshot, repayment method, tenure months, payout date, first deduction date, first period days, total repayment, status, payout reference (the one fixed key every payout attempt carries, section 6.5), application key (one per application form, unique per borrower) |
-| `instalments` | Repayment schedule | advance_id, number, due date, amount, amount paid, status |
+| `instalments` | Repayment schedule | advance_id, number, due date, amount, amount paid, status (due, paid, or settled when the advance was settled early) |
 | `advance_events` | Every status change | from, to, actor, reason, timestamp |
 | `advance_rule_results` | Each automatic rule run | advance_id, rule, passed, values checked, run_at |
 | `offers` | Offer shown to the borrower | advance_id, charges snapshot, expires_at, accepted_at, OTP verified, IP, device |
 | `payouts` | Each payout attempt | advance_id, idempotency key, channel, provider reference, status, requested_at, confirmed_at, failure reason |
-| `ledger_entries` | Append-only money record | advance_id, entry type, amount, effective date, created_by, reverses_entry_id |
+| `ledger_entries` | Append-only money record | advance_id, entry type, amount, effective date, created_by (empty only for automatic penalties), reverses_entry_id, idempotency key (penalties: advance and date, so a day is never charged twice) |
 | `disbursements` | Payouts | advance_id, amount, channel, external reference, disbursed_at |
-| `repayments` | Money received | borrower_id, amount, channel, external reference, received_at, allocations |
+| `repayments` | Money received | advance_id, borrower_id, amount, channel (mobile money or bank transfer), external reference (unique per channel unless reversed), received on, what it cleared (charges, penalties, amount borrowed), its ledger entries, recorded by, and who reversed it, when and why |
 | `deduction_schedules` | Monthly list per employer | employer_id, payday, status, one line per instalment due |
 | `repayment_requests` | Early or part repayment, and interest-only (section 5.9 and 5.10) | advance_id, type, amount, tenure choice (keep or shorten), status, matched repayment_id |
 | `notifications` | Every SMS and email sent | channel, template, recipient, status (sent, failed or delivered), provider reference, provider status and when it was checked |
@@ -316,6 +316,16 @@ Every payment, full or part, clears in this order:
 
 For a non-payroll advance, a part payment that is not interest-only reduces the balance still due on the same date. Its charges are not recalculated; only a full early settlement uses days used (section 5.6).
 
+**Recording repayments (P2-10, Innocent, 24 Dec 2026)**
+
+- Accounts record each repayment on the advance's page (`RecordRepayment`): amount, channel, reference and the date the money was received. Nobody else can. It counts from the date received, not the date recorded.
+- "Service fee and interest due" means the charges for the days used up to the date received.
+- An amount above what was owed that day is refused, and the message gives the most that can be recorded. An amount equal to it settles the advance: charges not used come off as a `settlement_adjustment`, penalties added after that day are reversed, and the ledger must add up to zero.
+- If the nightly job has not run, late days are added before the repayment is recorded.
+- Payroll advances: instalments whose payday has come can be paid at any time. Settling in full early is closed from the cut-off until payday (section 5.10); money received in that time is recorded after payday with its real date. Other early part payments wait for P2-X2.
+- A mistake is corrected with `ReverseRepayment`, by Accounts and with a reason, newest repayment first. It adds `reversal` entries, opens a settled advance again and charges any late days since.
+- The overdue job covers non-payroll advances only. A payroll borrower is late only once the employer says an instalment was not deducted (DYN-CR-003). Penalties on payroll advances wait for the client's answer (section 10).
+
 ---
 
 ## 6. Account and advance lifecycle
@@ -376,6 +386,8 @@ stateDiagram-v2
     Active --> Overdue: missed due date (daily job)
     Active --> Repaid: paid in full
     Overdue --> Repaid: paid
+    Overdue --> Active: nothing is late any more
+    Repaid --> Active: the repayment that settled it is reversed
     Declined --> [*]
     Withdrawn --> [*]
     Expired --> [*]
@@ -515,13 +527,13 @@ Scheduled jobs only find the work and queue it; queued jobs do the work one adva
 
 | Job | Runs | Does |
 | --- | --- | --- |
-| `MarkOverdueAdvances` | Daily, 00:15 | Moves advances past their repayment date to Overdue and, from day 4, posts the daily penalty up to the cap (section 5.8) |
+| `MarkOverdueAdvances` | Daily, 00:15 | Moves non-payroll advances past their repayment date to Overdue and, from day 4, posts the daily penalty up to the cap (section 5.8) |
 | `CheckEmployerRemittances` | Daily, 07:00 | Day 4 and day 7 alerts, and the automatic hold on day 10 for unpaid employer balances (section 6.7) |
 | `SendRepaymentReminders` | Daily, 08:00 | SMS and email 7, 3 and 1 day before the repayment date, and on the day |
 | `FlagDisbursementSla` | Hourly | Alerts staff about approved advances not disbursed within 24 hours |
 | `BuildDeductionSchedules` | Daily, emits on each employer's cut-off | Builds the month's deduction list per payroll employer and notifies its portal users |
 | `ExpireStaleApplications` | Daily, 01:00 | Closes applications left incomplete or unverified after a set number of days |
-| `ReconcileLedger` | Daily, 02:00 | Checks every advance's ledger sums against its expected state and alerts on any mismatch |
+| `ReconcileLedger` | Daily, 02:00 | Runs `php artisan app:reconcile-ledger`: checks every advance's ledger against its status, figures, repayments and instalments, and emails the alert address the numbers of any that do not match. Changes nothing |
 | `BackupDatabase` | Daily, 02:30, and before every deploy, on production only | Runs `php artisan app:backup`: an encrypted copy of the database, private documents and settings (section 9). On Sundays it also restores the copy into a separate database and compares it. Runs in the scheduler, not a queue, because the workers stop a job after 60 seconds |
 | `RecordHeartbeat` | Every minute, in the scheduler | Records that the scheduler is alive and sends a `QueueHeartbeat` through each queue, so `/health` can tell if the scheduler or a queue stopped |
 | `CheckDiskUsage` | Hourly | Emails the alert address when the disk is 80% full, at most once a day while it stays full |
@@ -649,6 +661,7 @@ Approved by Innocent on 24 December 2026.
 | 4 | Contract end: may the final repayment fall on the contract end date itself? Taken as strictly before until confirmed (`advances.final_repayment_may_fall_on_contract_end`, Innocent, 11 Dec 2026) | P1-C6 |
 | 5 | Infratel's Microsoft email service: confirm the mailboxes are hosted in Zambia and that SMTP sending is allowed for the app's no-reply mailbox (host, port and TLS). Email codes do not go live until both are confirmed | P1-R5 |
 | 6 | Employer undertaking: approve the draft wording in `lang/en/undertaking.php`. Production refuses employer approvals until then | P2-X1 |
+| 7 | Payroll advances: whether late penalties apply when an instalment is missed. None are charged until the client answers | P2-10, DYN-CR-003 |
 
 ### Resolved
 

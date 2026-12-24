@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\LoanEngine;
 
+use App\Domain\LoanEngine\Data\Allocation;
 use App\Domain\LoanEngine\Data\ChargeSplit;
 use App\Domain\LoanEngine\Data\Instalment;
 use App\Domain\LoanEngine\Data\NonPayrollQuote;
@@ -249,6 +250,34 @@ final class LoanCalculator
         $accrued = $this->chargesFor($quote->amount, $terms, $chargeDays);
 
         return $quote->amount->plus($this->atMost($accrued, $quote->charges))->minus($paymentsReceived);
+    }
+
+    /**
+     * Section 5.8: all penalties after this many penalty days, A × r × days ÷ 30, never more
+     * than the amount borrowed.
+     */
+    public function penalties(Money $borrowed, int $penaltyDays, PricingTerms $terms): Money
+    {
+        $this->assertAmount($borrowed);
+
+        return $this->atMost($this->chargesFor($borrowed, $terms, $penaltyDays), $borrowed);
+    }
+
+    /**
+     * Section 5.11: a payment clears charges first, then penalties, then the amount borrowed.
+     */
+    public function allocate(Money $payment, Allocation $owed): Allocation
+    {
+        $this->assertAmount($payment);
+
+        if ($payment->isGreaterThan($owed->total())) {
+            throw new InvalidArgumentException('The payment is more than is owed.');
+        }
+
+        $charges = $this->atMost($payment, $owed->charges);
+        $penalties = $this->atMost($payment->minus($charges), $owed->penalties);
+
+        return new Allocation($charges, $penalties, $payment->minus($charges)->minus($penalties));
     }
 
     /**

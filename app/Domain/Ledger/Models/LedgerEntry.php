@@ -19,8 +19,9 @@ use LogicException;
  * @property LedgerEntryType $entry_type
  * @property int $amount_ngwee
  * @property CarbonImmutable $effective_date
- * @property int $created_by
+ * @property int|null $created_by Empty only for automatic penalties.
  * @property int|null $reverses_entry_id
+ * @property string|null $idempotency_key
  * @property CarbonImmutable|null $created_at
  */
 final class LedgerEntry extends Model
@@ -38,6 +39,7 @@ final class LedgerEntry extends Model
         'effective_date',
         'created_by',
         'reverses_entry_id',
+        'idempotency_key',
     ];
 
     protected static function booted(): void

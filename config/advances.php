@@ -14,6 +14,9 @@ return [
     // chose on 11 December 2026 until the client answers. Read by RunAdvanceRules.
     'final_repayment_may_fall_on_contract_end' => false,
 
+    // Late penalties start the day after this many days (SYSTEM_DESIGN.md section 5.8).
+    'penalty_grace_days' => 3,
+
     // Days after payday for the employer to pay Dynamik (client, 10 and 11 December 2026).
     // Becomes employers.remittance_due_days with DYN-CR-003 (SYSTEM_DESIGN.md section 4).
     'remittance_due_days' => 3,

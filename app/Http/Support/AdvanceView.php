@@ -83,14 +83,14 @@ final class AdvanceView
 
     /**
      * @param  iterable<Instalment>  $instalments
-     * @return list<array{number: int, dueDate: string|null, amount: string|null}>
+     * @return list<array{number: int, dueDate: string|null, amount: string|null, paid: string|null, status: string}>
      */
     public static function instalments(iterable $instalments): array
     {
         $rows = [];
 
         foreach ($instalments as $instalment) {
-            $rows[] = ['number' => $instalment->number, 'dueDate' => self::date($instalment->due_date), 'amount' => self::money($instalment->amount_ngwee)];
+            $rows[] = ['number' => $instalment->number, 'dueDate' => self::date($instalment->due_date), 'amount' => self::money($instalment->amount_ngwee), 'paid' => self::money($instalment->amount_paid_ngwee), 'status' => $instalment->status->value];
         }
 
         return $rows;

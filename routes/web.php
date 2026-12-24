@@ -209,6 +209,11 @@ Route::prefix('admin')->name('admin.')->middleware(NoIndex::class)->group(functi
             Route::post('advances/{advance}/decline', [Admin\AdvanceController::class, 'decline'])->name('advances.decline');
         });
 
+        Route::middleware(PermissionMiddleware::using('record repayments', 'staff'))->group(function (): void {
+            Route::post('advances/{advance}/repayments', [Admin\RepaymentController::class, 'store'])->name('advances.repayments.store');
+            Route::post('repayments/{repayment}/reverse', [Admin\RepaymentController::class, 'reverse'])->name('repayments.reverse');
+        });
+
         Route::middleware(PermissionMiddleware::using('record payouts', 'staff'))->group(function (): void {
             Route::get('payouts', [Admin\PayoutController::class, 'index'])->name('payouts.index');
             Route::post('advances/{advance}/payout/confirm', [Admin\PayoutController::class, 'confirm'])->name('payouts.confirm');

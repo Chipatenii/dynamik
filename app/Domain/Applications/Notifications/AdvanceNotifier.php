@@ -64,6 +64,14 @@ final class AdvanceNotifier
                 $this->borrower($advance, 'payout_failed');
                 $this->staff($advance, 'payout_failed');
                 break;
+            case AdvanceStatus::Overdue:
+                $this->borrower($advance, 'overdue');
+                $this->staff($advance, 'overdue');
+                break;
+            case AdvanceStatus::Repaid:
+                // The borrower is told with the repayment itself (RepaymentSms).
+                $this->staff($advance, 'repaid');
+                break;
             default:
                 break;
         }

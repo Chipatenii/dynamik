@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Applications\Notifications;
 
 use App\Domain\Applications\Models\Advance;
+use App\Domain\Ledger\Support\Ledger;
 use App\Domain\Notifications\Contracts\SmsMessage;
 use App\Domain\Notifications\Data\PreparedSms;
 use App\Support\LusakaTime;
@@ -12,6 +13,7 @@ use App\Support\MoneyFormatter;
 use App\Support\Text;
 use Brick\Money\Money;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Config;
 
 /**
  * An advance update for the borrower by SMS (SYSTEM_DESIGN.md section 6.2). The queued job
@@ -22,7 +24,7 @@ final class AdvanceSms implements SmsMessage
 {
     public function __construct(
         public readonly int $advanceId,
-        // offer, expired, declined, paid, paid_updated or payout_failed.
+        // offer, expired, declined, paid, paid_updated or payout_failed, or overdue.
         public readonly string $template,
     ) {}
 
@@ -38,6 +40,7 @@ final class AdvanceSms implements SmsMessage
         $body = match ($this->template) {
             'offer' => $this->offer($advance),
             'paid', 'paid_updated' => $this->paid($advance, $this->template),
+            'overdue' => $this->overdue($advance),
             default => Text::get("borrower.sms_advance_{$this->template}"),
         };
 
@@ -47,6 +50,17 @@ final class AdvanceSms implements SmsMessage
     public function markSent(): void
     {
         // Nothing to update. The notifications table records the send.
+    }
+
+    private function overdue(Advance $advance): string
+    {
+        $due = $advance->final_repayment_date;
+
+        return Text::get('borrower.sms_advance_overdue', [
+            'amount' => MoneyFormatter::format(Ledger::balance($advance->id)),
+            'date' => $this->date($due),
+            'start' => $this->date($due?->addDays(Config::integer('advances.penalty_grace_days') + 1)),
+        ]);
     }
 
     private function offer(Advance $advance): string

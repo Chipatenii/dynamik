@@ -2,6 +2,7 @@ import { ResponsiveTable } from '@/components/responsive-table';
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft, Download } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { type AdvanceRepayments, RepaymentsPanel } from '@/components/admin/repayments-panel';
 import { ReasonForm } from '@/components/admin/reason-form';
 import { useConfirm } from '@/components/confirm-dialog';
 import { FigureList } from '@/components/figure-list';
@@ -59,6 +60,7 @@ type Props = {
         credit: boolean;
         date: string;
     }[];
+    repayments: AdvanceRepayments | null;
     events: {
         id: number;
         from: AdvanceStatus | null;
@@ -139,6 +141,7 @@ export default function AdvanceShow({
     instalments,
     payouts,
     ledger,
+    repayments,
     events,
     canDecide,
 }: Props) {
@@ -330,6 +333,10 @@ export default function AdvanceShow({
                     </Panel>
                 )}
 
+                {repayments !== null && (
+                    <RepaymentsPanel advanceId={advance.id} name={advance.name} repayments={repayments} />
+                )}
+
                 {instalments.length > 0 && (
                     <Panel id="schedule-heading" heading={advancesText.scheduleHeading}>
                         <ResponsiveTable
@@ -343,6 +350,15 @@ export default function AdvanceShow({
                                 },
                                 { heading: advancesText.dueColumn, format: 'date', render: (row) => row.dueDate },
                                 { heading: advancesText.amountColumn, format: 'number', render: (row) => row.amount },
+                                { heading: advancesText.paidColumn, format: 'number', render: (row) => row.paid },
+                                {
+                                    heading: advancesText.statusColumn,
+                                    render: (row) => (
+                                        <StatusBadge tone={row.status === 'due' ? 'neutral' : 'success'}>
+                                            {advancesText.instalmentStatus[row.status]}
+                                        </StatusBadge>
+                                    ),
+                                },
                             ]}
                         />
                     </Panel>

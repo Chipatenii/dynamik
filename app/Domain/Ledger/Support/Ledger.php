@@ -18,7 +18,7 @@ use LogicException;
  */
 final class Ledger
 {
-    public static function post(int $advanceId, LedgerEntryType $type, Money $amount, CarbonImmutable $effectiveDate, int $createdBy): LedgerEntry
+    public static function post(int $advanceId, LedgerEntryType $type, Money $amount, CarbonImmutable $effectiveDate, ?int $createdBy, ?string $idempotencyKey = null): LedgerEntry
     {
         if (DB::transactionLevel() === 0) {
             throw new LogicException('Ledger entries are written inside the action\'s transaction.');
@@ -29,7 +29,7 @@ final class Ledger
         }
 
         if ($type === LedgerEntryType::Reversal) {
-            throw new InvalidArgumentException('Reversals name the entry they reverse, and come with Phase 2.');
+            throw new InvalidArgumentException('Use reverse(), which names the entry it reverses.');
         }
 
         return LedgerEntry::query()->create([
@@ -38,6 +38,31 @@ final class Ledger
             'amount_ngwee' => $amount->getMinorAmount()->toInt(),
             'effective_date' => $effectiveDate->toDateString(),
             'created_by' => $createdBy,
+            'idempotency_key' => $idempotencyKey,
+        ]);
+    }
+
+    /**
+     * Corrects an entry with an equal and opposite one (CLAUDE.md section 5, rule 1). The
+     * database allows one reversal per entry.
+     */
+    public static function reverse(LedgerEntry $entry, CarbonImmutable $effectiveDate, int $createdBy): LedgerEntry
+    {
+        if (DB::transactionLevel() === 0) {
+            throw new LogicException('Ledger entries are written inside the action\'s transaction.');
+        }
+
+        if ($entry->entry_type === LedgerEntryType::Reversal) {
+            throw new InvalidArgumentException('A reversal is not reversed. Write the entry again instead.');
+        }
+
+        return LedgerEntry::query()->create([
+            'advance_id' => $entry->advance_id,
+            'entry_type' => LedgerEntryType::Reversal,
+            'amount_ngwee' => Money::ofMinor($entry->amount_ngwee, 'ZMW')->negated()->getMinorAmount()->toInt(),
+            'effective_date' => $effectiveDate->toDateString(),
+            'created_by' => $createdBy,
+            'reverses_entry_id' => $entry->id,
         ]);
     }
 

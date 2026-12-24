@@ -1,0 +1,89 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Collections\Actions;
+
+use App\Domain\Applications\Enums\AdvanceStatus;
+use App\Domain\Applications\Models\Advance;
+use App\Domain\Applications\Models\AdvanceEvent;
+use App\Domain\Applications\Support\AdvanceTransitions;
+use App\Domain\Collections\Exceptions\RepaymentRefused;
+use App\Domain\Collections\Models\Repayment;
+use App\Domain\Collections\Notifications\RepaymentSms;
+use App\Domain\Collections\Support\AdvanceAccount;
+use App\Domain\Identity\Enums\StaffPermission;
+use App\Domain\Identity\Models\User;
+use App\Domain\Ledger\Support\Ledger;
+use App\Domain\Notifications\Jobs\SendSms;
+use App\Support\LusakaTime;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Accounts correct a repayment recorded by mistake (PHASES.md P2-10). Its ledger entries are
+ * reversed, never edited (CLAUDE.md section 5, rule 1). If it had settled the advance, the
+ * advance is open again, and late days since then are charged.
+ */
+final readonly class ReverseRepayment
+{
+    public function __construct(private AdvanceAccount $account, private MarkAdvanceOverdue $markOverdue) {}
+
+    /**
+     * @throws AuthorizationException
+     * @throws RepaymentRefused
+     */
+    public function handle(Repayment $repayment, User $accountsUser, string $reason): Repayment
+    {
+        if (! $accountsUser->can(StaffPermission::RecordRepayments->value)) {
+            throw new AuthorizationException('Only Accounts can reverse a repayment.');
+        }
+
+        $reversed = DB::transaction(function () use ($repayment, $accountsUser, $reason): Repayment {
+            $advance = Advance::query()->withoutGlobalScopes()->lockForUpdate()->findOrFail($repayment->advance_id);
+            $locked = Repayment::query()->with(['ledgerEntry', 'adjustmentEntry'])->lockForUpdate()->findOrFail($repayment->id);
+
+            if ($locked->reversed_at !== null) {
+                throw new RepaymentRefused('repayment_already_reversed');
+            }
+
+            // Later payments were shared out after this one, so they go first.
+            if (Repayment::live($advance->id)->max('id') !== $locked->id) {
+                throw new RepaymentRefused('repayment_not_latest');
+            }
+
+            $today = LusakaTime::today();
+            Ledger::reverse($locked->ledgerEntry, $today, $accountsUser->id);
+
+            if ($locked->adjustmentEntry !== null) {
+                Ledger::reverse($locked->adjustmentEntry, $today, $accountsUser->id);
+            }
+
+            $locked->reversed_by = $accountsUser->id;
+            $locked->reversed_at = now()->toImmutable();
+            $locked->reversal_reason = $reason;
+            $locked->save();
+
+            if ($advance->status === AdvanceStatus::Repaid) {
+                $advance = AdvanceTransitions::move($advance, AdvanceStatus::Active, $accountsUser->id, $reason, static function (): void {});
+            } else {
+                AdvanceEvent::query()->create([
+                    'advance_id' => $advance->id,
+                    'from_status' => $advance->status,
+                    'to_status' => $advance->status,
+                    'actor_id' => $accountsUser->id,
+                    'reason' => $reason,
+                ]);
+            }
+
+            $this->account->updateInstalments($advance);
+            $this->markOverdue->handle($advance);
+
+            return $locked;
+        });
+
+        SendSms::dispatch(new RepaymentSms($reversed->id, 'reversed'))->afterCommit();
+
+        return $reversed;
+    }
+}

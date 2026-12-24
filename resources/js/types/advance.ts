@@ -59,6 +59,12 @@ export type AdvanceFigures = {
     acceptedAt?: string | null;
 };
 
-export type InstalmentRow = { number: number; dueDate: string | null; amount: string | null };
+export type InstalmentRow = {
+    number: number;
+    dueDate: string | null;
+    amount: string | null;
+    paid: string | null;
+    status: 'due' | 'paid' | 'settled';
+};
 
 export type PayoutAccountState = 'waiting' | 'matches' | 'different';

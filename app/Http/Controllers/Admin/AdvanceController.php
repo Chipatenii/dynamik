@@ -9,6 +9,8 @@ use App\Domain\Applications\Enums\AdvanceStatus;
 use App\Domain\Applications\Exceptions\AdvanceTransitionRefused;
 use App\Domain\Applications\Models\Advance;
 use App\Domain\Applications\Models\AdvanceEvent;
+use App\Domain\Collections\Models\Repayment;
+use App\Domain\Collections\Support\AdvanceAccount;
 use App\Domain\Decisioning\Actions\ApproveAdvance;
 use App\Domain\Decisioning\Actions\DeclineAdvance;
 use App\Domain\Decisioning\Models\AdvanceRuleResult;
@@ -21,6 +23,7 @@ use App\Http\Requests\Admin\ReasonRequest;
 use App\Http\Support\AdvanceView;
 use App\Http\Support\CurrentStaff;
 use App\Support\LusakaTime;
+use App\Support\MoneyFormatter;
 use App\Support\Text;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -64,7 +67,7 @@ final class AdvanceController extends Controller
         ]);
     }
 
-    public function show(Request $request, Advance $advance): Response
+    public function show(Request $request, Advance $advance, AdvanceAccount $account): Response
     {
         Gate::authorize('view', $advance);
 
@@ -110,6 +113,7 @@ final class AdvanceController extends Controller
                 'credit' => $entry->amount_ngwee < 0,
                 'date' => LusakaTime::formatForTable($entry->effective_date),
             ])->all(),
+            'repayments' => $advance->payout_date === null ? null : self::repayments($advance, $staff, $account),
             'events' => AdvanceEvent::query()->with('actor:id,name')->where('advance_id', $advance->id)->orderBy('id')->get()->map(fn (AdvanceEvent $event): array => [
                 'id' => $event->id,
                 'from' => $event->from_status?->value,
@@ -148,6 +152,45 @@ final class AdvanceController extends Controller
         }
 
         return back()->with('status', Text::get('admin.advance_declined'));
+    }
+
+    /**
+     * What is owed today and every repayment recorded, newest first (PHASES.md P2-10).
+     *
+     * @return array{today: string, owed: array<string, string|null>|null, canRecord: bool, rows: list<array<string, mixed>>}
+     */
+    private static function repayments(Advance $advance, User $staff, AdvanceAccount $account): array
+    {
+        $records = $staff->can(StaffPermission::RecordRepayments->value);
+        $open = in_array($advance->status, [AdvanceStatus::Active, AdvanceStatus::Overdue], true);
+        $today = LusakaTime::today();
+        $repayments = Repayment::query()->with('recordedBy:id,name')->where('advance_id', $advance->id)->orderByDesc('id')->get();
+        $newest = $repayments->firstWhere('reversed_at', null)?->id;
+        $owed = $open ? $account->owed($advance, $today) : null;
+
+        return [
+            'today' => $today->toDateString(),
+            'owed' => $owed === null ? null : [
+                'charges' => MoneyFormatter::format($owed->charges),
+                'penalties' => MoneyFormatter::format($owed->penalties),
+                'principal' => MoneyFormatter::format($owed->principal),
+                'total' => MoneyFormatter::format($owed->total()),
+            ],
+            'canRecord' => $records && $open,
+            'rows' => array_values($repayments->map(static fn (Repayment $repayment): array => [
+                'id' => $repayment->id,
+                'receivedOn' => LusakaTime::formatForTable($repayment->received_on),
+                'amount' => AdvanceView::money($repayment->amount_ngwee),
+                'charges' => AdvanceView::money($repayment->charges_ngwee),
+                'penalties' => AdvanceView::money($repayment->penalties_ngwee),
+                'principal' => AdvanceView::money($repayment->principal_ngwee),
+                'channel' => $repayment->channel->value,
+                'reference' => $repayment->external_reference,
+                'recordedBy' => $repayment->recordedBy->name,
+                'reversalReason' => $repayment->reversal_reason,
+                'canReverse' => $records && $repayment->id === $newest,
+            ])->all()),
+        ];
     }
 
     /**

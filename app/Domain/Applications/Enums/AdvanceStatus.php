@@ -40,8 +40,11 @@ enum AdvanceStatus: string
             self::PayingOut => [self::Active, self::PayoutFailed],
             self::PayoutFailed => [self::PayingOut],
             self::Active => [self::Overdue, self::Repaid],
-            self::Overdue => [self::Repaid],
-            self::Withdrawn, self::Expired, self::Declined, self::Repaid => [],
+            // Back to Active once nothing is late, or when the repayment that settled it was a
+            // mistake and is reversed (Innocent, 24 December 2026).
+            self::Overdue => [self::Repaid, self::Active],
+            self::Repaid => [self::Active],
+            self::Withdrawn, self::Expired, self::Declined => [],
         };
     }
 

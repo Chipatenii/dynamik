@@ -87,6 +87,11 @@ return [
     'sms_advance_expired' => 'Your Dynamik offer has expired. Call us on +260 962 663 638 if you need help.',
     'sms_advance_declined' => 'We could not approve this application. Contact us on +260 962 663 638 for more information.',
     'sms_advance_payout_failed' => 'We could not send your advance to your mobile money number. Log in to check your number, or call us on +260 962 663 638.',
+    // Repayments (PHASES.md P2-10). Approved by Innocent on 24 December 2026.
+    'sms_repayment_received' => 'We received your repayment of :amount. You still owe :balance.',
+    'sms_repayment_settled' => 'We received your repayment of :amount. Your advance is fully repaid.',
+    'sms_repayment_reversed' => 'We corrected a repayment of :amount that was recorded by mistake. You owe :balance. Call us on +260 962 663 638 if you need help.',
+    'sms_advance_overdue' => 'Your repayment of :amount was due on :date. A daily penalty applies from :start. Call us on +260 962 663 638 if you need help.',
     'offer_code_sent' => 'We sent a 6-digit code to your mobile number.',
     'offer_accepted' => 'You accepted the offer. Tap Get paid when you are ready.',
     'offer_rejected' => 'You turned down the offer.',
