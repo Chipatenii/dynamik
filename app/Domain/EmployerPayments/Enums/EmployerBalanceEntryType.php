@@ -11,5 +11,6 @@ namespace App\Domain\EmployerPayments\Enums;
 enum EmployerBalanceEntryType: string
 {
     case DeductionConfirmed = 'deduction_confirmed';
+    case RemittanceReceived = 'remittance_received';
     case Reversal = 'reversal';
 }

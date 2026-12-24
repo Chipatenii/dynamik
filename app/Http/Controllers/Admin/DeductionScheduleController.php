@@ -8,15 +8,17 @@ use App\Domain\Collections\Exceptions\RepaymentRefused;
 use App\Domain\Collections\Models\DeductionSchedule;
 use App\Domain\Collections\Models\DeductionScheduleLine;
 use App\Domain\EmployerPayments\Actions\CorrectDeduction;
+use App\Domain\EmployerPayments\Models\EmployerBalanceEntry;
 use App\Domain\EmployerPayments\Support\EmployerBalance;
 use App\Domain\Identity\Enums\StaffPermission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ReasonRequest;
 use App\Http\Support\CurrentStaff;
 use App\Http\Support\DeductionView;
+use App\Http\Support\EmployerPaymentView;
 use App\Support\LusakaTime;
-use App\Support\MoneyFormatter;
 use App\Support\Text;
+use Brick\Money\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -35,6 +37,9 @@ final class DeductionScheduleController extends Controller
         $schedules = DeductionSchedule::query()
             ->with('employer:id,name')
             ->withCount('lines')
+            // Summed as text by PostgreSQL. Fixed SQL with no input, so no bindings are needed.
+            ->addSelect(['owed_total' => EmployerBalanceEntry::query()->selectRaw('COALESCE(SUM(amount_ngwee), 0)::text')
+                ->whereColumn('employer_id', 'deduction_schedules.employer_id')->whereColumn('payday', 'deduction_schedules.payday')])
             ->orderByDesc('payday')
             ->orderBy('employer_id')
             ->paginate(25);
@@ -46,6 +51,7 @@ final class DeductionScheduleController extends Controller
                 'payday' => LusakaTime::formatForTable($schedule->payday),
                 'lines' => $schedule->lines_count,
                 'total' => DeductionView::money($schedule->total_ngwee),
+                'owed' => EmployerPaymentView::balance(Money::ofMinor($schedule->getAttribute('owed_total'), 'ZMW'))['owed'],
             ]),
         ]);
     }
@@ -55,11 +61,13 @@ final class DeductionScheduleController extends Controller
         Gate::authorize(StaffPermission::ViewAdvances->value);
 
         $schedule->load('employer:id,name');
+        $accounts = Gate::allows(StaffPermission::RecordRepayments->value);
 
         return Inertia::render('admin/deductions/show', [
             'schedule' => DeductionView::schedule($schedule),
-            'owed' => MoneyFormatter::format(EmployerBalance::owed($schedule->employer_id)),
-            'canCorrect' => Gate::allows(StaffPermission::RecordRepayments->value),
+            ...EmployerPaymentView::balance(EmployerBalance::owed($schedule->employer_id)),
+            'canCorrect' => $accounts,
+            'payment' => EmployerPaymentView::forStaff($schedule, $accounts),
         ]);
     }
 

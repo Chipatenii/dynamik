@@ -8,5 +8,7 @@ namespace App\Domain\Employers\Enums;
 enum EmployerStatus: string
 {
     case Active = 'active';
+    // Set by ChaseRemittance and ended by LiftEmployerHold, never typed in (PHASES.md P2-E5).
+    case OnHold = 'on_hold';
     case Inactive = 'inactive';
 }

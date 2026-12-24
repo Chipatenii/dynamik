@@ -2,7 +2,7 @@ import { RecordLink, ResponsiveTable } from '@/components/responsive-table';
 import { ListMessage, PageHeading } from '@/components/page-heading';
 import { ButtonLink } from '@/components/button-link';
 import { StatusMessage } from '@/components/form/status-message';
-import { StatusBadge } from '@/components/status-badge';
+import { employerStatusTones, StatusBadge } from '@/components/status-badge';
 import { employersText } from '@/content/admin';
 import AdminLayout from '@/layouts/admin-layout';
 
@@ -48,7 +48,7 @@ export default function EmployersIndex({ employers }: { employers: Row[] }) {
                             {
                                 heading: employersText.statusColumn,
                                 render: (row) => (
-                                    <StatusBadge tone={row.status === 'active' ? 'success' : 'neutral'}>
+                                    <StatusBadge tone={employerStatusTones[row.status]}>
                                         {employersText.statuses[row.status]}
                                     </StatusBadge>
                                 ),

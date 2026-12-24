@@ -3,6 +3,7 @@ import {
     Banknote,
     Building2,
     ChevronRight,
+    CirclePause,
     ClipboardList,
     FileSearch,
     Files,
@@ -75,6 +76,13 @@ const navigation: NavItem[] = [
         icon: Files,
         section: nav.employerGroup,
         permission: ['approve employers', 'manage employers'],
+    },
+    {
+        label: nav.employerHolds,
+        routeName: 'admin.employer-holds.index',
+        icon: CirclePause,
+        section: nav.employerGroup,
+        permission: ['approve employers', 'manage employers', 'record repayments'],
     },
     {
         label: nav.pricing,

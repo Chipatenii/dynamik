@@ -1,11 +1,11 @@
 import { RecordLink, ResponsiveTable } from '@/components/responsive-table';
 import { ListMessage, PageHeading } from '@/components/page-heading';
 import { Pager } from '@/components/pager';
-import { deductionsText, kycReviewText } from '@/content/admin';
+import { deductionsText, kycReviewText, remittancesText } from '@/content/admin';
 import AdminLayout from '@/layouts/admin-layout';
 import type { Paginated } from '@/types/pagination';
 
-type Row = { id: number; employer: string; payday: string; lines: number; total: string | null };
+type Row = { id: number; employer: string; payday: string; lines: number; total: string | null; owed: string };
 
 // Each payroll employer's deduction lists (PHASES.md P1-C5).
 export default function Deductions({ schedules }: { schedules: Paginated<Row> }) {
@@ -24,6 +24,7 @@ export default function Deductions({ schedules }: { schedules: Paginated<Row> })
                             { heading: deductionsText.paydayColumn, format: 'date', render: (row) => row.payday },
                             { heading: deductionsText.linesColumn, format: 'number', render: (row) => row.lines },
                             { heading: deductionsText.totalColumn, format: 'number', render: (row) => row.total },
+                            { heading: remittancesText.owedColumn, format: 'number', render: (row) => row.owed },
                             {
                                 heading: kycReviewText.actionColumn,
                                 format: 'action',

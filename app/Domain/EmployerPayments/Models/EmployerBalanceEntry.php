@@ -21,6 +21,7 @@ use LogicException;
  * @property int $amount_ngwee
  * @property CarbonImmutable $payday
  * @property int|null $deduction_confirmation_id
+ * @property int|null $employer_remittance_id
  * @property int $created_by
  * @property int|null $reverses_entry_id
  * @property CarbonImmutable|null $created_at
@@ -39,6 +40,7 @@ final class EmployerBalanceEntry extends Model
         'amount_ngwee',
         'payday',
         'deduction_confirmation_id',
+        'employer_remittance_id',
         'created_by',
         'reverses_entry_id',
     ];

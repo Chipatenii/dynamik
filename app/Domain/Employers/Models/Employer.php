@@ -32,6 +32,9 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property int $payroll_cutoff_days
  * @property ContractExpiryRule $contract_expiry_rule Retired on 11 December 2026, see ContractExpiryRule.
  * @property EmployerStatus $status
+ * @property int $remittance_due_days Days after payday to pay Dynamik (PHASES.md P2-E3).
+ * @property int $hold_after_days Days after payday until an unpaid balance puts it on hold (P2-E4).
+ * @property string|null $hold_reason Only while on hold.
  * @property int $max_portal_users Most active portal users, 2 to 10 (PHASES.md P1-D5).
  * @property bool $pre_approval_form_required A signed form with every application (PHASES.md P2-18).
  * @property string|null $signed_mou_path On the private disk, never public.
@@ -75,6 +78,8 @@ final class Employer extends Model
         'payroll_cutoff_days' => 7,
         'contract_expiry_rule' => 'not_applicable',
         'status' => 'active',
+        'remittance_due_days' => 3,
+        'hold_after_days' => 10,
         'max_portal_users' => 2,
         'pre_approval_form_required' => false,
     ];
@@ -93,6 +98,8 @@ final class Employer extends Model
             'payroll_cutoff_days' => 'integer',
             'contract_expiry_rule' => ContractExpiryRule::class,
             'status' => EmployerStatus::class,
+            'remittance_due_days' => 'integer',
+            'hold_after_days' => 'integer',
             'max_portal_users' => 'integer',
             'pre_approval_form_required' => 'boolean',
             'signed_mou_size_bytes' => 'integer',
@@ -165,7 +172,7 @@ final class Employer extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly([...$this->fillable, 'signed_mou_sha256', 'signed_mou_uploaded_by', 'signed_mou_uploaded_at'])
+            ->logOnly([...$this->fillable, 'hold_reason', 'signed_mou_sha256', 'signed_mou_uploaded_by', 'signed_mou_uploaded_at'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
     }

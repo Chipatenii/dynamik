@@ -20,6 +20,8 @@ export const adminNavText = {
     advances: 'Advances',
     payouts: 'Payouts',
     deductions: 'Deduction lists',
+    // PHASES.md P2-E5. Approved by Innocent on 25 December 2026.
+    employerHolds: 'Employers on hold',
     // Employer self-registration (DYN-CR-002). Approved by Innocent on 14 December 2026.
     employerApplications: 'Employer applications',
     logout: 'Log out',
@@ -228,8 +230,12 @@ export const employersText = {
     },
     statuses: {
         active: 'Active',
+        // PHASES.md P2-E5. Approved by Innocent on 25 December 2026.
+        on_hold: 'On hold',
         inactive: 'Inactive',
     },
+    // PHASES.md P2-E5. Approved by Innocent on 25 December 2026.
+    holdsLink: 'See employers on hold',
     settingsHeading: 'Payroll settings',
     usersHeading: 'Employer portal users',
     // Changed for the per-employer limit (PHASES.md P1-D5). Approved by Innocent on 14 December 2026.
@@ -530,6 +536,34 @@ export const deductionsText = {
     cancel: 'Cancel',
 };
 
+// What an employer paid for a payday's deductions (PHASES.md P2-E3). Approved by Innocent on 25 December 2026.
+export const remittancesText = {
+    heading: 'Employer payment',
+    owedLabel: 'Still owed for this payday',
+    creditLabel: 'Paid above what is owed',
+    proofWaiting: 'The employer uploaded a proof of payment on',
+    downloadProof: 'Download proof of payment',
+    recordHeading: 'Record a payment from the employer',
+    recordIntro: 'Record the money only once it has arrived. If it is less than the amount owed, the rest stays owed.',
+    record: 'Record payment',
+    empty: 'No payment has been recorded for this payday.',
+    reverse: 'Reverse payment',
+    reverseReasonLabel: 'Why the payment was wrong',
+    cancel: 'Cancel',
+    owedColumn: 'Still owed',
+};
+
+// Employers whose payment is late (PHASES.md P2-E5). Approved by Innocent on 25 December 2026.
+export const employerHoldsText = {
+    heading: 'Employers on hold',
+    intro: 'Staff of these employers cannot apply for new advances. Existing advances and deductions carry on.',
+    empty: 'No employers are on hold.',
+    owedLabel: 'The employer owes Dynamik',
+    lift: 'Lift hold',
+    liftReasonLabel: 'Why the hold is lifted',
+    cancel: 'Cancel',
+};
+
 // Completes "You are about to ..." in the "Are you sure?" step before each staff decision
 // (PHASES.md P1-R2). Approved by Innocent on 18 December 2026.
 export const adminConfirmText = {
@@ -550,6 +584,10 @@ export const adminConfirmText = {
     reverseRepayment: 'reverse the repayment',
     // P2-E1. Approved by Innocent on 25 December 2026.
     correctDeduction: "change the employer's answer",
+    // P2-E3 and P2-E5. Approved by Innocent on 25 December 2026.
+    recordRemittance: 'record the payment',
+    reverseRemittance: 'reverse the payment',
+    liftHold: 'lift the hold',
     markPayoutFailed: 'mark the payout as failed',
     turnOffAccess: 'turn off access',
     turnOnAccess: 'turn on access',

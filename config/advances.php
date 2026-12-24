@@ -19,9 +19,12 @@ return [
     // Staff are alerted after this many interest-only payments in a row (SYSTEM_DESIGN.md section 5.9).
     'interest_only_alert_after' => 3,
 
-    // Days after payday for the employer to pay Dynamik (client, 10 and 11 December 2026).
-    // Becomes employers.remittance_due_days with DYN-CR-003 (SYSTEM_DESIGN.md section 4).
-    'remittance_due_days' => 3,
+    // Employers are warned this many days before an unpaid balance puts them on hold
+    // (SYSTEM_DESIGN.md section 6.7). The other days are on each employer.
+    'hold_warning_days' => 3,
+
+    // Proofs of payment from employers, on the private disk (PHASES.md P2-E3).
+    'remittance_directory' => 'employer-payments',
 
     // The employer undertaking in lang/en/undertaking.php (PHASES.md P2-X1). A new wording
     // gets a new version. While approved is false, production refuses employer approvals.

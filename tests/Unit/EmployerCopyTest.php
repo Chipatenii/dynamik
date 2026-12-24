@@ -150,6 +150,17 @@ it('uses only the listed wording', function (): void {
         'mark the repayment as deducted',
         'mark the repayment as not deducted',
         'mark everyone still waiting as deducted',
+        // PHASES.md P2-E3 and P2-E5. Approved by Innocent on 25 December 2026.
+        'Payment to Dynamik',
+        'Still owed for this payday',
+        'Paid above what you owe',
+        'Received on',
+        'Pay the full amount in one payment by {date}, then upload the proof of payment.',
+        'You uploaded a proof of payment on {date}. Dynamik is checking it.',
+        'Proof of payment',
+        'Upload proof of payment',
+        'Replace proof of payment',
+        'Your company is on hold because a payment to Dynamik is late. Your staff cannot apply for new advances. Existing advances and deductions carry on.',
     ]);
 });
 

@@ -7,11 +7,25 @@ use App\Domain\Affordability\Models\AffordabilityAssessment;
 use App\Domain\Applications\Enums\AdvanceStatus;
 use App\Domain\Applications\Models\Advance;
 use App\Domain\Applications\Support\AdvanceTransitions;
+use App\Domain\Collections\Actions\BuildDeductionSchedule;
+use App\Domain\Collections\Models\DeductionConfirmation;
+use App\Domain\Collections\Models\DeductionSchedule;
+use App\Domain\Collections\Models\DeductionScheduleLine;
+use App\Domain\Decisioning\Actions\RunAdvanceRules;
+use App\Domain\EmployerPayments\Actions\ConfirmDeduction;
+use App\Domain\EmployerPayments\Support\EmployerBalance;
 use App\Domain\Employers\Enums\RepaymentMethod;
 use App\Domain\Employers\Models\Employer;
 use App\Domain\Identity\Enums\AccountStatus;
+use App\Domain\Identity\Enums\OtpPurpose;
+use App\Domain\Identity\Enums\StaffRole;
 use App\Domain\Identity\Models\Borrower;
+use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Otp\OtpChallengeStore;
 use App\Domain\Kyc\Enums\KycStatus;
+use App\Domain\Offers\Actions\AcceptOffer;
+use App\Domain\Payouts\Actions\DisburseAdvance;
+use App\Domain\Payouts\Actions\RequestPayout;
 use App\Domain\Payouts\Enums\MobileMoneyProvider;
 use App\Domain\Payouts\Models\PayoutAccount;
 use App\Support\LusakaTime;
@@ -89,4 +103,41 @@ function advanceInAutoCheck(
     $assessment->save();
 
     return AdvanceTransitions::move($advance, AdvanceStatus::AutoCheck, null, 'Test setup', static function (): void {});
+}
+
+// Deduction lists and employer payments (PHASES.md P2-11 and P2-E1 to P2-E5).
+function deductionDay(string $date): void
+{
+    test()->travelTo(CarbonImmutable::parse("{$date} 09:00", 'Africa/Lusaka'));
+}
+
+function deductedAdvance(Employer $employer, string $name = 'Test Borrower'): Advance
+{
+    $borrower = readyBorrower($employer, $name);
+    $advance = app(RunAdvanceRules::class)->handle(advanceInAutoCheck($borrower));
+    $code = app(OtpChallengeStore::class)->create(OtpPurpose::OfferAcceptance, (string) $borrower->user->phone, $borrower->user->id, false);
+    app(AcceptOffer::class)->handle($advance, $borrower->user, $code, '192.0.2.10', null);
+    app(RequestPayout::class)->handle($advance, $borrower->user);
+
+    return app(DisburseAdvance::class)->handle($advance, staffMember(StaffRole::Accounts), 'MP-'.$advance->id, LusakaTime::today());
+}
+
+function listFor(Employer $employer, string $payday = '2026-12-25'): DeductionSchedule
+{
+    return app(BuildDeductionSchedule::class)->handle($employer, CarbonImmutable::parse($payday));
+}
+
+function lineOf(Advance $advance, int $number = 1): DeductionScheduleLine
+{
+    return DeductionScheduleLine::query()->where('advance_id', $advance->id)->whereRelation('instalment', 'number', $number)->sole();
+}
+
+function answerLine(Advance $advance, User $user, bool $deducted, int $number = 1): DeductionConfirmation
+{
+    return app(ConfirmDeduction::class)->handle(lineOf($advance, $number), $user, $deducted, $deducted ? null : 'On unpaid leave.');
+}
+
+function employerOwes(Employer $employer): int
+{
+    return EmployerBalance::owed($employer->id)->getMinorAmount()->toInt();
 }

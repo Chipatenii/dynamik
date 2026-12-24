@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Applications\Support;
 
 use App\Domain\Applications\Models\Advance;
+use App\Domain\Employers\Models\Employer;
 use App\Support\Text;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Config;
@@ -35,7 +36,7 @@ final class EmployerUndertaking
         $paragraphs = [Text::get('undertaking.general')];
 
         if ($advance->isPayroll()) {
-            $paragraphs[] = Text::get('undertaking.payroll', ['days' => (string) Config::integer('advances.remittance_due_days')]);
+            $paragraphs[] = Text::get('undertaking.payroll', ['days' => (string) Employer::query()->findOrFail($advance->employer_id)->remittance_due_days]);
         }
 
         return $paragraphs;

@@ -17,6 +17,8 @@ use App\Domain\Collections\Support\AdvanceAccount;
 use App\Domain\Decisioning\Actions\ApproveAdvance;
 use App\Domain\Decisioning\Actions\DeclineAdvance;
 use App\Domain\Decisioning\Models\AdvanceRuleResult;
+use App\Domain\Employers\Enums\EmployerStatus;
+use App\Domain\Employers\Models\Employer;
 use App\Domain\Identity\Enums\AccountStatus;
 use App\Domain\Identity\Enums\StaffPermission;
 use App\Domain\Identity\Models\User;
@@ -139,7 +141,9 @@ final class AdvanceController extends Controller
         try {
             $approve->handle($advance, CurrentStaff::user($request));
         } catch (AdvanceTransitionRefused) {
-            return back()->withErrors(['decision' => Text::get('admin.advance_move_refused')]);
+            $onHold = Employer::query()->whereKey($advance->employer_id)->where('status', EmployerStatus::OnHold->value)->exists();
+
+            return back()->withErrors(['decision' => Text::get($onHold ? 'admin.advance_employer_on_hold' : 'admin.advance_move_refused')]);
         } catch (InvalidArgumentException) {
             return back()->withErrors(['decision' => Text::get('admin.advance_offer_refused')]);
         }

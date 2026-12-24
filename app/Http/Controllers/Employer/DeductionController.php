@@ -13,17 +13,20 @@ use App\Domain\Collections\Models\Instalment;
 use App\Domain\EmployerPayments\Actions\ConfirmDeduction;
 use App\Domain\EmployerPayments\Actions\ConfirmRemainingDeductions;
 use App\Domain\EmployerPayments\Support\EmployerBalance;
+use App\Domain\Employers\Enums\EmployerStatus;
 use App\Domain\Employers\Enums\RepaymentMethod;
+use App\Domain\Employers\Models\Employer;
 use App\Domain\Employers\Support\CurrentEmployer;
 use App\Domain\Identity\Models\User;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Employer\DeductionMissedRequest;
 use App\Http\Support\DeductionView;
+use App\Http\Support\EmployerPaymentView;
 use App\Support\LusakaTime;
-use App\Support\MoneyFormatter;
 use App\Support\Text;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -43,7 +46,7 @@ final class DeductionController extends Controller
         $employerId = CurrentEmployer::id() ?? abort(403);
 
         $schedules = DeductionSchedule::query()
-            ->with('employer:id,name')
+            ->with('employer:id,name,remittance_due_days')
             ->where('employer_id', $employerId)
             ->orderByDesc('payday')
             ->limit(6)
@@ -64,8 +67,10 @@ final class DeductionController extends Controller
             ->get();
 
         return Inertia::render('employer/deductions', [
-            'owed' => MoneyFormatter::format(EmployerBalance::owed($employerId)),
-            'schedules' => $schedules->map(fn (DeductionSchedule $schedule): array => DeductionView::schedule($schedule))->all(),
+            ...EmployerPaymentView::balance(EmployerBalance::owed($employerId)),
+            'onHold' => Employer::query()->whereKey($employerId)->where('status', EmployerStatus::OnHold->value)->exists(),
+            'maxFileMegabytes' => intdiv(Config::integer('kyc.max_file_kilobytes'), 1024),
+            'schedules' => $schedules->map(fn (DeductionSchedule $schedule): array => [...DeductionView::schedule($schedule), 'payment' => EmployerPaymentView::forEmployer($schedule)])->all(),
             'upcoming' => $upcoming->map(fn (Instalment $instalment): array => DeductionView::upcoming($instalment))->all(),
         ]);
     }

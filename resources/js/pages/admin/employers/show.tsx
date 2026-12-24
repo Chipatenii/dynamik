@@ -10,7 +10,7 @@ import { StatusMessage } from '@/components/form/status-message';
 import { FormActions } from '@/components/form/form-actions';
 import { SubmitButton } from '@/components/form/submit-button';
 import { TextField } from '@/components/form/text-field';
-import { StatusBadge } from '@/components/status-badge';
+import { employerStatusTones, StatusBadge } from '@/components/status-badge';
 import { adminConfirmText, employersText } from '@/content/admin';
 import { documentsText } from '@/content/kyc';
 import AdminLayout from '@/layouts/admin-layout';
@@ -41,7 +41,7 @@ type PortalUser = {
 };
 
 type Props = {
-    employer: Employer;
+    employer: Employer & { holdReason: string | null };
     signedMou: { uploadedOn: string; url: string } | null;
     applicationUrl: string | null;
     maxFileMegabytes: number;
@@ -278,11 +278,19 @@ export default function EmployerShow({
                 </Link>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <h1 className="text-page-title text-ink">{employer.name}</h1>
-                    <StatusBadge tone={employer.status === 'active' ? 'success' : 'neutral'}>
+                    <StatusBadge tone={employerStatusTones[employer.status]}>
                         {employersText.statuses[employer.status]}
                     </StatusBadge>
                 </div>
                 <StatusMessage />
+                {employer.holdReason !== null && (
+                    <div className="space-y-3 rounded-md border border-danger bg-white p-4">
+                        <p className="text-body text-ink">{employer.holdReason}</p>
+                        <ButtonLink href={route('admin.employer-holds.index')} variant="secondary">
+                            {employersText.holdsLink}
+                        </ButtonLink>
+                    </div>
+                )}
 
                 <section aria-labelledby="settings-heading" className={panel}>
                     <h2 id="settings-heading" className="text-section-heading text-ink">

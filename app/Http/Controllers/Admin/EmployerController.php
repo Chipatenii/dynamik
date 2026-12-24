@@ -52,7 +52,7 @@ final class EmployerController extends Controller
     {
         Gate::authorize(StaffPermission::ManageEmployers->value);
 
-        return Inertia::render('admin/employers/form', ['employer' => null, ...$this->options()]);
+        return Inertia::render('admin/employers/form', ['employer' => null, ...$this->options(null)]);
     }
 
     public function store(EmployerRequest $request, CreateEmployer $create): RedirectResponse
@@ -79,6 +79,7 @@ final class EmployerController extends Controller
             'employer' => [
                 ...$this->fields($employer),
                 'id' => $employer->id,
+                'holdReason' => $employer->hold_reason,
             ],
             // A short-lived signed link, so a copied address stops working (CLAUDE.md section 6, rule 14).
             'signedMou' => $employer->signed_mou_uploaded_at === null ? null : [
@@ -106,7 +107,7 @@ final class EmployerController extends Controller
     {
         Gate::authorize(StaffPermission::ManageEmployers->value);
 
-        return Inertia::render('admin/employers/form', ['employer' => [...$this->fields($employer), 'id' => $employer->id], ...$this->options()]);
+        return Inertia::render('admin/employers/form', ['employer' => [...$this->fields($employer), 'id' => $employer->id], ...$this->options($employer)]);
     }
 
     public function update(EmployerRequest $request, Employer $employer, UpdateEmployer $update): RedirectResponse
@@ -141,11 +142,11 @@ final class EmployerController extends Controller
     /**
      * @return array<string, list<string>>
      */
-    private function options(): array
+    private function options(?Employer $employer): array
     {
         return [
             'repaymentMethods' => array_map(fn (RepaymentMethod $method): string => $method->value, RepaymentMethod::cases()),
-            'statuses' => array_map(fn (EmployerStatus $status): string => $status->value, EmployerStatus::cases()),
+            'statuses' => array_map(fn (EmployerStatus $status): string => $status->value, EmployerRequest::statuses($employer)),
         ];
     }
 }

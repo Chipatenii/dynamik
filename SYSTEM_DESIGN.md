@@ -113,8 +113,8 @@ The advance row describes the agreement; the ledger records what actually happen
 | `employer_applications` | Self-registration (DYN-CR-002) | the fields in section 6.6, status (Draft, Submitted, Changes requested, Approved, Rejected), reviewer, decision reason, employer_id (set once, when the employer is set up) |
 | `employer_documents` | KYB files | employer_application_id, type, private path, SHA-256 hash, review status |
 | `deduction_confirmations` | Employer confirms a payday's deductions (DYN-CR-003) | deduction_schedule_id, instalment_id, deducted (yes or no), reason if not (or why Accounts corrected it), confirmed_by, confirmed_at, the repayment it made, and who corrected it and when. One answer counts per instalment; a corrected one is kept |
-| `employer_remittances` | Combined payments from an employer | employer_id, payday, amount, proof of payment (private file), received_at, recorded_by |
-| `employer_balance_entries` | Append-only record of what each employer owes | employer_id, entry type (deduction_confirmed, remittance_received, reversal), amount, payday, deduction_confirmation_id, created_by, reverses_entry_id. The database refuses changes and deletes |
+| `employer_remittances` | Combined payments from an employer | employer_id, payday, proof of payment (private file), who uploaded it and when, amount, reference, received_on, recorded_by, and who reversed it, when and why. Several per payday when one is short. One proof at a time waits for Accounts |
+| `employer_balance_entries` | Append-only record of what each employer owes | employer_id, entry type (deduction_confirmed, remittance_received, reversal), amount, payday, deduction_confirmation_id or employer_remittance_id, created_by, reverses_entry_id. The database refuses changes and deletes |
 | `pricing_plans` | Rates, default or per employer | employer_id (null = default), `application_fee_bps`, `service_fee_monthly_bps`, `interest_monthly_bps`, `limit_share_bps`, `min_amount_ngwee`, effective_from, effective_to |
 | `affordability_assessments` | Net pay check behind each application | declared net pay, other commitments, confirmed net pay, confirmed_by, payslip document and pre-approval form document (only when the employer requires it, section 6.8), each with its private path, type, size and SHA-256 hash, and the employer's answers from reviewing the advance: past probation (yes or no), employment type (permanent or fixed-term), contract end date (fixed-term only) and the version of the undertaking accepted |
 | `advances` | One row per advance | principal, application fee, rate snapshot, repayment method, tenure months, payout date, first deduction date, first period days, total repayment, status, payout reference (the one fixed key every payout attempt carries, section 6.5), application key (one per application form, unique per borrower) |
@@ -547,6 +547,17 @@ Lines marked not deducted stay owed by the borrower, whose advance becomes Overd
 - While an unpaid listed instalment waits for an answer, early part repayment and early settlement in full are refused, so nothing is paid twice. Accounts can still record direct money for instalments already due. The employer can then only answer not deducted for one paid that way, and the borrower is not late.
 - Accounts correct a wrong answer with a reason (`CorrectDeduction`). Changing to not deducted reverses the repayment and the employer's balance entry, newest repayment first. Changing to deducted is refused once the borrower has paid it another way. A deduction cannot be reversed as an ordinary repayment.
 - `ReconcileLedger` also checks that confirmed deductions, their repayments and the employer's balance entries match.
+
+**How employer payments and holds are recorded (P2-E3 to P2-E5, Innocent, 25 Dec 2026)**
+
+- The employer uploads one proof per payday, only while they owe for it. A new proof replaces the old one until Accounts record the money. After a short payment they can upload another. A proof changes no balance.
+- Accounts record the amount, reference and date received (`RecordRemittance`), with or without a proof. More than is owed for that payday, or the same reference twice for it, is refused. A mistake is reversed with a reason (`ReverseRemittance`).
+- If Accounts change an answer to not deducted after the employer paid, the employer has a credit, shown as an amount paid above what is owed. How a credit is returned is not decided.
+- `CheckEmployerRemittances` queues each unpaid or unanswered payday for `ChaseRemittance`. The first alert is the day after `remittance_due_days` and the second is `hold_warning_days` (3, in config) before `hold_after_days`. Each alert and the hold happen once per payday, marked on `deduction_schedules`. Emails go to Accounts, the CEO and the COO, and the employer's portal users, with no amounts.
+- An employer who has not answered the list gets both alerts but no hold, as the amount is not known. Once they answer, the day 10 rule applies from the next morning. (To be confirmed by the client.)
+- During a hold, the Employer rule fails and a loan officer cannot approve either. Offers already made carry on.
+- `LiftEmployerHold` needs the approve employers permission, meant for the CEO and the COO, and a reason. Paydays that reached day 10 before the hold is lifted cannot cause another. A later unpaid one can. Paying does not lift a hold by itself, and the employer form can neither start nor end one.
+- `ReconcileLedger` also checks that every payment that counts matches its balance entry.
 
 ### 6.8 Pre-approval form (client, 16 and 19 Dec 2026, no charge)
 

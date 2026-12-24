@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { ContactLinks } from '@/components/contact-links';
 import { type Employee, EmployeeCard } from '@/components/employer/employee-card';
+import { OnHoldNotice } from '@/components/employer/payment-section';
 import { ButtonLink } from '@/components/button-link';
 import { StatusMessage } from '@/components/form/status-message';
 import { employeesText, employerHomeText } from '@/content/employer';
@@ -11,6 +12,7 @@ type Props = {
     waiting: number;
     requestsWaiting: number;
     deductionsWaiting: number;
+    onHold: boolean;
     employees: number;
     statusCounts: Record<AccountStatus, number>;
     // The oldest few waiting employees, to confirm here without opening the list.
@@ -27,6 +29,7 @@ export default function EmployerHome({
     waiting,
     requestsWaiting,
     deductionsWaiting,
+    onHold,
     employees,
     statusCounts,
     waitingList,
@@ -38,6 +41,7 @@ export default function EmployerHome({
             <div className="space-y-6">
                 <h1 className="text-page-title text-ink">{employerUser?.employer ?? employerHomeText.heading}</h1>
                 <StatusMessage />
+                {onHold && <OnHoldNotice />}
                 {errors.employee !== undefined && (
                     <p role="alert" className="rounded-md border border-danger bg-white p-4 text-body text-danger">
                         {errors.employee}

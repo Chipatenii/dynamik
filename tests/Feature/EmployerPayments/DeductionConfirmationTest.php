@@ -6,38 +6,26 @@ use App\Domain\Applications\Enums\AdvanceStatus;
 use App\Domain\Applications\Models\Advance;
 use App\Domain\Applications\Models\AdvanceEvent;
 use App\Domain\Applications\Notifications\AdvanceUpdateMail;
-use App\Domain\Collections\Actions\BuildDeductionSchedule;
 use App\Domain\Collections\Actions\RecordRepayment;
 use App\Domain\Collections\Actions\ReverseRepayment;
 use App\Domain\Collections\Enums\RepaymentChannel;
 use App\Domain\Collections\Enums\RepaymentKind;
 use App\Domain\Collections\Exceptions\RepaymentRefused;
 use App\Domain\Collections\Models\DeductionConfirmation;
-use App\Domain\Collections\Models\DeductionSchedule;
-use App\Domain\Collections\Models\DeductionScheduleLine;
 use App\Domain\Collections\Models\Instalment;
 use App\Domain\Collections\Models\Repayment;
 use App\Domain\Collections\Notifications\DeductionListMail;
-use App\Domain\Decisioning\Actions\RunAdvanceRules;
-use App\Domain\EmployerPayments\Actions\ConfirmDeduction;
 use App\Domain\EmployerPayments\Actions\CorrectDeduction;
 use App\Domain\EmployerPayments\Models\EmployerBalanceEntry;
 use App\Domain\EmployerPayments\Support\EmployerBalance;
 use App\Domain\Employers\Models\Employer;
-use App\Domain\Identity\Enums\OtpPurpose;
 use App\Domain\Identity\Enums\StaffRole;
-use App\Domain\Identity\Models\User;
-use App\Domain\Identity\Otp\OtpChallengeStore;
 use App\Domain\Ledger\Models\LedgerEntry;
 use App\Domain\Ledger\Support\Ledger;
 use App\Domain\Ledger\Support\LedgerCheck;
 use App\Domain\Notifications\Gateways\FakeSmsGateway;
-use App\Domain\Offers\Actions\AcceptOffer;
-use App\Domain\Payouts\Actions\DisburseAdvance;
-use App\Domain\Payouts\Actions\RequestPayout;
 use App\Support\LusakaTime;
 use Brick\Money\Money;
-use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -56,37 +44,6 @@ beforeEach(function (): void {
     $this->employer = Employer::factory()->create();
     $this->hr = employerPortalUser($this->employer);
 });
-
-function deductionDay(string $date): void
-{
-    test()->travelTo(CarbonImmutable::parse("{$date} 09:00", 'Africa/Lusaka'));
-}
-
-function deductedAdvance(Employer $employer, string $name = 'Test Borrower'): Advance
-{
-    $borrower = readyBorrower($employer, $name);
-    $advance = app(RunAdvanceRules::class)->handle(advanceInAutoCheck($borrower));
-    $code = app(OtpChallengeStore::class)->create(OtpPurpose::OfferAcceptance, (string) $borrower->user->phone, $borrower->user->id, false);
-    app(AcceptOffer::class)->handle($advance, $borrower->user, $code, '192.0.2.10', null);
-    app(RequestPayout::class)->handle($advance, $borrower->user);
-
-    return app(DisburseAdvance::class)->handle($advance, staffMember(StaffRole::Accounts), 'MP-'.$advance->id, LusakaTime::today());
-}
-
-function listFor(Employer $employer, string $payday = '2026-12-25'): DeductionSchedule
-{
-    return app(BuildDeductionSchedule::class)->handle($employer, CarbonImmutable::parse($payday));
-}
-
-function lineOf(Advance $advance, int $number = 1): DeductionScheduleLine
-{
-    return DeductionScheduleLine::query()->where('advance_id', $advance->id)->whereRelation('instalment', 'number', $number)->sole();
-}
-
-function answerLine(Advance $advance, User $user, bool $deducted, int $number = 1): DeductionConfirmation
-{
-    return app(ConfirmDeduction::class)->handle(lineOf($advance, $number), $user, $deducted, $deducted ? null : 'On unpaid leave.');
-}
 
 function payDirectly(Advance $advance, string $amount, string $reference, RepaymentKind $kind = RepaymentKind::Standard): Repayment
 {
@@ -108,11 +65,6 @@ function moneySince(Advance $advance): array
 function instalmentStates(Advance $advance): array
 {
     return array_values(Instalment::query()->where('advance_id', $advance->id)->orderBy('number')->get()->map(fn (Instalment $row): string => $row->status->value)->all());
-}
-
-function employerOwes(Employer $employer): int
-{
-    return EmployerBalance::owed($employer->id)->getMinorAmount()->toInt();
 }
 
 function deductionRefusal(Closure $attempt): ?string

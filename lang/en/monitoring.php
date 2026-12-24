@@ -46,6 +46,8 @@ return [
     'ledger_subject' => 'The Dynamik ledger check found a problem',
     'ledger_text' => 'The balance of :count advance does not match its records.|The balances of :count advances do not match their records.',
     'ledger_numbers' => 'The advance numbers are :numbers.',
+    // PHASES.md P2-E3. Approved by Innocent on 25 December 2026.
+    'ledger_employers' => 'The payments recorded for some employers do not match what they owe. The employer numbers are :numbers.',
     'ledger_next' => 'Nothing was changed. A developer needs to look at this before more repayments are recorded on it.',
 
 ];

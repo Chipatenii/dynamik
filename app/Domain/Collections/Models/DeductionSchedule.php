@@ -24,6 +24,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $total_ngwee
  * @property CarbonImmutable $built_at
  * @property CarbonImmutable|null $sent_at When the employer was emailed that it is ready.
+ * @property CarbonImmutable|null $first_alert_at When the late payment alert went out (PHASES.md P2-E4).
+ * @property CarbonImmutable|null $final_alert_at When the warning before the hold went out.
+ * @property CarbonImmutable|null $held_at When this payday put the employer on hold, or came due during a hold.
  * @property-read Employer $employer
  */
 #[ScopedBy([EmployerScope::class])]
@@ -57,6 +60,9 @@ final class DeductionSchedule extends Model
             'total_ngwee' => 'integer',
             'built_at' => 'immutable_datetime',
             'sent_at' => 'immutable_datetime',
+            'first_alert_at' => 'immutable_datetime',
+            'final_alert_at' => 'immutable_datetime',
+            'held_at' => 'immutable_datetime',
         ];
     }
 

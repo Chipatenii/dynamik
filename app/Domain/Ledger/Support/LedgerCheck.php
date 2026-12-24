@@ -77,11 +77,40 @@ final class LedgerCheck
         ORDER BY a.id
         SQL;
 
+    // Every employer payment that still counts has one balance entry of the same amount.
+    private const EMPLOYER_SQL = <<<'SQL'
+        SELECT DISTINCT r.employer_id AS id
+        FROM employer_remittances r
+        LEFT JOIN (
+            SELECT employer_remittance_id, employer_id, payday, SUM(amount_ngwee) AS amount
+            FROM employer_balance_entries WHERE employer_remittance_id IS NOT NULL
+            GROUP BY employer_remittance_id, employer_id, payday
+        ) e ON e.employer_remittance_id = r.id AND e.employer_id = r.employer_id AND e.payday = r.payday
+        WHERE COALESCE(e.amount, 0) <> CASE WHEN r.recorded_at IS NOT NULL AND r.reversed_at IS NULL THEN -r.amount_ngwee ELSE 0 END
+        ORDER BY id
+        SQL;
+
+    /**
+     * @return list<int> The employers whose payments do not match what they owe.
+     */
+    public static function employerMismatches(): array
+    {
+        return self::ids(self::EMPLOYER_SQL);
+    }
+
     /**
      * @return list<int> The advances that do not add up.
      */
     public static function mismatches(): array
     {
-        return array_values(array_map(static fn (object $row): int => (int) ((array) $row)['id'], DB::select(self::SQL)));
+        return self::ids(self::SQL);
+    }
+
+    /**
+     * @return list<int>
+     */
+    private static function ids(string $sql): array
+    {
+        return array_values(array_map(static fn (object $row): int => (int) ((array) $row)['id'], DB::select($sql)));
     }
 }

@@ -9,6 +9,8 @@ use App\Domain\Applications\Exceptions\AdvanceTransitionRefused;
 use App\Domain\Applications\Models\Advance;
 use App\Domain\Applications\Notifications\AdvanceNotifier;
 use App\Domain\Applications\Support\AdvanceTransitions;
+use App\Domain\Employers\Enums\EmployerStatus;
+use App\Domain\Employers\Models\Employer;
 use App\Domain\Identity\Enums\StaffPermission;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Support\BorrowerStanding;
@@ -38,6 +40,11 @@ final readonly class ApproveAdvance
             // Suspended or left since applying (Innocent, 24 December 2026).
             if (! BorrowerStanding::mayBorrow($locked->borrower_id)) {
                 throw new AdvanceTransitionRefused('This borrower cannot borrow at the moment.');
+            }
+
+            // Only lifting the hold allows new advances again (SYSTEM_DESIGN.md section 6.7).
+            if (Employer::query()->whereKey($locked->employer_id)->where('status', EmployerStatus::OnHold->value)->exists()) {
+                throw new AdvanceTransitionRefused('This borrower\'s employer is on hold.');
             }
 
             $locked->approved_by = $officer->id;

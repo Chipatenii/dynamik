@@ -1,10 +1,11 @@
 import { Link, usePage } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import { ReasonForm } from '@/components/admin/reason-form';
+import { type EmployerPayment, RemittancePanel } from '@/components/admin/remittance-panel';
 import { type DeductionLine, DeductionTable } from '@/components/deduction-table';
 import { FigureList } from '@/components/figure-list';
 import { StatusMessage } from '@/components/form/status-message';
-import { adminConfirmText, deductionsText } from '@/content/admin';
+import { adminConfirmText, deductionsText, remittancesText } from '@/content/admin';
 import AdminLayout from '@/layouts/admin-layout';
 
 type Props = {
@@ -16,12 +17,14 @@ type Props = {
         lines: DeductionLine[];
     };
     owed: string;
+    credit: string | null;
     canCorrect: boolean;
+    payment: EmployerPayment;
 };
 
 // One employer's deduction list for one payday (PHASES.md P1-C5), with the employer's answers
 // and what they owe. Accounts correct a wrong answer (P2-E1).
-export default function DeductionShow({ schedule, owed, canCorrect }: Props) {
+export default function DeductionShow({ schedule, owed, credit, canCorrect, payment }: Props) {
     const { errors } = usePage().props as { errors: Record<string, string | undefined> };
 
     return (
@@ -45,8 +48,14 @@ export default function DeductionShow({ schedule, owed, canCorrect }: Props) {
                     </p>
                 )}
                 <div className="rounded-lg border border-border bg-white px-4 md:px-6">
-                    <FigureList rows={[[deductionsText.owedLabel, owed]]} />
+                    <FigureList
+                        rows={[
+                            [deductionsText.owedLabel, owed],
+                            [remittancesText.creditLabel, credit],
+                        ]}
+                    />
                 </div>
+                <RemittancePanel scheduleId={schedule.id} employer={schedule.employer} payment={payment} />
                 <DeductionTable
                     lines={schedule.lines}
                     headings={{

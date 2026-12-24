@@ -34,8 +34,18 @@ final class EmployerRequest extends FormRequest
 
         return [
             ...$this->settingsRules($employer instanceof Employer ? $employer->id : null),
-            'status' => ['required', 'string', Rule::enum(EmployerStatus::class)],
+            'status' => ['required', 'string', Rule::in(array_map(static fn (EmployerStatus $status): string => $status->value, self::statuses($employer instanceof Employer ? $employer : null)))],
         ];
+    }
+
+    /**
+     * A hold is not chosen or ended here (PHASES.md P2-E5).
+     *
+     * @return list<EmployerStatus>
+     */
+    public static function statuses(?Employer $employer): array
+    {
+        return $employer?->status === EmployerStatus::OnHold ? [EmployerStatus::OnHold] : [EmployerStatus::Active, EmployerStatus::Inactive];
     }
 
     /**

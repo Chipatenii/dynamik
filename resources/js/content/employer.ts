@@ -97,6 +97,21 @@ export const deductionsText = {
     of: 'of',
 };
 
+// Paying Dynamik for a payday's deductions, and a hold (PHASES.md P2-E3 and P2-E5). Approved by
+// Innocent on 25 December 2026.
+export const employerPaymentText = {
+    heading: 'Payment to Dynamik',
+    owedLabel: 'Still owed for this payday',
+    creditLabel: 'Paid above what you owe',
+    receivedOn: 'Received on',
+    payBy: 'Pay the full amount in one payment by {date}, then upload the proof of payment.',
+    proofWaiting: 'You uploaded a proof of payment on {date}. Dynamik is checking it.',
+    proofLabel: 'Proof of payment',
+    uploadButton: 'Upload proof of payment',
+    replaceButton: 'Replace proof of payment',
+    onHold: 'Your company is on hold because a payment to Dynamik is late. Your staff cannot apply for new advances. Existing advances and deductions carry on.',
+};
+
 // Completes "You are about to ..." in the "Are you sure?" step before confirming or
 // rejecting an employee (PHASES.md P1-R2). Approved by Innocent on 18 December 2026.
 export const employeeConfirmText = {

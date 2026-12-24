@@ -12,6 +12,13 @@ const tones: Record<BadgeTone, string> = {
     neutral: 'border-border bg-surface text-ink',
 };
 
+// An employer's status (PHASES.md P2-E5).
+export const employerStatusTones: Record<'active' | 'on_hold' | 'inactive', BadgeTone> = {
+    active: 'success',
+    on_hold: 'danger',
+    inactive: 'neutral',
+};
+
 export function StatusBadge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
     return (
         <span

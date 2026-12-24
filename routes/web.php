@@ -193,6 +193,10 @@ Route::prefix('admin')->name('admin.')->middleware(NoIndex::class)->group(functi
             Route::post('employer-applications/{application}/reject', [Admin\EmployerApplicationController::class, 'reject'])->name('employer-applications.reject');
         });
 
+        // Employers on hold (PHASES.md P2-E5). Only the approve employers permission lifts a hold.
+        Route::get('employer-holds', [Admin\EmployerHoldController::class, 'index'])->middleware(PermissionMiddleware::using('approve employers|manage employers|record repayments', 'staff'))->name('employer-holds.index');
+        Route::post('employer-holds/{employer}/lift', [Admin\EmployerHoldController::class, 'lift'])->middleware(PermissionMiddleware::using('approve employers', 'staff'))->name('employer-holds.lift');
+
         Route::middleware(PermissionMiddleware::using('manage pricing', 'staff'))->group(function (): void {
             Route::get('pricing', [Admin\PricingController::class, 'index'])->name('pricing.index');
             Route::post('pricing', [Admin\PricingController::class, 'storeDefault'])->name('pricing.store');
@@ -220,6 +224,10 @@ Route::prefix('admin')->name('admin.')->middleware(NoIndex::class)->group(functi
             Route::post('repayments/{repayment}/reverse', [Admin\RepaymentController::class, 'reverse'])->name('repayments.reverse');
             // A wrong answer on a deduction list (PHASES.md P2-E1).
             Route::post('deduction-lines/{line}/correct/{answer}', [Admin\DeductionScheduleController::class, 'correct'])->name('deductions.correct');
+            // What the employer paid for a payday (PHASES.md P2-E3).
+            Route::post('deductions/{schedule}/remittances', [Admin\RemittanceController::class, 'store'])->name('remittances.store');
+            Route::post('remittances/{remittance}/reverse', [Admin\RemittanceController::class, 'reverse'])->name('remittances.reverse');
+            Route::get('remittances/{remittance}/proof', [Admin\RemittanceController::class, 'proof'])->middleware('signed')->name('remittances.proof');
         });
 
         Route::middleware(PermissionMiddleware::using('record payouts', 'staff'))->group(function (): void {
@@ -290,5 +298,7 @@ Route::prefix('employer')->name('employer.')->middleware(NoIndex::class)->group(
         Route::post('deductions/{schedule}/confirm-remaining', [EmployerPortal\DeductionController::class, 'confirmRemaining'])->name('deductions.confirm-remaining');
         Route::post('deduction-lines/{line}/confirm', [EmployerPortal\DeductionController::class, 'confirm'])->name('deductions.confirm');
         Route::post('deduction-lines/{line}/missed', [EmployerPortal\DeductionController::class, 'missed'])->name('deductions.missed');
+        // Proof of the employer's payment for a payday (PHASES.md P2-E3).
+        Route::post('deductions/{schedule}/proof', [EmployerPortal\RemittanceProofController::class, 'store'])->middleware('throttle:uploads')->name('deductions.proof');
     });
 });

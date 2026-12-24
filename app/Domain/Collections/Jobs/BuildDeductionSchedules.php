@@ -29,7 +29,8 @@ final class BuildDeductionSchedules implements ShouldQueue
         $today = LusakaTime::today();
 
         $employers = Employer::query()
-            ->where('status', EmployerStatus::Active->value)
+            // A hold stops new advances only, so deductions carry on (section 6.7).
+            ->whereIn('status', [EmployerStatus::Active->value, EmployerStatus::OnHold->value])
             ->where('repayment_method', RepaymentMethod::PayrollDeduction->value)
             ->get();
 

@@ -8,8 +8,11 @@ use App\Domain\Applications\Enums\AdvanceStatus;
 use App\Domain\Applications\Models\Advance;
 use App\Domain\Collections\Models\DeductionSchedule;
 use App\Domain\Collections\Models\DeductionScheduleLine;
+use App\Domain\Employers\Enums\EmployerStatus;
+use App\Domain\Employers\Models\Employer;
 use App\Domain\Employers\Models\EmployerApplication;
 use App\Domain\Employers\Models\EmployerUser;
+use App\Domain\Employers\Support\CurrentEmployer;
 use App\Domain\Identity\Enums\AccountStatus;
 use App\Domain\Identity\Models\Borrower;
 use App\Http\Controllers\Controller;
@@ -60,6 +63,7 @@ final class HomeController extends Controller
                 ->whereIn('deduction_schedule_id', DeductionSchedule::query()->select('id')->where('payday', '<=', LusakaTime::today()->toDateString()))
                 ->whereDoesntHave('confirmation')
                 ->count(),
+            'onHold' => Employer::query()->whereKey(CurrentEmployer::id())->where('status', EmployerStatus::OnHold->value)->exists(),
             'employees' => array_sum($counts),
             'statusCounts' => $counts,
             'waitingList' => $waiting->map(fn (Borrower $borrower): array => EmployeeView::row($borrower))->all(),
