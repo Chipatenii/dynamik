@@ -44,6 +44,11 @@ final class AccountNotifier
             case AccountStatus::Suspended:
                 $this->borrower($borrower, 'sms_account_suspended');
                 break;
+            case AccountStatus::Left:
+                $this->borrower($borrower, 'sms_account_left');
+                $this->staff($borrower, 'left');
+                $this->employerUsers($borrower, 'left', withSms: false);
+                break;
             case AccountStatus::PendingEmployer:
                 break;
         }

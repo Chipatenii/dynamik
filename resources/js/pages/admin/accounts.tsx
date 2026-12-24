@@ -21,7 +21,7 @@ type Row = {
     registeredOn: string | null;
 };
 
-const statuses: AccountStatus[] = ['pending_employer', 'pending_lender', 'active', 'rejected', 'suspended'];
+const statuses: AccountStatus[] = ['pending_employer', 'pending_lender', 'active', 'rejected', 'suspended', 'left'];
 
 // Every borrower account for staff (SYSTEM_DESIGN.md section 6.1, PHASES.md P1-08).
 export default function Accounts({

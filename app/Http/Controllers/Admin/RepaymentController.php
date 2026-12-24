@@ -29,7 +29,7 @@ final class RepaymentController extends Controller
         Gate::authorize(StaffPermission::RecordRepayments->value);
 
         try {
-            $record->handle($advance, CurrentStaff::user($request), $request->amount(), $request->channel(), $request->reference(), $request->receivedOn());
+            $record->handle($advance, CurrentStaff::user($request), $request->amount(), $request->channel(), $request->reference(), $request->receivedOn(), $request->kind());
         } catch (RepaymentRefused $exception) {
             return back()->withErrors(['repayment' => Text::get("admin.{$exception->reason}", $exception->replace)]);
         } catch (AdvanceTransitionRefused) {

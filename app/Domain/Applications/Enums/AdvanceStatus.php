@@ -36,9 +36,9 @@ enum AdvanceStatus: string
             self::AutoCheck => [self::Offered, self::OfficerReview],
             self::OfficerReview => [self::Offered, self::Declined],
             self::Offered => [self::Accepted, self::Withdrawn, self::Expired],
-            self::Accepted => [self::PayingOut],
+            self::Accepted => [self::PayingOut, self::Declined],
             self::PayingOut => [self::Active, self::PayoutFailed],
-            self::PayoutFailed => [self::PayingOut],
+            self::PayoutFailed => [self::PayingOut, self::Declined],
             self::Active => [self::Overdue, self::Repaid],
             // Back to Active once nothing is late, or when the repayment that settled it was a
             // mistake and is reversed (Innocent, 24 December 2026).

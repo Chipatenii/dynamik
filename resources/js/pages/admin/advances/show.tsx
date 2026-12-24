@@ -70,6 +70,7 @@ type Props = {
         when: string | null;
     }[];
     canDecide: boolean;
+    canClose: boolean;
 };
 
 const panel = 'rounded-lg border border-border bg-white p-4 md:p-6';
@@ -144,6 +145,7 @@ export default function AdvanceShow({
     repayments,
     events,
     canDecide,
+    canClose,
 }: Props) {
     const { errors } = usePage().props;
     const approve = useForm({});
@@ -222,6 +224,19 @@ export default function AdvanceShow({
                             />
                         </FormActions>
                         {dialog}
+                    </Panel>
+                )}
+
+                {canClose && (
+                    <Panel id="close-heading" heading={advancesText.decisionHeading}>
+                        <p className="text-body text-ink">{advancesText.closeIntro}</p>
+                        <ReasonForm
+                            label={advancesText.decline}
+                            fieldLabel={advancesText.declineReasonLabel}
+                            cancelLabel={advancesText.cancel}
+                            action={route('admin.advances.decline', advance.id)}
+                            confirmation={{ action: adminConfirmText.declineAdvance, name: advance.name, final: true }}
+                        />
                     </Panel>
                 )}
 

@@ -10,7 +10,7 @@ use RuntimeException;
 
 /**
  * The switch for borrower email and email codes (PHASES.md P1-R5). It stays off until
- * Infratel confirms Zambian hosting and SMTP access (SYSTEM_DESIGN.md section 10, question 5).
+ * Infratel confirms Zambian hosting and SMTP access (SYSTEM_DESIGN.md section 10, question 2).
  * While it is off, borrowers sign up and log in with their mobile number only.
  */
 final class EmailCodes

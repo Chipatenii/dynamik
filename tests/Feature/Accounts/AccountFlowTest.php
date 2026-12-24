@@ -48,7 +48,9 @@ it('only ever allows the moves in the design', function (AccountStatus $from, Ac
     $allowed = [
         'pending_employer' => ['pending_lender', 'rejected'],
         'pending_lender' => ['active', 'rejected'],
-        'active' => ['suspended'],
+        'active' => ['suspended', 'left'],
+        // PHASES.md P2-17.
+        'left' => ['active'],
         'suspended' => ['active'],
         'rejected' => [],
     ];

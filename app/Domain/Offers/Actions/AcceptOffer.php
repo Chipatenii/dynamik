@@ -12,6 +12,7 @@ use App\Domain\Applications\Support\AdvanceTransitions;
 use App\Domain\Identity\Enums\OtpPurpose;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Otp\OtpChallenge;
+use App\Domain\Identity\Support\BorrowerStanding;
 use App\Domain\Offers\Exceptions\OfferExpired;
 use App\Domain\Offers\Models\Offer;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -40,6 +41,11 @@ final readonly class AcceptOffer
         }
 
         $moved = AdvanceTransitions::move($advance, AdvanceStatus::Accepted, $borrower->id, null, static function (Advance $locked) use ($ip, $userAgent): void {
+            // Suspended or left since applying (Innocent, 24 December 2026).
+            if (! BorrowerStanding::mayBorrow($locked->borrower_id)) {
+                throw new AdvanceTransitionRefused('This borrower cannot borrow at the moment.');
+            }
+
             $offer = Offer::query()->where('advance_id', $locked->id)->lockForUpdate()->firstOrFail();
 
             if ($offer->expires_at->isPast()) {

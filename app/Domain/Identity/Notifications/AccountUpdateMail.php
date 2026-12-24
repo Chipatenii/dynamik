@@ -27,7 +27,7 @@ final class AccountUpdateMail extends Mailable implements ShouldQueue
         public readonly Borrower $borrower,
         // admin or employer, which lang file the wording comes from.
         public readonly string $audience,
-        // registered, employer_confirmed, employer_rejected, activated or lender_rejected.
+        // registered, employer_confirmed, employer_rejected, activated, lender_rejected or left.
         public readonly string $event,
         public readonly string $link,
     ) {}

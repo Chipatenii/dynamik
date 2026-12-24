@@ -24,7 +24,8 @@ final readonly class ReinstateAccount
     {
         $moved = AccountTransitions::move($borrower, AccountStatus::Active, function (Borrower $locked): void {
             $locked->account_status_reason = null;
-        });
+            $locked->borrowing_stopped_on = null;
+        }, from: AccountStatus::Suspended);
 
         $this->notifier->moved($moved, AccountStatus::Active);
     }

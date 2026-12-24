@@ -32,7 +32,7 @@ final class LoanCalculator
     private const BASIS_POINTS = 10_000;
 
     // Section 5.1: daily charges are the monthly rate divided by 30.
-    private const DAYS_PER_MONTH = 30;
+    public const DAYS_PER_MONTH = 30;
 
     // Section 5.3: applying on the 1st to 20th, repay up to the 10th of the next month.
     // Applying on the 21st to month end, up to the last day of the next month.
@@ -88,8 +88,8 @@ final class LoanCalculator
 
     /**
      * Section 5.3: the repayment dates a non-payroll advance may choose. The cap at the
-     * end of the employment contract is applied by the caller, because the exact
-     * contract-expiry rule is still open (section 10, question 4).
+     * end of the employment contract is applied by the caller, which knows the
+     * contract.
      */
     public function repaymentWindow(CarbonImmutable $appliedOn): RepaymentWindow
     {
@@ -250,6 +250,97 @@ final class LoanCalculator
         $accrued = $this->chargesFor($quote->amount, $terms, $chargeDays);
 
         return $quote->amount->plus($this->atMost($accrued, $quote->charges))->minus($paymentsReceived);
+    }
+
+    /**
+     * Section 5.9: the amount carried forward, due one month later on the same day of the
+     * month, or its last day, with one full month of charges and a new application fee.
+     */
+    public function interestOnly(Money $carried, CarbonImmutable $due, PricingTerms $terms): NonPayrollQuote
+    {
+        $this->assertAmount($carried);
+        $due = $this->calendarDay($due);
+        $fee = $this->applicationFee($carried, $terms);
+        $charges = $this->chargesFor($carried, $terms, self::DAYS_PER_MONTH);
+
+        return new NonPayrollQuote(
+            amount: $carried,
+            applicationFee: $fee,
+            // No new money is paid out.
+            youReceive: Money::zero('ZMW'),
+            charges: $charges,
+            totalRepayment: $carried->plus($charges),
+            payoutDate: $due,
+            repaymentDate: $due->addMonthNoOverflow(),
+            days: self::DAYS_PER_MONTH,
+        );
+    }
+
+    /**
+     * Sections 5.6 and 5.9: charges used by date t in the month after an interest-only
+     * payment. By the day, with the whole month due on its last day, however long it is, and
+     * nothing before it starts.
+     */
+    public function interestOnlyAccrued(Money $carried, CarbonImmutable $start, CarbonImmutable $on, PricingTerms $terms): Money
+    {
+        $this->assertAmount($carried);
+        $start = $this->calendarDay($start);
+        $on = $this->calendarDay($on);
+        $days = $on->greaterThanOrEqualTo($start->addMonthNoOverflow())
+            ? self::DAYS_PER_MONTH
+            : max(0, min($this->days($start, $on), self::DAYS_PER_MONTH));
+
+        return $this->chargesFor($carried, $terms, $days);
+    }
+
+    /**
+     * Section 5.11: charges for some days on what is still borrowed after part of a direct
+     * advance was repaid. The cap is what the schedule has left, so rounding twice never
+     * raises the total.
+     */
+    public function chargesOnRest(Money $carried, int $days, Money $cap, PricingTerms $terms): Money
+    {
+        $this->assertAmount($carried);
+        $this->assertAmount($cap);
+
+        return $this->atMost($this->chargesFor($carried, $terms, $days), $cap);
+    }
+
+    /**
+     * Section 5.10: what is still borrowed after an early part repayment, over the paydays
+     * left. With an instalment to stay within, over the fewest paydays that do.
+     */
+    public function rescheduled(Money $carried, CarbonImmutable $on, int $paydaysLeft, ?Money $within, PayrollTerms $payroll, PricingTerms $terms): PayrollQuote
+    {
+        if ($within !== null) {
+            for ($paydays = 1; $paydays < $paydaysLeft; $paydays++) {
+                $quote = $this->payroll($carried, $on, $paydays, $payroll, $terms);
+
+                if (! $quote->monthlyRepayment()->isGreaterThan($within)) {
+                    return $quote;
+                }
+            }
+        }
+
+        return $this->payroll($carried, $on, $paydaysLeft, $payroll, $terms);
+    }
+
+    /**
+     * Charges split into the service fee and interest by their rates, with interest as what
+     * remains, as in chargeSplit().
+     */
+    public function splitCharges(Money $charges, PricingTerms $terms): ChargeSplit
+    {
+        $this->assertAmount($charges);
+        $rate = $terms->monthlyChargeBps();
+
+        if ($rate === 0) {
+            return new ChargeSplit(serviceFee: $charges, interest: Money::zero('ZMW'));
+        }
+
+        $serviceFee = $charges->multipliedBy(BigRational::ofFraction($terms->serviceFeeMonthlyBps, $rate), RoundingMode::HalfUp);
+
+        return new ChargeSplit(serviceFee: $serviceFee, interest: $charges->minus($serviceFee));
     }
 
     /**

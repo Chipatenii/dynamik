@@ -11,6 +11,7 @@ use App\Domain\Applications\Notifications\AdvanceNotifier;
 use App\Domain\Applications\Support\AdvanceTransitions;
 use App\Domain\Identity\Enums\StaffPermission;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\BorrowerStanding;
 use App\Domain\Offers\Actions\MakeOffer;
 use Illuminate\Auth\Access\AuthorizationException;
 
@@ -34,6 +35,11 @@ final readonly class ApproveAdvance
         }
 
         $moved = AdvanceTransitions::move($advance, AdvanceStatus::Offered, $officer->id, null, function (Advance $locked) use ($officer): void {
+            // Suspended or left since applying (Innocent, 24 December 2026).
+            if (! BorrowerStanding::mayBorrow($locked->borrower_id)) {
+                throw new AdvanceTransitionRefused('This borrower cannot borrow at the moment.');
+            }
+
             $locked->approved_by = $officer->id;
             $locked->approved_at = now()->toImmutable();
             $this->makeOffer->onLocked($locked);

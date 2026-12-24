@@ -108,6 +108,8 @@ export const accountText = {
         active: 'Active',
         rejected: 'Not approved',
         suspended: 'Paused',
+        // P2-17. Approved by Innocent on 24 December 2026.
+        left: 'Left employer',
     },
     message: {
         pending_employer: 'We are waiting for your employer to confirm that you work there.',
@@ -115,6 +117,7 @@ export const accountText = {
         active: 'Your account is active.',
         rejected: 'We could not open your account.',
         suspended: 'Your account is paused. Call us on +260 962 663 638 for help.',
+        left: 'You no longer work for this employer, so you cannot borrow. You can still repay any advance you have.',
     },
 };
 
@@ -156,6 +159,55 @@ export const portalNavText = {
 
 // Offers, "Get paid" and the payout number (PHASES.md P1-C6). The charges labels and the
 // offer note are from CONTENT.md section 11. The rest was approved by Innocent on 14 December 2026.
+// Repay loan (PHASES.md P2-X2). The button is from BRAND_UI.md section 4. Approved by Innocent on 24 December 2026.
+export const repayText = {
+    button: 'Repay loan',
+    heading: 'Repay loan',
+    back: 'Your advance',
+    intro: 'Choose how you want to repay. Nothing changes until we receive your money.',
+    today: 'Amounts are for today,',
+    fullHeading: 'Repay in full',
+    fullIntro: 'You pay only for the days used.',
+    fullTotal: 'Total to repay today',
+    partHeading: 'Repay part',
+    partIntroDirect: 'Pay any amount below the full amount. The rest stays due on the same date.',
+    partIntroPayroll: 'Pay at least one monthly repayment. You then choose lower repayments or fewer months.',
+    interestHeading: 'Pay interest only',
+    interestIntro:
+        'Pay the charges and a new application fee now. The amount you borrowed is then due one month later.',
+    amountLabel: 'Amount you want to repay',
+    show: 'Show amounts',
+    charges: 'Service fee and interest',
+    penalties: 'Late penalties',
+    principal: 'Amount borrowed',
+    fee: 'New application fee',
+    total: 'You pay now',
+    left: 'You still owe',
+    nextDate: 'New due date',
+    nextAmount: 'Due on that date',
+    keep: 'Keep the same months',
+    shorten: 'Repay in fewer months',
+    repayment: 'Repayment',
+    chooseFull: 'Choose full repayment',
+    choosePart: 'Choose this amount',
+    chooseKeep: 'Choose same months',
+    chooseShorten: 'Choose fewer months',
+    chooseInterest: 'Choose interest only',
+    closed: "Your employer is preparing this month's deduction. You can repay early again from the day after payday.",
+    requestHeading: 'Your choice',
+    requested: {
+        full: 'Repay in full',
+        part: 'Repay part',
+        interest_only: 'Pay interest only',
+        keep_tenure: 'Repay part and keep the same months',
+        shorten_tenure: 'Repay part and finish in fewer months',
+    },
+    requestedOn: 'Chosen on',
+    howToPay:
+        'Call Dynamik on +260 962 663 638 for the payment details. If you pay on a later day, the amount can change.',
+    confirm: 'choose this repayment',
+};
+
 export const advanceText = {
     heading: 'Your advance',
     back: 'Your loans',

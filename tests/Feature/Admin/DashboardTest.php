@@ -53,7 +53,7 @@ it('shows an admin every panel with counts that match the lists behind them', fu
                 'pending_lender' => 2,
                 'active' => 1,
                 'rejected' => 0,
-                'suspended' => 1,
+                'suspended' => 1, 'left' => 0,
             ])
             ->where('employers.active', 2)
             ->where('employers.withoutUsers', 1)

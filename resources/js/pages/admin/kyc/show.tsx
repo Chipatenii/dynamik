@@ -6,7 +6,8 @@ import { StatusMessage } from '@/components/form/status-message';
 import { FormActions } from '@/components/form/form-actions';
 import { SubmitButton } from '@/components/form/submit-button';
 import { StatusBadge } from '@/components/status-badge';
-import { accountsText, adminConfirmText, kycReviewText } from '@/content/admin';
+import { ReasonForm } from '@/components/admin/reason-form';
+import { accountsText, adminConfirmText, advancesText, kycReviewText } from '@/content/admin';
 import { documentsText, kycStatusText } from '@/content/kyc';
 import AdminLayout from '@/layouts/admin-layout';
 import {
@@ -44,6 +45,8 @@ type Props = {
     canReturn: boolean;
     canRejectAccount: boolean;
     canSuspend: boolean;
+    canMarkLeft: boolean;
+    canUndoLeft: boolean;
     canReinstate: boolean;
     types: { type: DocumentType; documents: ReviewDocument[] }[];
 };
@@ -293,6 +296,8 @@ export default function KycReview({
     canReturn,
     canRejectAccount,
     canSuspend,
+    canMarkLeft,
+    canUndoLeft,
     canReinstate,
     types,
 }: Props) {
@@ -420,7 +425,7 @@ export default function KycReview({
                         </FormActions>
                     </section>
                 )}
-                {(canRejectAccount || canSuspend || canReinstate) && (
+                {(canRejectAccount || canSuspend || canMarkLeft || canUndoLeft || canReinstate) && (
                     <section className="space-y-4 rounded-lg border border-border bg-white p-4 md:p-6">
                         {canRejectAccount && (
                             <ReasonAction
@@ -441,6 +446,24 @@ export default function KycReview({
                                 saveLabel={accountsText.saveSuspend}
                                 action={route('admin.accounts.suspend', borrower.id)}
                                 confirmation={{ action: adminConfirmText.suspendAccount, name: borrower.name }}
+                            />
+                        )}
+                        {canMarkLeft && (
+                            <ReasonForm
+                                label={accountsText.markLeft}
+                                fieldLabel={accountsText.reasonFieldLabel}
+                                cancelLabel={advancesText.cancel}
+                                action={route('admin.accounts.left', borrower.id)}
+                                confirmation={{ action: adminConfirmText.markLeft, name: borrower.name }}
+                            />
+                        )}
+                        {canUndoLeft && (
+                            <ReasonForm
+                                label={accountsText.undoLeft}
+                                fieldLabel={accountsText.undoLeftReasonLabel}
+                                cancelLabel={advancesText.cancel}
+                                action={route('admin.accounts.undo-left', borrower.id)}
+                                confirmation={{ action: adminConfirmText.undoLeft, name: borrower.name }}
                             />
                         )}
                         {canReinstate && <ReinstateButton borrowerId={borrower.id} name={borrower.name} />}

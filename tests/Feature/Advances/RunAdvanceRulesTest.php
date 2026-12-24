@@ -222,6 +222,9 @@ it('allows only the moves in the approved state machine', function (): void {
 
     expect(AdvanceStatus::tryFrom('extended'))->toBeNull()
         ->and(AdvanceStatus::Active->allowedMoves())->toBe([AdvanceStatus::Overdue, AdvanceStatus::Repaid])
+        // Accepted and failed payouts can be closed when the borrower was suspended or left.
+        ->and(AdvanceStatus::Accepted->allowedMoves())->toBe([AdvanceStatus::PayingOut, AdvanceStatus::Declined])
+        ->and(AdvanceStatus::PayoutFailed->allowedMoves())->toBe([AdvanceStatus::PayingOut, AdvanceStatus::Declined])
         // Innocent, 24 December 2026: back to paid out once nothing is late, or when the
         // repayment that settled it is reversed.
         ->and(AdvanceStatus::Overdue->allowedMoves())->toBe([AdvanceStatus::Repaid, AdvanceStatus::Active])
@@ -232,3 +235,18 @@ it('allows only the moves in the approved state machine', function (): void {
         ->and(AdvanceStatus::PayingOut->allowedMoves())->toBe([AdvanceStatus::Active, AdvanceStatus::PayoutFailed])
         ->and(AdvanceStatus::Declined->allowedMoves())->toBe([]);
 });
+
+// Found on 24 December 2026: the last day of the window was refused, as a saved date is
+// midnight UTC and the window ends at midnight in Lusaka.
+it('allows the first and last days of the repayment window', function (string $repayOn, bool $passes): void {
+    $this->travelTo(CarbonImmutable::parse('2026-12-10 09:00', 'Africa/Lusaka'));
+    $borrower = readyBorrower(Employer::factory()->directSettlement()->create());
+
+    $advance = app(RunAdvanceRules::class)->handle(advanceInAutoCheck($borrower, months: null, repayOn: $repayOn));
+
+    expect($advance->status)->toBe($passes ? AdvanceStatus::Offered : AdvanceStatus::OfficerReview);
+})->with([
+    'first day' => ['2026-12-11', true],
+    'last day' => ['2027-01-10', true],
+    'the day after' => ['2027-01-11', false],
+]);

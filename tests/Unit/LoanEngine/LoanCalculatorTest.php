@@ -310,3 +310,40 @@ describe('charges in the ledger', function (): void {
 it('only works in ZMW', function (): void {
     expect(fn () => (new LoanCalculator)->applicationFee(Money::of('1000', 'USD'), defaultPricing()))->toThrow(InvalidArgumentException::class);
 });
+
+// SYSTEM_DESIGN.md sections 5.9 and 5.10 (PHASES.md P2-X2).
+
+it('charges a full month and a new application fee for interest-only', function (): void {
+    $quote = (new LoanCalculator)->interestOnly(zmw('1000'), lusakaDay('2027-01-31'), defaultPricing());
+
+    expect((string) $quote->applicationFee->getAmount())->toBe('50.00')
+        ->and((string) $quote->charges->getAmount())->toBe('150.00')
+        ->and((string) $quote->totalRepayment->getAmount())->toBe('1150.00')
+        ->and($quote->repaymentDate->toDateString())->toBe('2027-02-28');
+});
+
+it('uses the interest-only month by the day, and all of it on its last day', function (string $start, string $on, string $charges): void {
+    expect((string) (new LoanCalculator)->interestOnlyAccrued(zmw('1000'), lusakaDay($start), lusakaDay($on), defaultPricing())->getAmount())->toBe($charges);
+})->with([
+    'before it starts' => ['2027-01-31', '2027-01-20', '0.00'],
+    'the first day' => ['2027-01-31', '2027-01-31', '0.00'],
+    '14 days' => ['2027-01-31', '2027-02-14', '70.00'],
+    'the last day of a short month' => ['2027-01-31', '2027-02-28', '150.00'],
+    'the last day of a leap February' => ['2028-01-31', '2028-02-29', '150.00'],
+    'day 30 of a 31-day month' => ['2027-01-10', '2027-02-09', '150.00'],
+    'long after' => ['2027-01-31', '2027-06-30', '150.00'],
+]);
+
+it('charges the days left on what is still borrowed, never above the cap', function (string $carried, int $days, string $cap, string $charges): void {
+    expect((string) (new LoanCalculator)->chargesOnRest(zmw($carried), $days, zmw($cap), defaultPricing())->getAmount())->toBe($charges);
+})->with([
+    'K550 for 20 days' => ['550', 20, '100', '55.00'],
+    'no days left' => ['550', 0, '100', '0.00'],
+    'capped' => ['550', 20, '54.99', '54.99'],
+]);
+
+it('splits charges by rate and loses nothing to rounding', function (string $charges, string $serviceFee, string $interest): void {
+    $split = (new LoanCalculator)->splitCharges(zmw($charges), defaultPricing());
+
+    expect((string) $split->serviceFee->getAmount())->toBe($serviceFee)->and((string) $split->interest->getAmount())->toBe($interest);
+})->with([['337.50', '247.50', '90.00'], ['0.01', '0.01', '0.00'], ['100.00', '73.33', '26.67']]);

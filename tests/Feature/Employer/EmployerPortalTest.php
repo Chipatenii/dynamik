@@ -202,7 +202,7 @@ it('shows an employer their waiting staff and their staff by status, never anoth
             ->component('employer/home')
             ->where('waiting', 6)
             ->where('employees', 7)
-            ->where('statusCounts', ['pending_employer' => 6, 'pending_lender' => 0, 'active' => 1, 'rejected' => 0, 'suspended' => 0])
+            ->where('statusCounts', ['pending_employer' => 6, 'pending_lender' => 0, 'active' => 1, 'rejected' => 0, 'suspended' => 0, 'left' => 0])
             // The oldest five, to confirm from the home page.
             ->has('waitingList', 5)
             ->where('waitingList.0.name', 'Waiting 1')

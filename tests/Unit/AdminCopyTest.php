@@ -465,6 +465,24 @@ it('uses only the listed wording in the staff portal', function (): void {
         'Settled early',
         'record the repayment',
         'reverse the repayment',
+        // PHASES.md P2-X2 and P2-17. Approved by Innocent on 24 December 2026.
+        'Left',
+        'Mark as left employer',
+        'Undo left employer',
+        'Why this was a mistake',
+        'What the payment is for',
+        'Ordinary repayment',
+        'Interest only',
+        'Early repayment, keep the tenure',
+        'Early repayment, shorten the tenure',
+        'The borrower chose',
+        'Full repayment',
+        'Chosen on',
+        'New application fee',
+        'This borrower was suspended or left their employer, so the advance cannot be paid out.',
+        'This borrower was suspended or left their employer. Do not send the money. Mark the payout as failed.',
+        'mark the borrower as having left',
+        'make the account active again',
     ]);
 });
 

@@ -9,6 +9,7 @@ import {
     KeyRound,
     ShieldAlert,
     UserCheck,
+    UserMinus,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { StatusMessage } from '@/components/form/status-message';
@@ -44,6 +45,7 @@ const accountTiles: { status: AccountStatus; icon: typeof Hourglass; attention: 
     { status: 'pending_employer', icon: Hourglass, attention: false },
     { status: 'active', icon: CircleCheck, attention: false },
     { status: 'suspended', icon: CirclePause, attention: false },
+    { status: 'left', icon: UserMinus, attention: false },
     { status: 'rejected', icon: CircleX, attention: false },
 ];
 

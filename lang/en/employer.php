@@ -47,6 +47,12 @@ return [
     'mail_account_activated_subject' => 'Your employee\'s Dynamik account is active',
     'mail_account_activated_text' => 'The Dynamik account of :name, employee number :number, is now active.',
 
+    // PHASES.md P2-17. Approved by Innocent on 24 December 2026.
+    'employee_left' => 'You told us this employee has left. We told them and Dynamik.',
+    'not_active' => 'This employee\'s account is not active, so it cannot be marked as left.',
+    'mail_account_left_subject' => 'An employee was marked as left',
+    'mail_account_left_text' => ':name, employee number :number, was marked as no longer working for you. They cannot apply for new advances. Any advance they have still has to be repaid.',
+
     // Reviewing advances (PHASES.md P2-X1). Approved by Innocent on 24 December 2026.
     'review_approved' => 'You approved this request. Dynamik will take it from here.',
     'review_declined' => 'You declined this request. We told the employee.',

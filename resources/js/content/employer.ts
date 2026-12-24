@@ -41,6 +41,9 @@ export const employeesText = {
     statusColumn: 'Status',
     actionColumn: 'Action',
     confirm: 'Confirm employee',
+    // P2-17. Approved by Innocent on 24 December 2026.
+    markLeft: 'Mark as left',
+    leftReasonLabel: 'Why this employee left',
     // Starts with a verb, like the Confirm employee button beside it (BRAND_UI.md section 8).
     reject: 'Reject employee',
     reasonLabel: 'Reason Dynamik and the borrower will see',
@@ -55,6 +58,8 @@ export const employeesText = {
         active: 'Active',
         rejected: 'Not confirmed',
         suspended: 'Paused',
+        // P2-17. Approved by Innocent on 24 December 2026.
+        left: 'Left',
     },
 };
 
@@ -81,6 +86,7 @@ export const deductionsText = {
 // Completes "You are about to ..." in the "Are you sure?" step before confirming or
 // rejecting an employee (PHASES.md P1-R2). Approved by Innocent on 18 December 2026.
 export const employeeConfirmText = {
+    markLeft: 'mark this person as having left your company',
     confirm: 'confirm employment',
     reject: 'reject the registration',
 };

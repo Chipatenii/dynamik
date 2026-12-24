@@ -9,6 +9,7 @@ use App\Domain\Collections\Models\Repayment;
 use App\Domain\Ledger\Support\Ledger;
 use App\Domain\Notifications\Contracts\SmsMessage;
 use App\Domain\Notifications\Data\PreparedSms;
+use App\Support\LusakaTime;
 use App\Support\MoneyFormatter;
 use App\Support\Text;
 use Brick\Money\Money;
@@ -21,7 +22,7 @@ final class RepaymentSms implements SmsMessage
 {
     public function __construct(
         public readonly int $repaymentId,
-        // received, settled or reversed.
+        // received, settled, reversed, interest_only or rescheduled.
         public readonly string $template,
     ) {}
 
@@ -40,6 +41,8 @@ final class RepaymentSms implements SmsMessage
             body: Text::get("borrower.sms_repayment_{$this->template}", [
                 'amount' => MoneyFormatter::format(Money::ofMinor($repayment->amount_ngwee, 'ZMW')),
                 'balance' => MoneyFormatter::format(Ledger::balance($advance->id)),
+                'monthly' => MoneyFormatter::format(Money::ofMinor((int) $advance->monthly_repayment_ngwee, 'ZMW')),
+                'date' => $advance->final_repayment_date === null ? '' : LusakaTime::formatForText($advance->final_repayment_date),
             ]),
             template: "borrower_sms_repayment_{$this->template}",
         );

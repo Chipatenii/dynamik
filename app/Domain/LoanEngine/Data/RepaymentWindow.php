@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\LoanEngine\Data;
 
+use App\Support\LusakaTime;
 use Carbon\CarbonImmutable;
 
 /**
@@ -19,7 +20,9 @@ final readonly class RepaymentWindow
 
     public function contains(CarbonImmutable $date): bool
     {
-        return $date->greaterThanOrEqualTo($this->earliest)
-            && $date->lessThanOrEqualTo($this->latest);
+        // Calendar days, as a date read from the database is midnight UTC, not Lusaka.
+        $day = $date->setTimezone(LusakaTime::TIMEZONE)->toDateString();
+
+        return $day >= $this->earliest->toDateString() && $day <= $this->latest->toDateString();
     }
 }

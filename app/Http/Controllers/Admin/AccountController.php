@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Identity\Actions\MarkAsLeft;
 use App\Domain\Identity\Actions\ReinstateAccount;
 use App\Domain\Identity\Actions\RejectAccount;
 use App\Domain\Identity\Actions\SuspendAccount;
+use App\Domain\Identity\Actions\UndoLeft;
 use App\Domain\Identity\Enums\AccountStatus;
 use App\Domain\Identity\Enums\StaffPermission;
 use App\Domain\Identity\Exceptions\AccountTransitionRefused;
@@ -84,6 +86,32 @@ final class AccountController extends Controller
         }
 
         return back()->with('status', Text::get('admin.account_suspended'));
+    }
+
+    public function markLeft(ReasonRequest $request, Borrower $borrower, MarkAsLeft $mark): RedirectResponse
+    {
+        Gate::authorize(StaffPermission::SuspendAccounts->value);
+
+        try {
+            $mark->handle($borrower, CurrentStaff::user($request), $request->reason());
+        } catch (AccountTransitionRefused) {
+            return back()->withErrors(['review' => Text::get('admin.account_move_refused')]);
+        }
+
+        return back()->with('status', Text::get('admin.account_left'));
+    }
+
+    public function undoLeft(ReasonRequest $request, Borrower $borrower, UndoLeft $undo): RedirectResponse
+    {
+        Gate::authorize(StaffPermission::SuspendAccounts->value);
+
+        try {
+            $undo->handle($borrower, CurrentStaff::user($request), $request->reason());
+        } catch (AccountTransitionRefused) {
+            return back()->withErrors(['review' => Text::get('admin.account_move_refused')]);
+        }
+
+        return back()->with('status', Text::get('admin.account_left_undone'));
     }
 
     public function reinstate(Borrower $borrower, ReinstateAccount $reinstate): RedirectResponse

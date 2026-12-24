@@ -8,12 +8,15 @@ use App\Domain\Applications\Enums\AdvanceStatus;
 use App\Domain\Applications\Models\Advance;
 use App\Domain\Applications\Models\AdvanceEvent;
 use App\Domain\Applications\Support\AdvanceTransitions;
+use App\Domain\Collections\Enums\RepaymentKind;
 use App\Domain\Collections\Exceptions\RepaymentRefused;
 use App\Domain\Collections\Models\Repayment;
 use App\Domain\Collections\Notifications\RepaymentSms;
 use App\Domain\Collections\Support\AdvanceAccount;
+use App\Domain\Collections\Support\ScheduleRestart;
 use App\Domain\Identity\Enums\StaffPermission;
 use App\Domain\Identity\Models\User;
+use App\Domain\Ledger\Models\LedgerEntry;
 use App\Domain\Ledger\Support\Ledger;
 use App\Domain\Notifications\Jobs\SendSms;
 use App\Support\LusakaTime;
@@ -27,7 +30,7 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class ReverseRepayment
 {
-    public function __construct(private AdvanceAccount $account, private MarkAdvanceOverdue $markOverdue) {}
+    public function __construct(private AdvanceAccount $account, private MarkAdvanceOverdue $markOverdue, private ScheduleRestart $schedule) {}
 
     /**
      * @throws AuthorizationException
@@ -41,7 +44,7 @@ final readonly class ReverseRepayment
 
         $reversed = DB::transaction(function () use ($repayment, $accountsUser, $reason): Repayment {
             $advance = Advance::query()->withoutGlobalScopes()->lockForUpdate()->findOrFail($repayment->advance_id);
-            $locked = Repayment::query()->with(['ledgerEntry', 'adjustmentEntry'])->lockForUpdate()->findOrFail($repayment->id);
+            $locked = Repayment::query()->with('ledgerEntry')->lockForUpdate()->findOrFail($repayment->id);
 
             if ($locked->reversed_at !== null) {
                 throw new RepaymentRefused('repayment_already_reversed');
@@ -55,8 +58,14 @@ final readonly class ReverseRepayment
             $today = LusakaTime::today();
             Ledger::reverse($locked->ledgerEntry, $today, $accountsUser->id);
 
-            if ($locked->adjustmentEntry !== null) {
-                Ledger::reverse($locked->adjustmentEntry, $today, $accountsUser->id);
+            $others = array_filter([$locked->adjustment_entry_id, $locked->fee_entry_id, $locked->service_fee_entry_id, $locked->interest_entry_id]);
+
+            foreach (LedgerEntry::query()->whereIn('id', $others)->orderBy('id')->get() as $entry) {
+                Ledger::reverse($entry, $today, $accountsUser->id);
+            }
+
+            if ($locked->kind !== RepaymentKind::Standard) {
+                $this->schedule->restore($advance, $locked);
             }
 
             $locked->reversed_by = $accountsUser->id;

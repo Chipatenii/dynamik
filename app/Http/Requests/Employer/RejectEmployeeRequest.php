@@ -7,6 +7,10 @@ namespace App\Http\Requests\Employer;
 use App\Support\Text;
 use Illuminate\Foundation\Http\FormRequest;
 
+/**
+ * The reason for rejecting an employee, or for marking one as left. Dynamik and the borrower
+ * see it.
+ */
 final class RejectEmployeeRequest extends FormRequest
 {
     public function authorize(): bool

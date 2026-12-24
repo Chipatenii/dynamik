@@ -8,6 +8,7 @@ use App\Domain\Applications\Enums\AdvanceStatus;
 use App\Domain\Applications\Models\Advance;
 use App\Domain\Applications\Support\AdvanceQuoter;
 use App\Domain\Collections\Enums\InstalmentStatus;
+use App\Domain\Collections\Enums\RepaymentKind;
 use App\Domain\Collections\Models\Instalment;
 use App\Domain\Collections\Models\Repayment;
 use App\Domain\Ledger\Enums\LedgerEntryType;
@@ -17,6 +18,7 @@ use App\Domain\LoanEngine\Data\Allocation;
 use App\Domain\LoanEngine\LoanCalculator;
 use Brick\Money\Money;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use LogicException;
 
@@ -106,10 +108,11 @@ final readonly class AdvanceAccount
     /**
      * Shares what was paid on charges and the amount borrowed over the instalments, oldest
      * first. Worked out again from the repayments each time, so a reversal needs nothing more.
+     * Payments that started new terms already changed the instalments, so they are not shared.
      */
     public function updateInstalments(Advance $advance): void
     {
-        $paid = $this->paid($advance);
+        $paid = $this->paid($advance, standardOnly: true);
         $left = $paid->charges->plus($paid->principal);
 
         foreach ($this->instalments($advance) as $instalment) {
@@ -145,6 +148,11 @@ final readonly class AdvanceAccount
         $payoutDate = $advance->payout_date ?? throw new LogicException('Only a paid-out advance has charges.');
         $terms = $advance->pricingTerms();
         $nothing = Money::zero('ZMW');
+        $restart = Repayment::live($advance->id)->where('kind', '!=', RepaymentKind::Standard->value)->orderByDesc('id')->first();
+
+        if ($restart !== null) {
+            return $this->accruedSince($advance, $restart, $on);
+        }
 
         if ($advance->isPayroll()) {
             $quote = $this->calculator->payroll($advance->principal(), $payoutDate, (int) $advance->tenure_months, $advance->payrollTerms(), $terms);
@@ -157,9 +165,76 @@ final readonly class AdvanceAccount
         return $this->calculator->nonPayrollSettlement($quote, $on, $nothing, $terms)->minus($quote->amount);
     }
 
-    private function paid(Advance $advance): Allocation
+    /**
+     * The charges on the schedule as it stands.
+     */
+    public function scheduledCharges(Advance $advance): Money
     {
-        $repayments = Repayment::live($advance->id)->get();
+        return $this->calculator->sum(Money::ofMinor((int) $advance->service_fee_ngwee, 'ZMW'), Money::ofMinor((int) $advance->interest_ngwee, 'ZMW'));
+    }
+
+    /**
+     * The first day the current charges of a direct advance run from: payout, or the old due
+     * date after an interest-only payment, which may still be ahead.
+     */
+    public function chargesRunFrom(Advance $advance): CarbonImmutable
+    {
+        return $this->lastInterestOnly($advance)->terms_start_on ?? $advance->payout_date ?? throw new LogicException('Only a paid-out advance has charges.');
+    }
+
+    /**
+     * Days of a direct advance's charges not used yet on this date. After an interest-only
+     * payment the month counts as 30 days, whatever its length (SYSTEM_DESIGN.md section 5.9).
+     */
+    public function chargeDaysLeft(Advance $advance, CarbonImmutable $on): int
+    {
+        $start = $this->chargesRunFrom($advance);
+        $due = $advance->final_repayment_date ?? throw new LogicException('A paid-out advance has a due date.');
+        $all = $this->lastInterestOnly($advance) === null ? $this->calculator->days($start, $due) : LoanCalculator::DAYS_PER_MONTH;
+
+        return $all - max(0, min($this->calculator->days($start, $on), $all));
+    }
+
+    private function lastInterestOnly(Advance $advance): ?Repayment
+    {
+        return Repayment::live($advance->id)->where('kind', RepaymentKind::InterestOnly->value)->orderByDesc('id')->first();
+    }
+
+    /**
+     * Charges after an interest-only payment, part of a direct advance repaid or an early part repayment: all those paid up to
+     * then, which cleared everything due, and those used on the new terms since.
+     */
+    private function accruedSince(Advance $advance, Repayment $restart, CarbonImmutable $on): Money
+    {
+        $terms = $advance->pricingTerms();
+        $carried = Money::ofMinor((int) $restart->terms_principal_ngwee, 'ZMW');
+        $start = $restart->terms_start_on ?? throw new LogicException('A repayment that starts new terms has their start date.');
+        $before = Money::ofMinor((int) Repayment::live($advance->id)->where('id', '<=', $restart->id)->sum('charges_ngwee'), 'ZMW');
+
+        if ($restart->kind === RepaymentKind::PartDirect) {
+            $left = $this->chargeDaysLeft($advance, $start);
+            $days = $on->toDateString() >= $advance->final_repayment_date?->toDateString() ? $left : max(0, min($this->calculator->days($start, $on), $left));
+
+            return $before->plus($this->calculator->chargesOnRest($carried, $days, $this->scheduledCharges($advance)->minus($before), $terms));
+        }
+
+        if ($restart->kind === RepaymentKind::InterestOnly) {
+            return $before->plus($this->calculator->interestOnlyAccrued($carried, $start, $on, $terms));
+        }
+
+        $quote = $this->calculator->payroll($carried, $start, (int) $restart->terms_instalments, $advance->payrollTerms(), $terms);
+
+        return $before->plus($this->calculator->payrollSettlement($quote, $on, Money::zero('ZMW'), $terms)->minus($carried));
+    }
+
+    /**
+     * What was paid. Fees paid with an interest-only payment are kept apart.
+     */
+    public function paid(Advance $advance, bool $standardOnly = false): Allocation
+    {
+        $repayments = Repayment::live($advance->id)
+            ->when($standardOnly, static fn (Builder $query) => $query->where('kind', RepaymentKind::Standard->value))
+            ->get();
         $sum = fn (string $column): Money => $this->calculator->sum(...$repayments
             ->map(static fn (Repayment $repayment): Money => Money::ofMinor($repayment->getAttribute($column), 'ZMW'))->values()->all());
 

@@ -16,7 +16,7 @@ type Props = {
     waitingList: Employee[];
 };
 
-const statusOrder: AccountStatus[] = ['pending_employer', 'pending_lender', 'active', 'rejected', 'suspended'];
+const statusOrder: AccountStatus[] = ['pending_employer', 'pending_lender', 'active', 'rejected', 'suspended', 'left'];
 
 const panel = 'rounded-lg border border-border bg-white p-4 md:p-6';
 

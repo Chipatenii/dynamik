@@ -17,7 +17,7 @@ export const reviewStatusTone: Record<ReviewStatus, BadgeTone> = {
     rejected: 'danger',
 };
 
-export type AccountStatus = 'pending_employer' | 'pending_lender' | 'active' | 'rejected' | 'suspended';
+export type AccountStatus = 'pending_employer' | 'pending_lender' | 'active' | 'rejected' | 'suspended' | 'left';
 
 export const accountStatusTone: Record<AccountStatus, BadgeTone> = {
     pending_employer: 'neutral',
@@ -25,4 +25,5 @@ export const accountStatusTone: Record<AccountStatus, BadgeTone> = {
     active: 'success',
     rejected: 'danger',
     suspended: 'danger',
+    left: 'neutral',
 };

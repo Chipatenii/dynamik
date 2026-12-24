@@ -6,6 +6,7 @@ namespace App\Domain\Collections\Actions;
 
 use App\Domain\Applications\Enums\AdvanceStatus;
 use App\Domain\Applications\Models\Advance;
+use App\Domain\Collections\Enums\InstalmentStatus;
 use App\Domain\Collections\Models\DeductionSchedule;
 use App\Domain\Collections\Models\DeductionScheduleLine;
 use App\Domain\Collections\Models\Instalment;
@@ -46,6 +47,8 @@ final readonly class BuildDeductionSchedule
             $instalments = Instalment::query()
                 ->with('advance:id,borrower_id')
                 ->whereDate('due_date', $payday->toDateString())
+                // One already paid another way is not deducted again.
+                ->where('status', InstalmentStatus::Due->value)
                 ->whereDoesntHave('deductionLine')
                 ->whereIn('advance_id', Advance::query()->withoutGlobalScopes()
                     ->select('id')

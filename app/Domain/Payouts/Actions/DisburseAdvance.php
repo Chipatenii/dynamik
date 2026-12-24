@@ -14,6 +14,7 @@ use App\Domain\Applications\Support\AdvanceTransitions;
 use App\Domain\Collections\Models\Instalment;
 use App\Domain\Identity\Enums\StaffPermission;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\BorrowerStanding;
 use App\Domain\Ledger\Enums\LedgerEntryType;
 use App\Domain\Ledger\Support\Ledger;
 use App\Domain\Offers\Models\Offer;
@@ -61,6 +62,10 @@ final readonly class DisburseAdvance
             // CLAUDE.md section 5, rule 6: whoever approved it cannot pay it out.
             if ($locked->approved_by === $accountsUser->id) {
                 throw new AuthorizationException('The loan officer who approved this advance cannot record its payout.');
+            }
+
+            if (! BorrowerStanding::mayHaveBeenPaidOn($locked->borrower_id, $paidOn)) {
+                throw new PayoutRefused('payout_borrower_stopped');
             }
 
             $offer = Offer::query()->where('advance_id', $locked->id)->firstOrFail();

@@ -33,6 +33,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property string|null $employee_number
  * @property AccountStatus $account_status
  * @property string|null $account_status_reason
+ * @property CarbonImmutable|null $borrowing_stopped_on
  * @property int|null $employer_confirmed_by
  * @property CarbonImmutable|null $employer_confirmed_at
  * @property int|null $lender_confirmed_by
@@ -87,6 +88,7 @@ final class Borrower extends Model
             'account_status' => AccountStatus::class,
             'employer_confirmed_at' => 'immutable_datetime',
             'lender_confirmed_at' => 'immutable_datetime',
+            'borrowing_stopped_on' => 'immutable_date',
         ];
     }
 

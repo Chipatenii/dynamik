@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Admin;
 
 use App\Domain\Collections\Enums\RepaymentChannel;
+use App\Domain\Collections\Enums\RepaymentKind;
 use App\Support\LusakaTime;
 use App\Support\Text;
 use Brick\Money\Money;
@@ -32,6 +33,7 @@ final class RecordRepaymentRequest extends FormRequest
         return [
             'amount' => ['required', 'string', 'regex:/^\d{1,9}(\.\d{1,2})?$/'],
             'channel' => ['required', Rule::enum(RepaymentChannel::class)],
+            'kind' => ['nullable', Rule::enum(RepaymentKind::class)->except([RepaymentKind::PartDirect])],
             'reference' => ['required', 'string', 'max:64'],
             'received_on' => ['required', 'string', 'date_format:Y-m-d'],
         ];
@@ -46,6 +48,7 @@ final class RecordRepaymentRequest extends FormRequest
             'amount.required' => Text::get('admin.repayment_amount_required'),
             'amount.*' => Text::get('estimator.amount_format'),
             'channel.*' => Text::get('admin.repayment_channel_required'),
+            'kind.*' => Text::get('admin.repayment_kind_required'),
             'reference.max' => Text::get('admin.reference_too_long'),
             'reference.*' => Text::get('admin.repayment_reference_required'),
             'received_on.required' => Text::get('admin.repayment_date_required'),
@@ -61,6 +64,11 @@ final class RecordRepaymentRequest extends FormRequest
     public function channel(): RepaymentChannel
     {
         return RepaymentChannel::from($this->string('channel')->toString());
+    }
+
+    public function kind(): RepaymentKind
+    {
+        return RepaymentKind::tryFrom($this->string('kind')->toString()) ?? RepaymentKind::Standard;
     }
 
     public function reference(): string

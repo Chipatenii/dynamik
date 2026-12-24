@@ -145,25 +145,25 @@ it('charges only the days used when a direct advance is settled early', function
         ->and(LedgerCheck::mismatches())->toBe([]);
 });
 
-it('takes part payments, clearing charges before the amount borrowed, and leaves the charges as they are', function (): void {
+it('takes part payments, clearing charges before the amount borrowed, and lowers the charges for the days left', function (): void {
     $advance = directAdvance();
     onDay('2026-12-20');
 
     $first = pay($advance, '300', 'MM1');
 
     expect([$first->charges_ngwee, $first->principal_ngwee])->toBe([5000, 25000])
-        ->and(entriesAfterPayout($advance))->toBe([['repayment_received', -30000]])
-        ->and(balanceOf($advance))->toBe(80000)
+        ->and(entriesAfterPayout($advance))->toBe([['repayment_received', -30000], ['settlement_adjustment', -1250]])
+        ->and(balanceOf($advance))->toBe(78750)
         ->and($advance->refresh()->status)->toBe(AdvanceStatus::Active)
-        ->and(Instalment::query()->where('advance_id', $advance->id)->sole()->amount_paid_ngwee)->toBe(30000)
+        ->and(Instalment::query()->where('advance_id', $advance->id)->sole()->amount_ngwee)->toBe(78750)
         ->and(AdvanceEvent::query()->where('advance_id', $advance->id)->latest('id')->firstOrFail()->reason)->toBe('Repayment of ZMW 300.00 received on 20 December 2026.')
-        ->and(app(FakeSmsGateway::class)->lastMessageTo((string) $advance->borrower->user->phone))->toBe('We received your repayment of ZMW 300.00. You still owe ZMW 800.00.')
+        ->and(app(FakeSmsGateway::class)->lastMessageTo((string) $advance->borrower->user->phone))->toBe('We received your repayment of ZMW 300.00. You still owe ZMW 787.50.')
         ->and(LedgerCheck::mismatches())->toBe([]);
 
     onDay('2026-12-30');
-    $second = pay($advance, '800', 'MM2');
+    $second = pay($advance, '787.50', 'MM2');
 
-    expect([$second->charges_ngwee, $second->principal_ngwee])->toBe([5000, 75000])
+    expect([$second->charges_ngwee, $second->principal_ngwee])->toBe([3750, 75000])
         ->and($advance->refresh()->status)->toBe(AdvanceStatus::Repaid)
         ->and(balanceOf($advance))->toBe(0);
 });
@@ -331,7 +331,7 @@ it('reverses a repayment with new entries and keeps the first ones', function ()
 
     $reversed = app(ReverseRepayment::class)->handle($repayment, staffMember(StaffRole::Accounts), 'Wrong borrower');
 
-    expect(entriesAfterPayout($advance))->toBe([['repayment_received', -30000], ['reversal', 30000]])
+    expect(entriesAfterPayout($advance))->toBe([['repayment_received', -30000], ['settlement_adjustment', -1250], ['reversal', 30000], ['reversal', 1250]])
         ->and(balanceOf($advance))->toBe(110000)
         ->and($reversed->reversal_reason)->toBe('Wrong borrower')
         ->and(Instalment::query()->where('advance_id', $advance->id)->sole()->amount_paid_ngwee)->toBe(0)
@@ -341,7 +341,7 @@ it('reverses a repayment with new entries and keeps the first ones', function ()
 
     // The reference is free again, so the right record can be made.
     pay($advance, '200', 'MM1');
-    expect(balanceOf($advance))->toBe(90000);
+    expect(balanceOf($advance))->toBe(89250);
 });
 
 it('opens a settled advance again and charges the late days since', function (): void {

@@ -235,9 +235,10 @@ Only these are confirmed. The formulas are in `SYSTEM_DESIGN.md` section 5. Ever
 - **Company wording (19 Dec 2026):** "Dynamik Credit Solutions Limited is a Digital Financial Services Provider." No Bank of Zambia licence or registration number is shown. The PACRA company registration number stays in the footer (Innocent, 19 Dec 2026).
 - **Payroll advances** can be repaid early, in part or in full, except from the employer's cut-off until payday. Minimum one instalment. The borrower chooses to keep or shorten the tenure; future charges are on the reduced amount. The new schedule applies only once Dynamik records the payment.
 - **Eligibility:** everyone on the employer's payroll except staff on probation. Payroll is monthly only.
-- **Contract end:** the final repayment must fall before the contract end date the employer gives when reviewing each advance.
+- **Contract end:** the final repayment must fall before the contract end date, never on it, that the employer gives when reviewing each advance.
 - **Employee leaves:** the employer or Dynamik marks the borrower as Left, with a reason. Borrowing is frozen; repayment stays open. Payroll advances are recovered from the final pay.
-- **Employer payments (DYN-CR-003):** once the employer confirms a deduction, the instalment is paid and the employer owes Dynamik. One combined payment within 3 days of payday, with proof of payment. Alerts on days 4 and 7; automatic hold on day 10 (blocks new advances only); only the CEO or COO can lift a hold.
+- **Non-payroll part payments (24 Dec 2026):** treated as early repayment. The charges for the days left are worked out on what is still borrowed, and the due date stays (`SYSTEM_DESIGN.md` section 5.11).
+- **Employer payments (DYN-CR-003):** once the employer confirms a deduction, the instalment is paid and the employer owes Dynamik. One combined payment within 3 days of payday, with proof of payment. Alerts on days 4 and 7; automatic hold on day 10, all counted from payday (blocks new advances only); only the CEO or COO can lift a hold.
 - **Employer registration (DYN-CR-002):** approved by the CEO or COO; the signed MOU must be uploaded before the employer can confirm employees; the HR and payroll contacts become the portal users (default 2).
 - **Closure letter:** issued by Dynamik Credit Solutions Limited with the CEO's name, title and scanned signature.
 - **Uneven instalments:** the final instalment is adjusted so the total is exact.
@@ -246,11 +247,8 @@ Only these are confirmed. The formulas are in `SYSTEM_DESIGN.md` section 5. Ever
 
 If a task touches any of these, implement behind config or a clearly named setting, use the default only if Innocent confirms it, and flag it in your summary. Details in `SYSTEM_DESIGN.md` section 10.
 
-1. Day numbering for the employer alerts and hold: taken as days after payday (day 4, 7 and 10).
-2. Non-payroll part payments: charges are not recalculated (assumed, not yet confirmed by the client).
-3. Lenco live payouts wait for Dynamik's licence.
-4. Contract end: whether the final repayment may fall on the contract end date itself. Taken as strictly before until the client confirms (`advances.final_repayment_may_fall_on_contract_end`, Innocent, 11 Dec 2026).
-5. Email sending: Infratel's Microsoft email service is taken as hosted in Zambia with SMTP sending allowed for the app's mailbox. Confirm both with Infratel before email codes go live (`SYSTEM_DESIGN.md` section 10).
+1. Lenco live payouts wait for Dynamik's licence.
+2. Email sending: Infratel's Microsoft email service is taken as hosted in Zambia with SMTP sending allowed for the app's mailbox. Confirm both with Infratel before email codes go live (`SYSTEM_DESIGN.md` section 10).
 
 ---
 

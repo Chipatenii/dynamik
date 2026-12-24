@@ -31,8 +31,11 @@ final class LedgerCheck
         ), balances AS (
             SELECT advance_id, SUM(amount_ngwee) AS balance FROM ledger_entries GROUP BY advance_id
         ), received AS (
-            SELECT advance_id, SUM(amount_ngwee) AS amount, SUM(charges_ngwee + principal_ngwee) AS on_schedule
-            FROM repayments WHERE reversed_at IS NULL GROUP BY advance_id
+            SELECT r.advance_id, SUM(r.amount_ngwee) AS amount, SUM(r.fee_ngwee) AS fees, SUM(r.penalties_ngwee) AS penalties,
+                COALESCE(SUM(r.charges_ngwee + r.principal_ngwee) FILTER (WHERE r.kind = 'standard'), 0) AS on_schedule,
+                COALESCE(SUM(a.amount_ngwee) FILTER (WHERE r.kind IN ('part_direct', 'keep_tenure', 'shorten_tenure')), 0) AS taken_off
+            FROM repayments r LEFT JOIN ledger_entries a ON a.id = r.adjustment_entry_id
+            WHERE r.reversed_at IS NULL GROUP BY r.advance_id
         ), schedules AS (
             SELECT advance_id, SUM(amount_ngwee) AS amount, SUM(amount_paid_ngwee) AS paid FROM instalments GROUP BY advance_id
         )
@@ -45,11 +48,12 @@ final class LedgerCheck
         WHERE CASE WHEN a.status IN ('active', 'overdue', 'repaid') THEN
                 b.balance IS NULL
                 OR b.balance <> COALESCE(s.net, 0)
-                OR s.borrowed IS DISTINCT FROM a.principal_ngwee
-                OR s.charges IS DISTINCT FROM a.service_fee_ngwee + a.interest_ngwee
+                OR s.borrowed IS DISTINCT FROM a.principal_ngwee + COALESCE(r.fees, 0)
+                OR s.charges + COALESCE(r.taken_off, 0) IS DISTINCT FROM a.service_fee_ngwee + a.interest_ngwee
+                OR a.total_repayment_ngwee IS DISTINCT FROM a.principal_ngwee + a.service_fee_ngwee + a.interest_ngwee
                 OR s.penalties > a.principal_ngwee
                 OR s.repaid <> COALESCE(r.amount, 0)
-                OR i.amount IS DISTINCT FROM a.total_repayment_ngwee
+                OR (a.status <> 'repaid' AND b.balance IS DISTINCT FROM i.amount - i.paid + s.penalties - COALESCE(r.penalties, 0))
                 OR i.paid IS DISTINCT FROM COALESCE(r.on_schedule, 0)
                 OR (a.status = 'repaid') <> (b.balance = 0)
                 OR b.balance < 0

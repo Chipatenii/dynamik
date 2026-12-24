@@ -233,13 +233,11 @@ export default function Dashboard(props: Props) {
                             {!settingUp && (
                                 <p className="mt-4 text-body text-ink">{accountText.message[account.status]}</p>
                             )}
-                            {account.reason !== null &&
-                                (account.status === 'rejected' || account.status === 'suspended') && (
-                                    <p className="mt-2 text-body text-ink">
-                                        <span className="font-semibold">{accountText.reasonLabel}</span>{' '}
-                                        {account.reason}
-                                    </p>
-                                )}
+                            {account.reason !== null && ['rejected', 'suspended', 'left'].includes(account.status) && (
+                                <p className="mt-2 text-body text-ink">
+                                    <span className="font-semibold">{accountText.reasonLabel}</span> {account.reason}
+                                </p>
+                            )}
                             <dl className="mt-4 space-y-4">
                                 <div>
                                     <dt className="text-caption text-ink-muted">{accountText.nameLabel}</dt>

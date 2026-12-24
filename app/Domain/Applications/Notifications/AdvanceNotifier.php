@@ -89,6 +89,27 @@ final class AdvanceNotifier
     }
 
     /**
+     * Several interest-only payments in a row, for staff to review. The borrower is not
+     * blocked (SYSTEM_DESIGN.md section 5.9).
+     */
+    public function interestOnlyRepeated(Advance $advance): void
+    {
+        $this->staff($advance, 'interest_only_repeated');
+    }
+
+    /**
+     * The borrower chose what to repay. Accounts look out for the money (PHASES.md P2-X2).
+     */
+    public function repaymentRequested(Advance $advance): void
+    {
+        foreach ($this->staffWith(StaffPermission::RecordRepayments) as $member) {
+            if ($member->email !== null) {
+                Mail::to($member->email)->queue((new AdvanceUpdateMail($advance, 'admin', 'repayment_requested', route('admin.advances.show', $advance->id)))->afterCommit());
+            }
+        }
+    }
+
+    /**
      * A new mobile money number for Accounts to check (Innocent, 8 December 2026).
      */
     public function payoutAccountAdded(PayoutAccount $account): void

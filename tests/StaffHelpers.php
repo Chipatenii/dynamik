@@ -102,7 +102,7 @@ function employeeOf(Employer $employer, AccountStatus $status = AccountStatus::P
     $borrower->employer_id = $employer->id;
     $borrower->employee_number = 'EMP-'.$borrower->id;
     $borrower->account_status = $status;
-    $borrower->account_status_reason = in_array($status, [AccountStatus::Rejected, AccountStatus::Suspended], true) ? 'Test reason.' : null;
+    $borrower->account_status_reason = in_array($status, [AccountStatus::Rejected, AccountStatus::Suspended, AccountStatus::Left], true) ? 'Test reason.' : null;
     $borrower->save();
 
     return $borrower->refresh();

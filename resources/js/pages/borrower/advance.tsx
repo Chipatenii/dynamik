@@ -1,6 +1,7 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import { useId } from 'react';
+import { ButtonLink } from '@/components/button-link';
 import { useConfirm } from '@/components/confirm-dialog';
 import { FigureList } from '@/components/figure-list';
 import { StatusMessage } from '@/components/form/status-message';
@@ -9,7 +10,7 @@ import { SubmitButton } from '@/components/form/submit-button';
 import { TextField } from '@/components/form/text-field';
 import { PageSection } from '@/components/page-section';
 import { StatusBadge } from '@/components/status-badge';
-import { advanceText, offerConfirmText, verifyText } from '@/content/borrower';
+import { advanceText, offerConfirmText, repayText, verifyText } from '@/content/borrower';
 import BorrowerLayout from '@/layouts/borrower-layout';
 import {
     type AdvanceFigures,
@@ -286,6 +287,11 @@ export default function Advance({ advance, offer, figures, instalments, payoutAc
                                     <span className="font-semibold">{advanceText.paidOn}</span> {figures.payoutDate}
                                 </p>
                                 <Summary figures={figures} />
+                                {(status === 'active' || status === 'overdue') && (
+                                    <ButtonLink href={route('borrower.advances.repay', advance.id)}>
+                                        {repayText.button}
+                                    </ButtonLink>
+                                )}
                             </section>
                             {instalments.length > 0 && (
                                 <ul aria-labelledby="paid-heading" className={`${panel} divide-y divide-border py-2`}>

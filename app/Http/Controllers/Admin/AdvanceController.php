@@ -9,11 +9,14 @@ use App\Domain\Applications\Enums\AdvanceStatus;
 use App\Domain\Applications\Exceptions\AdvanceTransitionRefused;
 use App\Domain\Applications\Models\Advance;
 use App\Domain\Applications\Models\AdvanceEvent;
+use App\Domain\Collections\Enums\RepaymentKind;
 use App\Domain\Collections\Models\Repayment;
+use App\Domain\Collections\Models\RepaymentRequest;
 use App\Domain\Collections\Support\AdvanceAccount;
 use App\Domain\Decisioning\Actions\ApproveAdvance;
 use App\Domain\Decisioning\Actions\DeclineAdvance;
 use App\Domain\Decisioning\Models\AdvanceRuleResult;
+use App\Domain\Identity\Enums\AccountStatus;
 use App\Domain\Identity\Enums\StaffPermission;
 use App\Domain\Identity\Models\User;
 use App\Domain\Ledger\Models\LedgerEntry;
@@ -122,6 +125,8 @@ final class AdvanceController extends Controller
                 'reason' => $event->reason,
                 'when' => $event->created_at === null ? null : LusakaTime::formatDateTimeForTable($event->created_at),
             ])->all(),
+            // Accepted, but the borrower was suspended or left before the payout.
+            'canClose' => $seesSalary && in_array($advance->status, [AdvanceStatus::Accepted, AdvanceStatus::PayoutFailed], true) && $advance->borrower->account_status !== AccountStatus::Active,
             'canDecide' => $advance->status === AdvanceStatus::OfficerReview && $seesSalary,
         ]);
     }
@@ -157,7 +162,7 @@ final class AdvanceController extends Controller
     /**
      * What is owed today and every repayment recorded, newest first (PHASES.md P2-10).
      *
-     * @return array{today: string, owed: array<string, string|null>|null, canRecord: bool, rows: list<array<string, mixed>>}
+     * @return array{today: string, payroll: bool, request: array<string, string|null>|null, owed: array<string, string|null>|null, canRecord: bool, rows: list<array<string, mixed>>}
      */
     private static function repayments(Advance $advance, User $staff, AdvanceAccount $account): array
     {
@@ -168,8 +173,17 @@ final class AdvanceController extends Controller
         $newest = $repayments->firstWhere('reversed_at', null)?->id;
         $owed = $open ? $account->owed($advance, $today) : null;
 
+        $request = $open ? RepaymentRequest::openFor($advance->id) : null;
+
         return [
             'today' => $today->toDateString(),
+            'payroll' => $advance->isPayroll(),
+            'request' => $request === null ? null : [
+                'kind' => $request->kind()->value,
+                'type' => $request->type->value,
+                'amount' => AdvanceView::money($request->amount_ngwee),
+                'requestedOn' => $request->created_at === null ? null : LusakaTime::formatForTable($request->created_at),
+            ],
             'owed' => $owed === null ? null : [
                 'charges' => MoneyFormatter::format($owed->charges),
                 'penalties' => MoneyFormatter::format($owed->penalties),
@@ -184,6 +198,9 @@ final class AdvanceController extends Controller
                 'charges' => AdvanceView::money($repayment->charges_ngwee),
                 'penalties' => AdvanceView::money($repayment->penalties_ngwee),
                 'principal' => AdvanceView::money($repayment->principal_ngwee),
+                'fee' => $repayment->fee_ngwee === 0 ? null : AdvanceView::money($repayment->fee_ngwee),
+                // To staff it is an ordinary repayment.
+                'kind' => $repayment->kind === RepaymentKind::PartDirect ? RepaymentKind::Standard->value : $repayment->kind->value,
                 'channel' => $repayment->channel->value,
                 'reference' => $repayment->external_reference,
                 'recordedBy' => $repayment->recordedBy->name,

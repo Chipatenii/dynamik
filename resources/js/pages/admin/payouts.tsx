@@ -29,6 +29,7 @@ type Props = {
         requestedAt: string;
         account: Account;
         approvedByYou: boolean;
+        stopped: boolean;
     }[];
     accounts: (Account & { name: string; addedOn: string | null })[];
 };
@@ -173,6 +174,11 @@ export default function Payouts({ today, payouts, accounts }: Props) {
                                     {errors[`payout.${String(payout.advanceId)}`] !== undefined && (
                                         <p role="alert" className="text-body text-danger">
                                             {errors[`payout.${String(payout.advanceId)}`]}
+                                        </p>
+                                    )}
+                                    {payout.stopped && (
+                                        <p role="alert" className="text-body text-danger">
+                                            {payoutsText.stopped}
                                         </p>
                                     )}
                                     {payout.approvedByYou ? (

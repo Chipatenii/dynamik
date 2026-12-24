@@ -11,9 +11,12 @@ import { StatusBadge } from '@/components/status-badge';
 import { adminConfirmText, advancesText } from '@/content/admin';
 
 type Channel = keyof typeof advancesText.channel;
+type Kind = keyof typeof advancesText.kind;
 
 export type AdvanceRepayments = {
     today: string;
+    payroll: boolean;
+    request: { kind: Kind; type: string; amount: string | null; requestedOn: string | null } | null;
     owed: { charges: string; penalties: string; principal: string; total: string } | null;
     canRecord: boolean;
     rows: {
@@ -23,6 +26,8 @@ export type AdvanceRepayments = {
         charges: string | null;
         penalties: string | null;
         principal: string | null;
+        fee: string | null;
+        kind: Kind;
         channel: Channel;
         reference: string;
         recordedBy: string;
@@ -35,9 +40,27 @@ type Props = { advanceId: number; name: string; repayments: AdvanceRepayments };
 
 // Asks first once the amount and reference are given (PHASES.md P1-R2). Without them the
 // server's messages ask for what is missing.
-function RecordForm({ advanceId, name, today }: { advanceId: number; name: string; today: string }) {
+function RecordForm({
+    advanceId,
+    name,
+    today,
+    kinds,
+    kind,
+}: {
+    advanceId: number;
+    name: string;
+    today: string;
+    kinds: Kind[];
+    kind: Kind;
+}) {
     const id = useId();
-    const form = useForm({ amount: '', channel: '', reference: '', received_on: today });
+    const form = useForm<{ kind: string; amount: string; channel: string; reference: string; received_on: string }>({
+        kind,
+        amount: '',
+        channel: '',
+        reference: '',
+        received_on: today,
+    });
     const { ask, dialog } = useConfirm();
 
     return (
@@ -60,6 +83,19 @@ function RecordForm({ advanceId, name, today }: { advanceId: number; name: strin
             noValidate
             className="grid gap-4 sm:grid-cols-2"
         >
+            <div className="sm:col-span-2">
+                <SelectField
+                    id={`${id}-kind`}
+                    name="kind"
+                    label={advancesText.kindLabel}
+                    options={kinds.map((value) => ({ value, label: advancesText.kind[value] }))}
+                    value={form.data.kind}
+                    onChange={(value) => {
+                        form.setData('kind', value);
+                    }}
+                    error={form.errors.kind}
+                />
+            </div>
             <TextField
                 id={`${id}-amount`}
                 name="amount"
@@ -120,7 +156,10 @@ function RecordForm({ advanceId, name, today }: { advanceId: number; name: strin
 // (PHASES.md P2-10). Mistakes are reversed with a reason, newest first.
 export function RepaymentsPanel({ advanceId, name, repayments }: Props) {
     const { errors } = usePage().props as { errors: Record<string, string | undefined> };
-    const { owed, rows } = repayments;
+    const { owed, rows, request } = repayments;
+    const kinds: Kind[] = repayments.payroll
+        ? ['standard', 'keep_tenure', 'shorten_tenure']
+        : ['standard', 'interest_only'];
     const newest = rows.find((row) => row.canReverse);
 
     return (
@@ -149,11 +188,33 @@ export function RepaymentsPanel({ advanceId, name, repayments }: Props) {
                     />
                 </div>
             )}
+            {request !== null && (
+                <div className="space-y-3">
+                    <h3 className="text-body font-semibold text-ink">{advancesText.requestHeading}</h3>
+                    <FigureList
+                        rows={[
+                            [
+                                advancesText.kindLabel,
+                                request.type === 'full' ? advancesText.requestFull : advancesText.kind[request.kind],
+                            ],
+                            [advancesText.amountColumn, request.amount],
+                            [advancesText.requestedOn, request.requestedOn],
+                        ]}
+                    />
+                </div>
+            )}
             {repayments.canRecord && (
                 <div className="space-y-3">
                     <h3 className="text-body font-semibold text-ink">{advancesText.recordHeading}</h3>
                     <p className="text-body text-ink">{advancesText.recordIntro}</p>
-                    <RecordForm advanceId={advanceId} name={name} today={repayments.today} />
+                    <RecordForm
+                        key={`${request?.kind ?? 'none'}-${String(rows[0]?.id ?? 0)}`}
+                        advanceId={advanceId}
+                        name={name}
+                        today={repayments.today}
+                        kinds={kinds}
+                        kind={request?.kind ?? 'standard'}
+                    />
                 </div>
             )}
             {rows.length === 0 ? (
@@ -173,6 +234,7 @@ export function RepaymentsPanel({ advanceId, name, repayments }: Props) {
                                         [advancesText.charges, row.charges],
                                         [advancesText.owedPenalties, row.penalties],
                                         [advancesText.owedPrincipal, row.principal],
+                                        ...(row.fee === null ? [] : [[advancesText.newFee, row.fee]]),
                                     ].map(([label, value]) => (
                                         <div key={label}>
                                             <dt className="text-ink-muted">{label}</dt>
@@ -188,6 +250,7 @@ export function RepaymentsPanel({ advanceId, name, repayments }: Props) {
                                 <>
                                     <p className="wrap-anywhere">{row.reference}</p>
                                     <p className="text-caption text-ink-muted">{advancesText.channel[row.channel]}</p>
+                                    <p className="text-caption text-ink-muted">{advancesText.kind[row.kind]}</p>
                                 </>
                             ),
                         },

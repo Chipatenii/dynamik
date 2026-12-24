@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Employer;
 
 use App\Domain\Identity\Actions\ConfirmEmployee;
+use App\Domain\Identity\Actions\MarkAsLeft;
 use App\Domain\Identity\Actions\RejectEmployee;
 use App\Domain\Identity\Enums\AccountStatus;
 use App\Domain\Identity\Exceptions\AccountTransitionRefused;
@@ -72,6 +73,19 @@ final class EmployeeController extends Controller
         }
 
         return back()->with('status', Text::get('employer.employee_rejected'));
+    }
+
+    public function markLeft(RejectEmployeeRequest $request, Borrower $borrower, MarkAsLeft $mark): RedirectResponse
+    {
+        Gate::authorize('use-employer-portal');
+
+        try {
+            $mark->handle($borrower, $this->employerUser($request), $request->reason());
+        } catch (AccountTransitionRefused) {
+            return back()->withErrors(['employee' => Text::get('employer.not_active')]);
+        }
+
+        return back()->with('status', Text::get('employer.employee_left'));
     }
 
     private function employerUser(Request $request): User

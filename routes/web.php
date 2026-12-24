@@ -14,6 +14,7 @@ use App\Http\Controllers\Borrower\PasswordResetController;
 use App\Http\Controllers\Borrower\PayoutAccountController;
 use App\Http\Controllers\Borrower\PayoutController as BorrowerPayoutController;
 use App\Http\Controllers\Borrower\RegistrationController;
+use App\Http\Controllers\Borrower\RepaymentController as BorrowerRepaymentController;
 use App\Http\Controllers\Employer as EmployerPortal;
 use App\Http\Controllers\Portal;
 use App\Http\Controllers\PublicSite\EstimateChargesController;
@@ -96,6 +97,9 @@ Route::prefix('app')->name('borrower.')->group(function (): void {
         Route::post('advances/{advance}/offer/accept', [OfferController::class, 'accept'])->middleware('throttle:otp-verify')->name('advances.offer.accept');
         Route::post('advances/{advance}/offer/reject', [OfferController::class, 'reject'])->name('advances.offer.reject');
         Route::post('advances/{advance}/payout', [BorrowerPayoutController::class, 'store'])->name('advances.payout');
+        Route::get('advances/{advance}/repay', [BorrowerRepaymentController::class, 'create'])->name('advances.repay');
+        Route::post('advances/{advance}/repay/preview', [BorrowerRepaymentController::class, 'preview'])->middleware('throttle:application-quote')->name('advances.repay.preview');
+        Route::post('advances/{advance}/repay', [BorrowerRepaymentController::class, 'store'])->middleware('throttle:application-quote')->name('advances.repay.store');
         Route::get('payout-account', [PayoutAccountController::class, 'edit'])->name('payout-account.edit');
         Route::post('payout-account', [PayoutAccountController::class, 'store'])->middleware('throttle:uploads')->name('payout-account.store');
     });
@@ -152,6 +156,8 @@ Route::prefix('admin')->name('admin.')->middleware(NoIndex::class)->group(functi
 
         Route::middleware(PermissionMiddleware::using('suspend accounts', 'staff'))->group(function (): void {
             Route::post('accounts/{borrower}/suspend', [Admin\AccountController::class, 'suspend'])->name('accounts.suspend');
+            Route::post('accounts/{borrower}/left', [Admin\AccountController::class, 'markLeft'])->name('accounts.left');
+            Route::post('accounts/{borrower}/undo-left', [Admin\AccountController::class, 'undoLeft'])->name('accounts.undo-left');
             Route::post('accounts/{borrower}/reinstate', [Admin\AccountController::class, 'reinstate'])->name('accounts.reinstate');
         });
 
@@ -269,6 +275,7 @@ Route::prefix('employer')->name('employer.')->middleware(NoIndex::class)->group(
         Route::get('two-factor/recovery-codes', [Portal\TwoFactorController::class, 'recoveryCodes'])->name('two-factor.recovery-codes');
         Route::get('employees', [EmployerPortal\EmployeeController::class, 'index'])->name('employees.index');
         Route::post('employees/{borrower}/confirm', [EmployerPortal\EmployeeController::class, 'confirm'])->name('employees.confirm');
+        Route::post('employees/{borrower}/left', [EmployerPortal\EmployeeController::class, 'markLeft'])->name('employees.left');
         Route::post('employees/{borrower}/reject', [EmployerPortal\EmployeeController::class, 'reject'])->name('employees.reject');
         // Reviewing the staff's advances (PHASES.md P2-X1).
         Route::get('advances', [EmployerPortal\AdvanceController::class, 'index'])->name('advances.index');

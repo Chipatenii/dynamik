@@ -125,9 +125,9 @@ The advance row describes the agreement; the ledger records what actually happen
 | `payouts` | Each payout attempt | advance_id, idempotency key, channel, provider reference, status, requested_at, confirmed_at, failure reason |
 | `ledger_entries` | Append-only money record | advance_id, entry type, amount, effective date, created_by (empty only for automatic penalties), reverses_entry_id, idempotency key (penalties: advance and date, so a day is never charged twice) |
 | `disbursements` | Payouts | advance_id, amount, channel, external reference, disbursed_at |
-| `repayments` | Money received | advance_id, borrower_id, amount, channel (mobile money or bank transfer), external reference (unique per channel unless reversed), received on, what it cleared (charges, penalties, amount borrowed), its ledger entries, recorded by, and who reversed it, when and why |
+| `repayments` | Money received | advance_id, borrower_id, amount, channel (mobile money or bank transfer), external reference (unique per channel unless reversed), received on, kind (standard, interest only, part of a direct advance, keep or shorten the tenure), what it cleared (charges, penalties, amount borrowed, new application fee), its ledger entries, the new terms it started and the figures before it, recorded by, and who reversed it, when and why |
 | `deduction_schedules` | Monthly list per employer | employer_id, payday, status, one line per instalment due |
-| `repayment_requests` | Early or part repayment, and interest-only (section 5.9 and 5.10) | advance_id, type, amount, tenure choice (keep or shorten), status, matched repayment_id |
+| `repayment_requests` | Early or part repayment, and interest-only (section 5.9 and 5.10) | advance_id, requested_by, type (full, part or interest only), amount, tenure choice (keep or shorten), status (open, replaced or recorded), matched repayment_id |
 | `notifications` | Every SMS and email sent | channel, template, recipient, status (sent, failed or delivered), provider reference, provider status and when it was checked |
 
 **Storage rules**
@@ -287,6 +287,14 @@ Client's example (19 Dec 2026): K1,000 borrowed, K950 received at payout. Intere
 - The new due date must still fall before the employment contract end date. If it would not, interest-only is not offered.
 - Payroll-deducted advances cannot use interest-only.
 
+**How it is recorded (P2-X2, 24 Dec 2026)**
+
+- "Charges due" are the charges on the schedule to the due date, less those already paid, even when the payment comes before the due date. `A` is the amount still borrowed after any part payments.
+- The payment must be the exact amount and received on or before the due date. Any other amount is recorded as an ordinary repayment.
+- The charges of the new month run from the old due date by the day (section 5.6), and the whole month is due on the new due date, however long the month is.
+- Interest-only is not offered to a borrower marked as left, as there is no contract for the new due date to fall in.
+- Charges and fees paid with an interest-only payment are not refunded if the advance is then settled before the old due date.
+
 ### 5.10 Early and part repayment of payroll advances
 
 - The borrower may repay part or all of the balance early, at any time **except** from the employer's payroll cut-off (`payroll_cutoff_days` before payday) until payday. The option reopens the day after payday. This stops a direct payment and a payroll deduction landing in the same month.
@@ -306,6 +314,12 @@ Instalment = (P' + Charges') ÷ m      (rounding as in section 5.5)
 - Future charges are always on the reduced amount still owed (confirmed 11 Dec 2026). The employer's next deduction schedule picks up the new instalment automatically.
 - A full early repayment uses section 5.6 (days used only).
 
+**How it is recorded (P2-X2, 24 Dec 2026)**
+
+- Every instalment whose payday has passed must be recorded as paid first.
+- The open instalments are replaced with the new ones, and the charges no longer due come off as a `settlement_adjustment`. The advance keeps its current figures; the repayment keeps the earlier ones, so a reversal puts them back. It cannot be reversed while a deduction list already uses the new amounts.
+- On "Repay loan" the borrower sees the exact amounts for that day and picks one (`RequestRepayment`, one open request per advance). It tells Accounts what to expect and changes nothing. Recording any repayment closes the request, and the amounts are worked out again on the date received.
+
 ### 5.11 Payment allocation order (confirmed 10 and 11 Dec 2026)
 
 Every payment, full or part, clears in this order:
@@ -314,7 +328,18 @@ Every payment, full or part, clears in this order:
 2. Late penalties.
 3. The amount borrowed.
 
-For a non-payroll advance, a part payment that is not interest-only reduces the balance still due on the same date. Its charges are not recalculated; only a full early settlement uses days used (section 5.6).
+For a non-payroll advance, a part payment that is not interest-only is treated as early repayment (client, 24 Dec 2026). The charges for the days left are worked out again on what is still borrowed, and the due date stays the same. With `P'` the amount still borrowed after the payment and `d` the days left to the due date:
+
+```
+Left to pay on the due date = P' + P' × r × d ÷ 30
+```
+
+Example: K1,000 for 30 days, K500 paid on day 10. It clears K50 of charges and K450 of the amount borrowed. K550 for 20 days costs K55, so K605 is due and the borrower repays K1,105 instead of K1,150.
+
+- The charges stay as they are when the payment only covers charges already used, or comes on or after the due date.
+- In the month after an interest-only payment, `d` is what is left of its 30 days (section 5.9). A part payment received before that month starts lowers the whole month.
+- The charges no longer due come off as a `settlement_adjustment`. The due amount on the schedule, and in the 40% rule, becomes what is left to pay. A reversal puts the earlier figures back.
+- Money received before the due date but recorded late still lowers the charges from the day it came. Penalties already charged stay, and are worked out on the original amount borrowed (section 10).
 
 **Recording repayments (P2-10, Innocent, 24 Dec 2026)**
 
@@ -322,7 +347,7 @@ For a non-payroll advance, a part payment that is not interest-only reduces the 
 - "Service fee and interest due" means the charges for the days used up to the date received.
 - An amount above what was owed that day is refused, and the message gives the most that can be recorded. An amount equal to it settles the advance: charges not used come off as a `settlement_adjustment`, penalties added after that day are reversed, and the ledger must add up to zero.
 - If the nightly job has not run, late days are added before the repayment is recorded.
-- Payroll advances: instalments whose payday has come can be paid at any time. Settling in full early is closed from the cut-off until payday (section 5.10); money received in that time is recorded after payday with its real date. Other early part payments wait for P2-X2.
+- Payroll advances: instalments whose payday has come can be paid at any time. Settling in full early is closed from the cut-off until payday (section 5.10); money received in that time is recorded after payday with its real date. An early part payment needs the borrower's choice to keep or shorten the tenure (section 5.10).
 - A mistake is corrected with `ReverseRepayment`, by Accounts and with a reason, newest repayment first. It adds `reversal` entries, opens a settled advance again and charges any late days since.
 - The overdue job covers non-payroll advances only. A payroll borrower is late only once the employer says an instalment was not deducted (DYN-CR-003). Penalties on payroll advances wait for the client's answer (section 10).
 
@@ -346,8 +371,11 @@ stateDiagram-v2
     Active --> Suspended: staff suspend
     Suspended --> Active: staff reinstate
     Active --> Left: employer or Dynamik, employee has left
+    Left --> Active: admin undoes a mistake
     Rejected --> [*]
 ```
+
+**Left (P2-17, Innocent, 24 Dec 2026):** the borrower's own employer or an admin marks them as left, with a reason. They can still log in and repay. Every step up to the payout (`ApproveAdvance`, `AcceptOffer`, `RequestPayout`, `DisburseAdvance`) refuses a borrower whose account is not Active. A payout already sent on or before the day borrowing stopped can still be recorded. A loan officer closes an accepted or failed payout for such a borrower, as Declined with a reason. An admin can undo Left with a reason, kept in the activity log.
 
 | State | Moved by | Notifies |
 | --- | --- | --- |
@@ -383,6 +411,8 @@ stateDiagram-v2
     PayingOut --> Active: payout confirmed
     PayingOut --> PayoutFailed: payout fails
     PayoutFailed --> PayingOut: retry or accounts pays manually
+    Accepted --> Declined: borrower suspended or left, closed by a loan officer
+    PayoutFailed --> Declined: borrower suspended or left, closed by a loan officer
     Active --> Overdue: missed due date (daily job)
     Active --> Repaid: paid in full
     Overdue --> Repaid: paid
@@ -656,12 +686,10 @@ Approved by Innocent on 24 December 2026.
 | # | Question | Affects |
 | --- | --- | --- |
 | 1 | When Dynamik's licence is issued (Lenco live payouts wait for it) | P1-C7 |
-| 2 | Day numbering for employer alerts and the hold is taken as days after payday (day 4, day 7, day 10), as written in the 11 Dec 2026 email the client agreed to | DYN-CR-003 |
-| 3 | Non-payroll part payments: charges are not recalculated (section 5.11). This was not asked; confirm before building | P2-10 |
-| 4 | Contract end: may the final repayment fall on the contract end date itself? Taken as strictly before until confirmed (`advances.final_repayment_may_fall_on_contract_end`, Innocent, 11 Dec 2026) | P1-C6 |
-| 5 | Infratel's Microsoft email service: confirm the mailboxes are hosted in Zambia and that SMTP sending is allowed for the app's no-reply mailbox (host, port and TLS). Email codes do not go live until both are confirmed | P1-R5 |
-| 6 | Employer undertaking: approve the draft wording in `lang/en/undertaking.php`. Production refuses employer approvals until then | P2-X1 |
-| 7 | Payroll advances: whether late penalties apply when an instalment is missed. None are charged until the client answers | P2-10, DYN-CR-003 |
+| 2 | Infratel's Microsoft email service: confirm the mailboxes are hosted in Zambia and that SMTP sending is allowed for the app's no-reply mailbox (host, port and TLS). Email codes do not go live until both are confirmed | P1-R5 |
+| 3 | Employer undertaking: approve the draft wording in `lang/en/undertaking.php`. Production refuses employer approvals until then | P2-X1 |
+| 4 | Payroll advances: whether late penalties apply when an instalment is missed. None are charged until the client answers | P2-10, DYN-CR-003 |
+| 5 | Late penalties after a part payment: on the original amount borrowed or on what is still borrowed? Taken as the original amount (section 5.8) until the client answers | P2-10 |
 
 ### Resolved
 
@@ -702,4 +730,7 @@ Approved by Innocent on 24 December 2026.
 | Employer remittance | One combined payment within 3 days of payday with proof of payment; employee shows paid once deducted, employer owes; alerts on days 4 and 7; automatic hold on day 10; reinstated by the CEO or COO | 10 and 11 Dec 2026 (DYN-CR-003, K5,000) |
 | Employer registration | Fields and documents in section 6.6; approved by the CEO or COO (`approve employers` permission); review rules in section 6.6; the employer is set up after approval with the signed MOU, then Active; two portal users by default, 2 to 10 | 9 and 10 Dec 2026, review and set-up 14 Dec 2026 |
 | Closure letter | Issued by Dynamik Credit Solutions Limited with the CEO's name, title and scanned signature (stored privately, used only on the letters) | 10 and 11 Dec 2026 |
+| Non-payroll part payments | Treated as early repayment: the charges for the days left are worked out on what is still borrowed, and the due date stays (section 5.11) | 24 Dec 2026 |
+| Employer alert days | Days 4, 7 and 10 are counted from payday | 24 Dec 2026 |
+| Contract end date | The final repayment falls before the contract end date, never on it | 24 Dec 2026 |
 | Accounting software link | Left out; the app's reports are enough for now | 11 Dec 2026 |

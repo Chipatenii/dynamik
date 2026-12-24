@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { type SubmitEvent, useId, useState } from 'react';
+import { ReasonForm } from '@/components/admin/reason-form';
 import { useConfirm } from '@/components/confirm-dialog';
 import { FormActions } from '@/components/form/form-actions';
 import { SubmitButton } from '@/components/form/submit-button';
@@ -145,6 +146,15 @@ export function EmployeeCard({ employee, headingLevel = 'h2' }: { employee: Empl
                 </div>
             </dl>
             {employee.status === 'pending_employer' && <Decision employee={employee} />}
+            {employee.status === 'active' && (
+                <ReasonForm
+                    label={employeesText.markLeft}
+                    fieldLabel={employeesText.leftReasonLabel}
+                    cancelLabel={employeesText.cancel}
+                    action={route('employer.employees.left', employee.id)}
+                    confirmation={{ action: employeeConfirmText.markLeft, name: employee.name }}
+                />
+            )}
         </div>
     );
 }

@@ -11,11 +11,12 @@ use App\Domain\Applications\Notifications\AdvanceNotifier;
 use App\Domain\Applications\Support\AdvanceTransitions;
 use App\Domain\Identity\Enums\StaffPermission;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\BorrowerStanding;
 use Illuminate\Auth\Access\AuthorizationException;
 
 /**
  * A loan officer declines an advance that failed a rule, with a reason (SYSTEM_DESIGN.md
- * section 6.2). Declining in Employer review is the employer's (DeclineAsEmployer).
+ * section 6.2), or closes one before payout when the borrower was suspended or left. Declining in Employer review is the employer's (DeclineAsEmployer).
  */
 final readonly class DeclineAdvance
 {
@@ -32,8 +33,13 @@ final readonly class DeclineAdvance
         }
 
         $moved = AdvanceTransitions::move($advance, AdvanceStatus::Declined, $officer->id, $reason, static function (Advance $locked) use ($reason): void {
+            // After the borrower accepted, only a stopped account ends it.
+            if ($locked->status !== AdvanceStatus::OfficerReview && BorrowerStanding::mayBorrow($locked->borrower_id)) {
+                throw new AdvanceTransitionRefused('Only an advance for a suspended or left borrower can be closed now.');
+            }
+
             $locked->status_reason = $reason;
-        }, from: [AdvanceStatus::OfficerReview]);
+        }, from: [AdvanceStatus::OfficerReview, AdvanceStatus::Accepted, AdvanceStatus::PayoutFailed]);
 
         $this->notifier->moved($moved, AdvanceStatus::Declined);
 

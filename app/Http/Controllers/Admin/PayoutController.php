@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Domain\Applications\Exceptions\AdvanceTransitionRefused;
 use App\Domain\Applications\Models\Advance;
+use App\Domain\Identity\Enums\AccountStatus;
 use App\Domain\Identity\Enums\StaffPermission;
 use App\Domain\Payouts\Actions\DisburseAdvance;
 use App\Domain\Payouts\Actions\FailPayout;
@@ -66,6 +67,8 @@ final class PayoutController extends Controller
                 'requestedAt' => LusakaTime::formatDateTimeForTable($payout->requested_at),
                 'account' => PayoutAccountView::forAccounts($payout->payoutAccount),
                 // CLAUDE.md section 5, rule 6: the approving officer cannot record the payout.
+                // Suspended or left since asking to be paid.
+                'stopped' => $payout->advance->borrower->account_status !== AccountStatus::Active,
                 'approvedByYou' => $payout->advance->approved_by === $staff->id,
             ])->all(),
             'accounts' => $accounts->map(fn (PayoutAccount $account): array => PayoutAccountView::forAccounts($account) + [

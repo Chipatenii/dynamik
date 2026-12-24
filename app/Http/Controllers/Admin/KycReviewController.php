@@ -95,6 +95,8 @@ final class KycReviewController extends Controller
             // A loan officer can reject the account once the employer confirmed it.
             'canRejectAccount' => $staff->can(StaffPermission::ReviewKyc->value) && $borrower->account_status->canMoveTo(AccountStatus::Rejected) && $borrower->account_status === AccountStatus::PendingLender,
             'canSuspend' => $canSuspend && $borrower->account_status->canMoveTo(AccountStatus::Suspended),
+            'canMarkLeft' => $canSuspend && $borrower->account_status->canMoveTo(AccountStatus::Left),
+            'canUndoLeft' => $canSuspend && $borrower->account_status === AccountStatus::Left,
             'canReinstate' => $canSuspend && $borrower->account_status === AccountStatus::Suspended,
             'canApprove' => $canReview && KycReview::canApprove($borrower),
             'canReturn' => $canReview && KycReview::canReject($borrower),

@@ -9,13 +9,15 @@ return [
     // Payslips and pre-approval forms, on the private disk (SYSTEM_DESIGN.md section 8).
     'documents_directory' => 'advance-documents',
 
-    // Open rule (CLAUDE.md section 8, SYSTEM_DESIGN.md section 10): may the final repayment
-    // fall on the contract end date itself? false = strictly before, the reading Innocent
-    // chose on 11 December 2026 until the client answers. Read by RunAdvanceRules.
+    // May the final repayment fall on the contract end date itself? No, it falls before it
+    // (client, 24 December 2026). Read by ContractEnd.
     'final_repayment_may_fall_on_contract_end' => false,
 
     // Late penalties start the day after this many days (SYSTEM_DESIGN.md section 5.8).
     'penalty_grace_days' => 3,
+
+    // Staff are alerted after this many interest-only payments in a row (SYSTEM_DESIGN.md section 5.9).
+    'interest_only_alert_after' => 3,
 
     // Days after payday for the employer to pay Dynamik (client, 10 and 11 December 2026).
     // Becomes employers.remittance_due_days with DYN-CR-003 (SYSTEM_DESIGN.md section 4).

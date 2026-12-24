@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Decisioning\Actions;
 
-use App\Domain\Affordability\Enums\EmploymentType;
 use App\Domain\Affordability\Models\AffordabilityAssessment;
 use App\Domain\Affordability\Support\RepaymentsHeld;
 use App\Domain\Applications\Data\AdvanceFigures;
@@ -16,6 +15,7 @@ use App\Domain\Applications\Support\AdvanceQuoter;
 use App\Domain\Applications\Support\AdvanceTransitions;
 use App\Domain\Decisioning\Enums\AdvanceRule;
 use App\Domain\Decisioning\Models\AdvanceRuleResult;
+use App\Domain\Decisioning\Support\ContractEnd;
 use App\Domain\Employers\Models\Employer;
 use App\Domain\Identity\Enums\AccountStatus;
 use App\Domain\Identity\Models\Borrower;
@@ -28,7 +28,6 @@ use App\Domain\Pricing\Support\PricingPlans;
 use App\Support\LusakaTime;
 use App\Support\Text;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -196,10 +195,8 @@ final readonly class RunAdvanceRules
 
     /**
      * The final repayment falls before the contract end date the employer gives when
-     * reviewing the advance (client, 10 December 2026). Permanent staff pass. Strictly before,
-     * unless advances.final_repayment_may_fall_on_contract_end says otherwise, an open rule
-     * (CLAUDE.md section 8). With no answer,
-     * the rule fails, so a loan officer decides.
+     * reviewing the advance (client, 10 and 24 December 2026). Permanent staff pass.
+     * With no answer, the rule fails, so a loan officer decides.
      *
      * @return array{0: bool, 1: array<string, string|int|bool|null>}
      */
@@ -219,15 +216,7 @@ final readonly class RunAdvanceRules
             return [false, $checked + ['error' => $figures]];
         }
 
-        $passes = match ($type) {
-            EmploymentType::Permanent => true,
-            EmploymentType::FixedTerm => $end !== null && $final !== null && (Config::boolean('advances.final_repayment_may_fall_on_contract_end')
-                ? $final->toDateString() <= $end->toDateString()
-                : $final->toDateString() < $end->toDateString()),
-            null => false,
-        };
-
-        return [$passes, $checked];
+        return [ContractEnd::allows($assessment, $final), $checked];
     }
 
     /**

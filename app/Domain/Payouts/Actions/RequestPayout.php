@@ -10,6 +10,7 @@ use App\Domain\Applications\Models\Advance;
 use App\Domain\Applications\Notifications\AdvanceNotifier;
 use App\Domain\Applications\Support\AdvanceTransitions;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Support\BorrowerStanding;
 use App\Domain\Offers\Actions\OfferOwner;
 use App\Domain\Payouts\Enums\PayoutChannel;
 use App\Domain\Payouts\Exceptions\PayoutRefused;
@@ -41,6 +42,11 @@ final readonly class RequestPayout
         $payout = null;
 
         $moved = AdvanceTransitions::move($advance, AdvanceStatus::PayingOut, $borrower->id, null, static function (Advance $locked) use ($borrower, &$payout): void {
+            // Suspended or left since applying (Innocent, 24 December 2026).
+            if (! BorrowerStanding::mayBorrow($locked->borrower_id)) {
+                throw new AdvanceTransitionRefused('This borrower cannot borrow at the moment.');
+            }
+
             $account = PayoutAccount::query()->where('borrower_id', $locked->borrower_id)->whereNull('replaced_at')->first();
 
             // Checked by Accounts and in the borrower's own name (Innocent, 8 December 2026).

@@ -127,6 +127,11 @@ it('uses only the listed wording', function (): void {
         'Cancel',
         'approve the advance request',
         'decline the advance request',
+        // PHASES.md P2-X2 and P2-17. Approved by Innocent on 24 December 2026.
+        'Mark as left',
+        'Why this employee left',
+        'Left',
+        'mark this person as having left your company',
     ]);
 });
 
