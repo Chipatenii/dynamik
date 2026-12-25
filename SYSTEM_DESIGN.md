@@ -569,6 +569,14 @@ Some employers, such as the civil service, ZAF, ZNS and the Zambia Army, give th
 - **Who sees it:** the employer users reviewing the advance and Dynamik staff. The approval steps, automatic rules, employer deductions and remittances, the MOU and portal users all stay as agreed.
 - **When Dynamik acts for the employer:** for an employer that does not approve in the portal itself, Dynamik staff use the employer portal on its behalf. Each such staff member gets their own named employer user (within `max_portal_users`), never a shared login, so the activity log shows who confirmed or approved and each login keeps its own 2FA.
 
+### 6.9 Statements and closure letters (P2-12 and P2-16)
+
+Both are PDFs made at the moment the borrower taps download, and no copy is stored (Innocent, 25 Dec 2026), so there is no background job for them. Only the borrower whose advance it is can download them, at most 10 a minute. Neither shows an NRC, phone number, payout account or salary.
+
+- **Statement:** for any advance that has been paid out. It lists the ledger entries in the order they were written, with the balance after each. Reversed entries and their reversals are left out, as they cancel out, so the closing balance is always the sum of the whole ledger.
+- **Closure letter:** only while the advance is Repaid and its ledger balance is zero, so it is withdrawn as soon as the last repayment is reversed. Issued by Dynamik Credit Solutions Limited with the CEO's name, title and scanned signature, which is kept on the private disk at `advances.signature_path`.
+- **Client approval:** production gives no closure letters until `advances.closure_letter_approved` is true and the signature is on the server. Elsewhere the letter is marked as a draft.
+
 ---
 
 ## 7. Background jobs and schedules
@@ -592,8 +600,6 @@ Scheduled jobs only find the work and queue it; queued jobs do the work one adva
 | `ReconcilePayouts` | Daily, 03:00 | Matches payouts against Lenco's transaction records (once the integration is live) and flags mismatches |
 | `SendSms` / `SendEmail` | Queued on demand | Talks to the provider, retries with back-off, logs to `notifications` |
 | `CheckSmsDelivery` | Queued 5 and 30 minutes after each SMS, until delivered (`sms.delivery_checks_after_minutes`, Innocent, 11 Dec 2026) | Asks ExciteSMS for the message status by its `uid` (the provider has no delivery callbacks) and updates the `notifications` row. Only "Delivered" is documented; any other word is kept as given |
-| `GenerateStatement` | Queued on demand | Builds a PDF statement from the ledger |
-| `GenerateClosureLetter` | Queued when an advance becomes Repaid | Builds the loan closure letter PDF (`PHASES.md` P2-16) |
 
 OTP codes go out on a separate high-priority queue so a batch of reminders never delays someone trying to log in. A borrower code is sent as two jobs, one SMS and one email, so a slow or failed channel never holds up the other.
 

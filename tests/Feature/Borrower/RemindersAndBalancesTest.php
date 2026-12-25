@@ -13,18 +13,13 @@ use App\Domain\Collections\Jobs\RemindAboutRepayment;
 use App\Domain\Collections\Jobs\SendRepaymentReminders;
 use App\Domain\Collections\Models\Instalment;
 use App\Domain\Collections\Models\Repayment;
-use App\Domain\Decisioning\Actions\RunAdvanceRules;
 use App\Domain\Employers\Models\Employer;
 use App\Domain\Identity\Enums\AccountStatus;
-use App\Domain\Identity\Enums\OtpPurpose;
 use App\Domain\Identity\Enums\StaffRole;
 use App\Domain\Identity\Mail\BorrowerUpdateMail;
 use App\Domain\Identity\Models\Borrower;
-use App\Domain\Identity\Otp\OtpChallengeStore;
 use App\Domain\Notifications\Gateways\FakeSmsGateway;
-use App\Domain\Offers\Actions\AcceptOffer;
 use App\Domain\Payouts\Actions\DisburseAdvance;
-use App\Domain\Payouts\Actions\RequestPayout;
 use App\Domain\Payouts\Jobs\FlagDisbursementSla;
 use App\Support\LusakaTime;
 use Brick\Money\Money;
@@ -43,16 +38,6 @@ beforeEach(function (): void {
     $this->withoutVite();
     deductionDay('2026-12-10');
 });
-
-function askedToBePaid(Borrower $borrower, ?string $repayOn): Advance
-{
-    $advance = app(RunAdvanceRules::class)->handle(advanceInAutoCheck($borrower, months: $repayOn === null ? 2 : null, repayOn: $repayOn));
-    $code = app(OtpChallengeStore::class)->create(OtpPurpose::OfferAcceptance, (string) $borrower->user->phone, $borrower->user->id, false);
-    app(AcceptOffer::class)->handle($advance, $borrower->user, $code, '192.0.2.10', null);
-    app(RequestPayout::class)->handle($advance, $borrower->user);
-
-    return $advance;
-}
 
 function directLoan(string $repayOn = '2026-12-30'): Advance
 {

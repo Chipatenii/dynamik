@@ -188,6 +188,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Not in SECURITY.md's table, kept as extra protection.
         RateLimiter::for('loan-estimator', static fn (Request $request): Limit => Limit::perMinute(30)->by((string) $request->ip()));
+        // Each PDF takes real work to make (PHASES.md P2-12 and P2-16).
+        RateLimiter::for('borrower-documents', static fn (Request $request): Limit => Limit::perMinute(10)
+            ->by('borrower-documents:'.(string) $request->user('borrower')?->getAuthIdentifier()));
         RateLimiter::for('borrower-register', static fn (Request $request): Limit => Limit::perMinutes(15, 10)->by((string) $request->ip()));
         RateLimiter::for('otp-verify', static fn (Request $request): Limit => Limit::perMinute(10)->by((string) $request->ip()));
         // Employer self-registration (DYN-CR-002): the same limit as borrower sign-up.

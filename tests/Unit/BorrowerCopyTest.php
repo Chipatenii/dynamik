@@ -248,6 +248,10 @@ it('uses only the listed wording on the borrower screens', function (): void {
         'Chosen on',
         'Call Dynamik on +260 962 663 638 for the payment details. If you pay on a later day, the amount can change.',
         'choose this repayment',
+        // PHASES.md P2-12 and P2-16. Approved by Innocent on 25 December 2026.
+        'Your documents',
+        'Download statement',
+        'Download closure letter',
         // PHASES.md P2-12. The first four are from CONTENT.md section 11. Approved by Innocent on 25 December 2026.
         'Outstanding balance',
         'Next repayment',

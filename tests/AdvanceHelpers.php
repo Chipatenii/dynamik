@@ -111,6 +111,16 @@ function deductionDay(string $date): void
     test()->travelTo(CarbonImmutable::parse("{$date} 09:00", 'Africa/Lusaka'));
 }
 
+function askedToBePaid(Borrower $borrower, ?string $repayOn): Advance
+{
+    $advance = app(RunAdvanceRules::class)->handle(advanceInAutoCheck($borrower, months: $repayOn === null ? 2 : null, repayOn: $repayOn));
+    $code = app(OtpChallengeStore::class)->create(OtpPurpose::OfferAcceptance, (string) $borrower->user->phone, $borrower->user->id, false);
+    app(AcceptOffer::class)->handle($advance, $borrower->user, $code, '192.0.2.10', null);
+    app(RequestPayout::class)->handle($advance, $borrower->user);
+
+    return $advance;
+}
+
 function deductedAdvance(Employer $employer, string $name = 'Test Borrower'): Advance
 {
     $borrower = readyBorrower($employer, $name);

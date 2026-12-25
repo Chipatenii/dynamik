@@ -290,6 +290,10 @@ export const advanceText = {
     paidHeading: 'Your repayments',
     paidOn: 'Paid on',
     repaymentColumn: 'Repayment',
+    // PHASES.md P2-12 and P2-16. Approved by Innocent on 25 December 2026.
+    documentsHeading: 'Your documents',
+    statement: 'Download statement',
+    closureLetter: 'Download closure letter',
 };
 
 // The application form (PHASES.md P2-04, P2-05 and P2-18). The button and the payslip label

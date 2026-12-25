@@ -1,5 +1,5 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Download } from 'lucide-react';
 import { useId } from 'react';
 import { ButtonLink } from '@/components/button-link';
 import { useConfirm } from '@/components/confirm-dialog';
@@ -26,6 +26,8 @@ type Props = {
     figures: AdvanceFigures | null;
     instalments: InstalmentRow[];
     payoutAccount: { provider: string; ending: string; state: PayoutAccountState } | null;
+    statement: boolean;
+    closureLetter: boolean;
     codeSent: boolean;
     localCode: string | null;
 };
@@ -204,8 +206,19 @@ function GetPaid({
     );
 }
 
+// A plain link, as the browser saves the PDF and the page stays as it is.
+function DownloadLink({ href, children }: { href: string; children: string }) {
+    return (
+        <a href={href} download className={textLink}>
+            <Download aria-hidden="true" className="size-4 shrink-0" />
+            {children}
+        </a>
+    );
+}
+
 // One advance for the borrower (PHASES.md P1-C6). Applying comes with Phase 2.
-export default function Advance({ advance, offer, figures, instalments, payoutAccount, codeSent, localCode }: Props) {
+export default function Advance(props: Props) {
+    const { advance, offer, figures, instalments, payoutAccount, codeSent, localCode } = props;
     const { errors } = usePage().props;
     const status = advance.status;
 
@@ -312,6 +325,24 @@ export default function Advance({ advance, offer, figures, instalments, payoutAc
                                 </ul>
                             )}
                         </>
+                    )}
+
+                    {props.statement && (
+                        <section aria-labelledby="documents-heading" className={`${panel} space-y-2`}>
+                            <h2 id="documents-heading" className="text-card-heading text-ink">
+                                {advanceText.documentsHeading}
+                            </h2>
+                            <div className="flex flex-wrap gap-x-6">
+                                <DownloadLink href={route('borrower.advances.statement', advance.id)}>
+                                    {advanceText.statement}
+                                </DownloadLink>
+                                {props.closureLetter && (
+                                    <DownloadLink href={route('borrower.advances.closure-letter', advance.id)}>
+                                        {advanceText.closureLetter}
+                                    </DownloadLink>
+                                )}
+                            </div>
+                        </section>
                     )}
                 </div>
             </PageSection>

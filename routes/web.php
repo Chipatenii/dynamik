@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\Borrower\AdvanceController as BorrowerAdvanceController;
 use App\Http\Controllers\Borrower\ApplicationController;
 use App\Http\Controllers\Borrower\DashboardController;
+use App\Http\Controllers\Borrower\DocumentController as BorrowerDocumentController;
 use App\Http\Controllers\Borrower\EmailController;
 use App\Http\Controllers\Borrower\KycDocumentController;
 use App\Http\Controllers\Borrower\LoginController;
@@ -97,6 +98,11 @@ Route::prefix('app')->name('borrower.')->group(function (): void {
         Route::post('advances/{advance}/offer/accept', [OfferController::class, 'accept'])->middleware('throttle:otp-verify')->name('advances.offer.accept');
         Route::post('advances/{advance}/offer/reject', [OfferController::class, 'reject'])->name('advances.offer.reject');
         Route::post('advances/{advance}/payout', [BorrowerPayoutController::class, 'store'])->name('advances.payout');
+        // PDFs made on demand (PHASES.md P2-12 and P2-16).
+        Route::middleware('throttle:borrower-documents')->group(function (): void {
+            Route::get('advances/{advance}/statement', [BorrowerDocumentController::class, 'statement'])->name('advances.statement');
+            Route::get('advances/{advance}/closure-letter', [BorrowerDocumentController::class, 'closureLetter'])->name('advances.closure-letter');
+        });
         Route::get('advances/{advance}/repay', [BorrowerRepaymentController::class, 'create'])->name('advances.repay');
         Route::post('advances/{advance}/repay/preview', [BorrowerRepaymentController::class, 'preview'])->middleware('throttle:application-quote')->name('advances.repay.preview');
         Route::post('advances/{advance}/repay', [BorrowerRepaymentController::class, 'store'])->middleware('throttle:application-quote')->name('advances.repay.store');

@@ -7,6 +7,8 @@ namespace App\Http\Controllers\Borrower;
 use App\Domain\Applications\Enums\AdvanceStatus;
 use App\Domain\Applications\Models\Advance;
 use App\Domain\Payouts\Models\PayoutAccount;
+use App\Domain\Reporting\Documents\AdvanceStatement;
+use App\Domain\Reporting\Documents\ClosureLetter;
 use App\Http\Controllers\Controller;
 use App\Http\Support\AdvanceView;
 use App\Http\Support\CurrentBorrower;
@@ -41,6 +43,9 @@ final class AdvanceController extends Controller
             'figures' => $paid ? AdvanceView::figures($advance) : null,
             'instalments' => AdvanceView::instalments($advance->instalments),
             'payoutAccount' => $account === null ? null : PayoutAccountView::forBorrower($account),
+            // The PDFs to download (PHASES.md P2-12 and P2-16).
+            'statement' => AdvanceStatement::isAvailable($advance),
+            'closureLetter' => ClosureLetter::isAvailable($advance),
             'codeSent' => $codeSent,
             'localCode' => $codeSent && $user->phone !== null ? OtpMessages::localCode($user->phone) : null,
         ]);
