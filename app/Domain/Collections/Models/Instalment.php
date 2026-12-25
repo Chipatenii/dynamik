@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int $amount_ngwee
  * @property int $amount_paid_ngwee
  * @property InstalmentStatus $status
+ * @property CarbonImmutable|null $last_reminded_on The Lusaka date of the last reminder (PHASES.md P2-13).
  * @property-read Advance $advance
  * @property-read DeductionScheduleLine|null $deductionLine
  */
@@ -55,6 +56,7 @@ final class Instalment extends Model
             'amount_ngwee' => 'integer',
             'amount_paid_ngwee' => 'integer',
             'status' => InstalmentStatus::class,
+            'last_reminded_on' => 'immutable_date',
         ];
     }
 

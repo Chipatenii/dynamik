@@ -13,6 +13,7 @@ use App\Domain\Identity\Support\ZambianMobile;
 use App\Domain\Kyc\Support\DocumentRequirements;
 use App\Http\Controllers\Controller;
 use App\Http\Support\AdvanceView;
+use App\Http\Support\BorrowerLoansView;
 use App\Support\LusakaTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -25,7 +26,7 @@ use LogicException;
  */
 final class DashboardController extends Controller
 {
-    public function __invoke(Request $request, ApplicationTerms $terms): Response
+    public function __invoke(Request $request, ApplicationTerms $terms, BorrowerLoansView $loans): Response
     {
         $user = $request->user('borrower');
 
@@ -57,6 +58,9 @@ final class DashboardController extends Controller
             ],
             'documents' => DocumentRequirements::checklist($borrower),
             'canApply' => self::canApply($terms, $borrower),
+            // PHASES.md P2-12.
+            'owed' => $loans->owed($borrower),
+            'history' => $loans->history($borrower),
             // PHASES.md P1-C6: the borrower's advances, newest first.
             'advances' => Advance::query()->where('borrower_id', $borrower->id)->orderByDesc('id')->limit(20)->get()
                 ->map(fn (Advance $advance): array => AdvanceView::summary($advance))->all(),

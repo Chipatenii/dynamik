@@ -579,8 +579,8 @@ Scheduled jobs only find the work and queue it; queued jobs do the work one adva
 | --- | --- | --- |
 | `MarkOverdueAdvances` | Daily, 00:15 | Moves non-payroll advances past their repayment date to Overdue and, from day 4, posts the daily penalty up to the cap (section 5.8) |
 | `CheckEmployerRemittances` | Daily, 07:00 | Day 4 and day 7 alerts, and the automatic hold on day 10 for unpaid employer balances (section 6.7) |
-| `SendRepaymentReminders` | Daily, 08:00 | SMS and email 7, 3 and 1 day before the repayment date, and on the day |
-| `FlagDisbursementSla` | Hourly | Alerts staff about approved advances not disbursed within 24 hours |
+| `SendRepaymentReminders` | Daily, 08:00 | SMS and email 7, 3 and 1 day before the repayment date, and on the day. At most one per repayment a day (`instalments.last_reminded_on`), never sent late. The email waits until borrower email is switched on (P1-R5) |
+| `FlagDisbursementSla` | Hourly | Emails Accounts once about each payout still not recorded 24 hours after "Get paid" (`payouts.late_alert_at`) |
 | `BuildDeductionSchedules` | Daily, emits on each employer's cut-off | Builds the month's deduction list per payroll employer and notifies its portal users |
 | `ExpireStaleApplications` | Daily, 01:00 | Closes applications left incomplete or unverified after a set number of days |
 | `ReconcileLedger` | Daily, 02:00 | Runs `php artisan app:reconcile-ledger`: checks every advance's ledger against its status, figures, repayments and instalments, and emails the alert address the numbers of any that do not match. Changes nothing |

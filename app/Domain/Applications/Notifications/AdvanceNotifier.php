@@ -9,7 +9,10 @@ use App\Domain\Applications\Models\Advance;
 use App\Domain\Employers\Models\EmployerUser;
 use App\Domain\Identity\Enums\StaffPermission;
 use App\Domain\Identity\Enums\UserType;
+use App\Domain\Identity\Models\Borrower;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Notifications\EmailCopy;
+use App\Domain\Notifications\Jobs\SendEmail;
 use App\Domain\Notifications\Jobs\SendSms;
 use App\Domain\Payouts\Models\Payout;
 use App\Domain\Payouts\Models\PayoutAccount;
@@ -135,18 +138,44 @@ final class AdvanceNotifier
      */
     public function payoutQueued(Payout $payout): void
     {
+        $this->accounts($payout, 'payout_queued');
+    }
+
+    /**
+     * A payout Accounts have not recorded in time (SYSTEM_DESIGN.md section 7).
+     */
+    public function payoutLate(Payout $payout): void
+    {
+        $this->accounts($payout, 'payout_late');
+    }
+
+    private function accounts(Payout $payout, string $event): void
+    {
         $advance = Advance::query()->withoutGlobalScopes()->findOrFail($payout->advance_id);
 
         foreach ($this->staffWith(StaffPermission::RecordPayouts) as $member) {
             if ($member->email !== null) {
-                Mail::to($member->email)->queue((new AdvanceUpdateMail($advance, 'admin', 'payout_queued', route('admin.payouts.index')))->afterCommit());
+                Mail::to($member->email)->queue((new AdvanceUpdateMail($advance, 'admin', $event, route('admin.payouts.index')))->afterCommit());
             }
         }
     }
 
     private function borrower(Advance $advance, string $template): void
     {
-        SendSms::dispatch(new AdvanceSms($advance->id, $template))->afterCommit();
+        $sms = new AdvanceSms($advance->id, $template);
+        SendSms::dispatch($sms)->afterCommit();
+
+        // Approval and payout go by email as well (PHASES.md P2-13).
+        $subject = match ($template) {
+            'offer' => 'offer',
+            'paid', 'paid_updated' => 'paid',
+            default => null,
+        };
+
+        if ($subject !== null) {
+            $userId = Borrower::query()->withoutGlobalScopes()->whereKey($advance->borrower_id)->value('user_id');
+            SendEmail::dispatch(new EmailCopy($sms, (int) $userId, $subject))->afterCommit();
+        }
     }
 
     private function staff(Advance $advance, string $event, string $rules = ''): void

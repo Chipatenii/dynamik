@@ -34,6 +34,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property int|null $failed_by
  * @property CarbonImmutable|null $failed_at
  * @property string|null $failure_reason
+ * @property CarbonImmutable|null $late_alert_at When Accounts were told it is late (PHASES.md P2-13).
  * @property-read Advance $advance
  * @property-read PayoutAccount $payoutAccount
  */
@@ -72,6 +73,7 @@ final class Payout extends Model
             'status' => PayoutStatus::class,
             'amount_ngwee' => 'integer',
             'requested_at' => 'immutable_datetime',
+            'late_alert_at' => 'immutable_datetime',
             'paid_on' => 'immutable_date',
             'confirmed_at' => 'immutable_datetime',
             'failed_at' => 'immutable_datetime',

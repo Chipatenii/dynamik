@@ -134,6 +134,9 @@ return [
     'mail_advance_paying_out_subject' => 'A borrower asked to be paid',
     'mail_advance_paying_out_text' => ':name, an employee of :employer, asked to be paid. The payout is in the accounts queue.',
     'mail_advance_payout_queued_subject' => 'A payout is waiting for you',
+    // PHASES.md P2-13. Approved by Innocent on 25 December 2026.
+    'mail_advance_payout_late_subject' => 'A payout has waited more than a day',
+    'mail_advance_payout_late_text' => 'The payout for :name, an employee of :employer, has waited more than 24 hours. Send the money and record the reference.',
     'mail_advance_payout_queued_text' => 'The advance for :name, an employee of :employer, is waiting to be paid. Send the money and record the reference.',
     'mail_advance_payout_failed_subject' => 'A payout failed',
     'mail_advance_payout_failed_text' => 'The payout to :name, an employee of :employer, failed. The borrower was told.',

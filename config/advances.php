@@ -26,6 +26,14 @@ return [
     // Proofs of payment from employers, on the private disk (PHASES.md P2-E3).
     'remittance_directory' => 'employer-payments',
 
+    // Days before each repayment date that borrowers are reminded, longest first, 0
+    // being the day itself (CLAUDE.md section 7). Read by SendRepaymentReminders and the dashboard.
+    'reminder_days_before' => [7, 3, 1, 0],
+
+    // Accounts are alerted about a payout still not recorded after this many hours
+    // (SYSTEM_DESIGN.md section 7).
+    'disbursement_sla_hours' => 24,
+
     // The employer undertaking in lang/en/undertaking.php (PHASES.md P2-X1). A new wording
     // gets a new version. While approved is false, production refuses employer approvals.
     'undertaking_version' => 'draft-2026-12-24',

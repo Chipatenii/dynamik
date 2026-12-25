@@ -2,12 +2,15 @@ import { Link } from '@inertiajs/react';
 import { Circle, CircleAlert, CircleCheck, Clock, type LucideIcon } from 'lucide-react';
 import { ButtonLink } from '@/components/button-link';
 import { ContactLinks } from '@/components/contact-links';
+import { Pager } from '@/components/pager';
 import { PageSection } from '@/components/page-section';
+import { RecordLink, ResponsiveTable } from '@/components/responsive-table';
 import { type BadgeTone, StatusBadge } from '@/components/status-badge';
-import { accountText, advanceText, applyText, dashboardText, helpText, setupText } from '@/content/borrower';
+import { accountText, advanceText, applyText, dashboardText, helpText, repayText, setupText } from '@/content/borrower';
 import { documentsText, kycPanelText, kycStatusText } from '@/content/kyc';
 import BorrowerLayout from '@/layouts/borrower-layout';
 import { type AdvanceSummary, advanceStatusTone } from '@/types/advance';
+import type { Paginated } from '@/types/pagination';
 import { type AccountStatus, accountStatusTone, type DocumentType, type KycStatus, kycStatusTone } from '@/types/kyc';
 
 type DocumentState = 'accepted' | 'waiting' | 'complete' | 'rejected' | 'needed';
@@ -30,7 +33,29 @@ type Props = {
     };
     documents: Record<DocumentType, DocumentState>;
     advances: AdvanceSummary[];
+    owed: Owed | null;
+    history: Paginated<HistoryRow>;
     canApply: boolean;
+};
+
+type Owed = {
+    total: string;
+    reminder: { amount: string; date: string } | null;
+    // Still being repaid, the one due first on top.
+    advances: {
+        id: number;
+        payroll: boolean;
+        balance: string;
+        next: { amount: string; date: string; late: boolean } | null;
+    }[];
+};
+
+type HistoryRow = {
+    id: number;
+    date: string;
+    amount: string | null;
+    channel: keyof typeof dashboardText.channel;
+    advanceId: number;
 };
 
 type StepState = 'done' | 'todo' | 'waiting' | 'later';
@@ -126,6 +151,92 @@ function SetupTracker(props: Props) {
     );
 }
 
+// What is owed first, then the repay button right under the amount it is for (BRAND_UI.md
+// section 5, PHASES.md P2-12).
+function OwedPanels({ owed }: { owed: Owed }) {
+    return (
+        <>
+            {owed.reminder !== null && (
+                <p className="rounded-lg border border-sky-tint bg-sky-tint p-4 text-body text-ink">
+                    {dashboardText.reminder
+                        .replace('{amount}', owed.reminder.amount)
+                        .replace('{date}', owed.reminder.date)}
+                </p>
+            )}
+            {owed.advances.length > 1 && (
+                <div className={panel}>
+                    <p className="text-body text-ink">{dashboardText.totalLabel}</p>
+                    <p className="text-amount text-ink tabular-nums">{owed.total}</p>
+                </div>
+            )}
+            <ul className="space-y-4">
+                {owed.advances.map((advance) => (
+                    <li key={advance.id} className={`${panel} space-y-4`}>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <div>
+                                <p className="text-body text-ink">{dashboardText.balanceLabel}</p>
+                                <p className="text-amount text-ink tabular-nums">{advance.balance}</p>
+                            </div>
+                            {advance.next === null ? (
+                                <p className="text-body text-ink">{dashboardText.waiting}</p>
+                            ) : (
+                                <div>
+                                    <p className={`text-body ${advance.next.late ? 'text-danger' : 'text-ink'}`}>
+                                        {advance.next.late ? dashboardText.lateLabel : dashboardText.nextLabel}
+                                    </p>
+                                    <p className="text-amount text-ink tabular-nums">{advance.next.amount}</p>
+                                    <p className="text-caption text-ink-muted">
+                                        {`${advance.payroll && !advance.next.late ? dashboardText.deductedOn : dashboardText.dueOn} ${advance.next.date}`}
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+                        <ButtonLink href={route('borrower.advances.repay', advance.id)}>{repayText.button}</ButtonLink>
+                    </li>
+                ))}
+            </ul>
+        </>
+    );
+}
+
+function History({ history }: { history: Paginated<HistoryRow> }) {
+    return (
+        <section aria-labelledby="history-heading" className={`${panel} space-y-4`}>
+            <h2 id="history-heading" className="text-card-heading text-ink">
+                {dashboardText.historyHeading}
+            </h2>
+            {history.data.length === 0 ? (
+                <p className="text-body text-ink">{dashboardText.historyEmpty}</p>
+            ) : (
+                <ResponsiveTable
+                    rows={history.data}
+                    rowKey={(row) => row.id}
+                    columns={[
+                        { heading: dashboardText.dateColumn, format: 'date', render: (row) => row.date },
+                        { heading: dashboardText.amountColumn, format: 'number', render: (row) => row.amount },
+                        { heading: dashboardText.methodColumn, render: (row) => dashboardText.channel[row.channel] },
+                        {
+                            heading: dashboardText.advanceColumn,
+                            format: 'action',
+                            render: (row) => (
+                                <RecordLink href={route('borrower.advances.show', row.advanceId)}>
+                                    {advanceText.open}
+                                </RecordLink>
+                            ),
+                        },
+                    ]}
+                />
+            )}
+            <Pager
+                previous={history.prev_page_url}
+                next={history.next_page_url}
+                previousLabel={dashboardText.previous}
+                nextLabel={dashboardText.next}
+            />
+        </section>
+    );
+}
+
 // The borrower's advances, each with its status in words and a link to it (PHASES.md P1-C6).
 function AdvanceList({ advances }: { advances: AdvanceSummary[] }) {
     return (
@@ -162,9 +273,9 @@ function AdvanceList({ advances }: { advances: AdvanceSummary[] }) {
     );
 }
 
-// The borrower's home in the app (PHASES.md P1-07). Phase 2 adds the outstanding balance and
-// next repayment at the top, as BRAND_UI.md section 5 asks. Until then: the steps to open the
-// account, where each document stands, the account details and how to reach Dynamik.
+// The borrower's home in the app (PHASES.md P1-07 and P2-12): what they owe and repay next, the
+// steps to open the account, their advances and repayments, where each document stands, the
+// account details and how to reach Dynamik.
 export default function Dashboard(props: Props) {
     const { account, kycStatus, documents } = props;
     const settingUp = account.status === 'pending_employer' || account.status === 'pending_lender';
@@ -174,10 +285,10 @@ export default function Dashboard(props: Props) {
             <PageSection tone="surface" compact>
                 <div className="mx-auto max-w-4xl space-y-6">
                     <h1 className="text-page-title text-ink">{dashboardText.heading}</h1>
-                    {props.advances.length === 0 ? (
+                    {props.owed === null ? (
                         <p className={`${panel} text-body text-ink`}>{dashboardText.empty}</p>
                     ) : (
-                        <AdvanceList advances={props.advances} />
+                        <OwedPanels owed={props.owed} />
                     )}
 
                     {props.canApply && (
@@ -189,6 +300,8 @@ export default function Dashboard(props: Props) {
                     )}
 
                     {settingUp && <SetupTracker {...props} />}
+                    {props.advances.length > 0 && <AdvanceList advances={props.advances} />}
+                    {(props.owed !== null || props.history.data.length > 0) && <History history={props.history} />}
 
                     <div className="grid items-start gap-6 md:grid-cols-2">
                         <section aria-labelledby="documents-heading" className={`${panel} space-y-4`}>

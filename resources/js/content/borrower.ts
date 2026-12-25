@@ -88,6 +88,29 @@ export const dashboardText = {
     heading: 'Your loans',
     // CONTENT.md section 11.
     empty: 'You have no active advances.',
+    // P2-12. The labels and the reminder are from CONTENT.md section 11. The rest was
+    // approved by Innocent on 25 December 2026.
+    balanceLabel: 'Outstanding balance',
+    totalLabel: 'Total outstanding balance',
+    nextLabel: 'Next repayment',
+    lateLabel: 'Overdue repayment',
+    dueOn: 'Due on',
+    deductedOn: 'Deducted from your pay on',
+    reminder: 'Your next repayment is {amount}, due on {date}.',
+    waiting: 'We are waiting for your employer to tell us if your last repayment was deducted.',
+    historyHeading: 'Repayment history',
+    historyEmpty: 'You have not made any repayments yet.',
+    dateColumn: 'Date',
+    amountColumn: 'Amount',
+    methodColumn: 'How it was paid',
+    advanceColumn: 'Advance',
+    channel: {
+        mobile_money: 'Mobile money',
+        bank_transfer: 'Bank transfer',
+        employer_deduction: 'Deducted from your pay',
+    },
+    previous: 'Previous page',
+    next: 'Next page',
     logout: 'Log out',
 };
 

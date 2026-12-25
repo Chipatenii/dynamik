@@ -196,4 +196,4 @@ it('writes every server message as plain text', function (string $file): void {
             }
         }
     }
-})->with(['employer', 'estimator', 'monitoring', 'undertaking']);
+})->with(['borrower_mail', 'employer', 'estimator', 'monitoring', 'undertaking']);

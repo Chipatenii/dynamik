@@ -98,6 +98,11 @@ return [
     'sms_account_left' => 'Your account shows that you left your employer. You can still log in and repay, but you cannot borrow. Call us on +260 962 663 638 for help.',
     // PHASES.md P2-E1. Approved by Innocent on 25 December 2026.
     'sms_deduction_missed' => 'Your employer told us that your repayment of :amount was not deducted on :date. You still owe it. Call us on +260 962 663 638 to pay.',
+    // Repayment reminders (PHASES.md P2-13). Approved by Innocent on 25 December 2026.
+    'sms_reminder_payroll' => 'Your Dynamik repayment of :amount will be deducted from your pay on :date.',
+    'sms_reminder_payroll_today' => 'Your Dynamik repayment of :amount will be deducted from your pay today, :date.',
+    'sms_reminder_direct' => 'Your Dynamik repayment of :amount is due on :date. Log in at dynamik.co.zm to repay.',
+    'sms_reminder_direct_today' => 'Your Dynamik repayment of :amount is due today, :date. Log in at dynamik.co.zm to repay.',
     'repayment_deduction_waiting' => 'We are waiting for your employer to tell us if your last repayment was deducted. You can repay early again after that.',
     'repayment_requested' => 'We have your choice. Pay the amount shown, then we will update your advance.',
     'repayment_type_required' => 'Choose how you want to repay.',

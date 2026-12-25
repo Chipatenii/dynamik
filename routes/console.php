@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use App\Domain\Collections\Jobs\BuildDeductionSchedules;
 use App\Domain\Collections\Jobs\MarkOverdueAdvances;
+use App\Domain\Collections\Jobs\SendRepaymentReminders;
 use App\Domain\EmployerPayments\Jobs\CheckEmployerRemittances;
 use App\Domain\Offers\Jobs\ExpireOffers;
+use App\Domain\Payouts\Jobs\FlagDisbursementSla;
 use App\Jobs\RecordHeartbeat;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -29,4 +31,6 @@ Schedule::job(new ExpireOffers)->everyFifteenMinutes()->name('ExpireOffers')->wi
 Schedule::job(new MarkOverdueAdvances)->dailyAt('00:15')->timezone('Africa/Lusaka')->name('MarkOverdueAdvances')->withoutOverlapping();
 Schedule::command('app:reconcile-ledger')->dailyAt('02:00')->timezone('Africa/Lusaka')->name('ReconcileLedger')->withoutOverlapping();
 Schedule::job(new BuildDeductionSchedules)->dailyAt('00:30')->timezone('Africa/Lusaka')->name('BuildDeductionSchedules')->withoutOverlapping();
+Schedule::job(new SendRepaymentReminders)->dailyAt('08:00')->timezone('Africa/Lusaka')->name('SendRepaymentReminders')->withoutOverlapping();
+Schedule::job(new FlagDisbursementSla)->hourly()->timezone('Africa/Lusaka')->name('FlagDisbursementSla')->withoutOverlapping();
 Schedule::job(new CheckEmployerRemittances)->dailyAt('07:00')->timezone('Africa/Lusaka')->name('CheckEmployerRemittances')->withoutOverlapping();

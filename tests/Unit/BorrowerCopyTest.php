@@ -248,6 +248,26 @@ it('uses only the listed wording on the borrower screens', function (): void {
         'Chosen on',
         'Call Dynamik on +260 962 663 638 for the payment details. If you pay on a later day, the amount can change.',
         'choose this repayment',
+        // PHASES.md P2-12. The first four are from CONTENT.md section 11. Approved by Innocent on 25 December 2026.
+        'Outstanding balance',
+        'Next repayment',
+        'Your next repayment is {amount}, due on {date}.',
+        'Repayment history',
+        'Total outstanding balance',
+        'Overdue repayment',
+        'Due on',
+        'Deducted from your pay on',
+        'We are waiting for your employer to tell us if your last repayment was deducted.',
+        'You have not made any repayments yet.',
+        'Date',
+        'Amount',
+        'How it was paid',
+        'Advance',
+        'Mobile money',
+        'Bank transfer',
+        'Deducted from your pay',
+        'Previous page',
+        'Next page',
     ]);
 });
 
