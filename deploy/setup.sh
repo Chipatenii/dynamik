@@ -281,13 +281,12 @@ QUEUE_CONNECTION=database
 CACHE_STORE=database
 
 # Fill these in before the first deploy (RUNBOOK.md step 5).
-MAIL_MAILER=smtp
-MAIL_SCHEME=null
-MAIL_HOST=
-MAIL_PORT=587
-MAIL_USERNAME=
-MAIL_PASSWORD=
-MAIL_FROM_ADDRESS=
+# Limit the app to the no-reply mailbox before adding the secret (RUNBOOK.md).
+MAIL_MAILER=microsoft-graph
+MICROSOFT_GRAPH_TENANT_ID=
+MICROSOFT_GRAPH_CLIENT_ID=
+MICROSOFT_GRAPH_CLIENT_SECRET=
+MAIL_FROM_ADDRESS=noreply@dynamik.co.zm
 MAIL_FROM_NAME="\${APP_NAME}"
 
 # unconfigured refuses to send. Set to excitesms and add the ExciteSMS API token to go live.
@@ -312,9 +311,9 @@ APP_DB_USERNAME=${prefix}_app
 EOF
   umask 022
   if [[ "$app_env" == "staging" ]]; then
-    # No mail account yet: discard emails rather than fail or log them (logs must never hold
-    # password links). Switch to the real mailer once the mail decision is made.
-    sed -i 's/^MAIL_MAILER=smtp$/MAIL_MAILER=array/' "$shared/.env"
+    # Discard emails until the Microsoft Graph settings are filled in, rather than fail or log
+    # them (logs must never hold password links). RUNBOOK.md says how to switch.
+    sed -i 's/^MAIL_MAILER=microsoft-graph$/MAIL_MAILER=array/' "$shared/.env"
   fi
   chown "$DEPLOY_USER:$DEPLOY_USER" "$shared/.env" "$shared/.env.migrate"
   chmod 600 "$shared/.env" "$shared/.env.migrate"
@@ -599,7 +598,7 @@ summary() {
 Next steps (RUNBOOK.md):
   1. Add this read-only deploy key to GitHub (repo Settings, Deploy keys):
      $(cat "/home/$DEPLOY_USER/.ssh/github_deploy.pub")
-  2. Fill in MAIL_* and ALERT_EMAIL in:
+  2. Fill in MICROSOFT_GRAPH_* and ALERT_EMAIL in:
      $DATA_MOUNT/apps/dynamik-staging/shared/.env
      $DATA_MOUNT/apps/dynamik/shared/.env
   3. Deploy staging:  sudo -iu $DEPLOY_USER /opt/dynamik/deploy.sh staging main

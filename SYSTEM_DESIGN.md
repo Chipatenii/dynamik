@@ -21,6 +21,7 @@ One Laravel monolith on one Infratel server runs three portals (borrower, employ
 | Documents | `barryvdh/laravel-dompdf` for statements, `maatwebsite/excel` for exports | Light enough for the VM, no headless browser |
 | Files | Private local disk on the server, served only through signed routes | KYC files stay in Zambia and never get a public URL |
 | SMS | One `SmsGateway` interface, provider adapter behind it. Provider: ExciteSMS (Palnet Solutions, Lusaka), REST API with a Bearer key | Swap providers without touching loan code |
+| Email | Microsoft Graph through Dynamik's Microsoft 365 account, with `symfony/microsoft-graph-mailer` and `symfony/http-client` | Works with the account's 2FA, which stops password SMTP |
 | Payouts | One `PayoutGateway` interface, manual adapter and Lenco (BroadPay Zambia) adapter behind it | Swap or add providers without touching advance code |
 | Quality | Pest tests, Larastan level 8, Laravel Pint | Loan maths is tested before it ships |
 
@@ -528,10 +529,10 @@ OTP codes go out on a separate high-priority queue so a batch of reminders never
   - The app may send as `noreply@dynamik.co.zm` only. The limit is set in Exchange Online (RBAC for Applications). The unlimited Entra `Mail.Send` permission must be removed, because the two add up and leaving it would cancel the limit.
   - Sent emails are not saved in the mailbox's Sent Items, so codes and password links do not pile up there.
   - Microsoft 365 is not hosted in Zambia. The client approved this for the app's emails (confirmed by Innocent, 26 Dec 2026).
-  - It needs `symfony/microsoft-graph-mailer` and `symfony/http-client` (7.4, both from Symfony, like the mailer Laravel already uses). **Waiting for Innocent's approval; not installed yet.**
+  - It needs `symfony/microsoft-graph-mailer` and `symfony/http-client` (7.4, both from Symfony, like the mailer Laravel already uses; approved by Innocent on 26 Dec 2026). Settings: `MAIL_MAILER=microsoft-graph` and `MICROSOFT_GRAPH_TENANT_ID`, `MICROSOFT_GRAPH_CLIENT_ID` and `MICROSOFT_GRAPH_CLIENT_SECRET`.
 - **Login by phone or email (Innocent, 24 Dec 2026, part of P1-R5):** the login and password reset pages take a mobile number or an email address in one field. Only a confirmed address finds an account. Failed logins count per account, whichever was typed, so an email address gives no extra tries. The reset page shows only what was typed, never the account's other details. Each email address belongs to one account across all three portals, so an employer user who borrows needs a different address for the borrower account.
 - **How a code is made:** each code is worked out from the app key and the challenge's random ID, so the SMS and email jobs send the same code while only its keyed hash is stored. No code is ever in a queue payload, table or log.
-- **Switch:** `EMAIL_CODES_ENABLED` (`identity.email_codes`) is off until Microsoft Graph sending is built, limited to the no-reply mailbox and tested on staging. While off, sign-up asks for no email and borrowers log in by phone with SMS codes. The app refuses to start with it on unless mail is really being sent. The code still accepts only SMTP; that check changes with the Graph work.
+- **Switch:** `EMAIL_CODES_ENABLED` (`identity.email_codes`) is off until Microsoft Graph sending is limited to the no-reply mailbox and tested on staging. While off, sign-up asks for no email and borrowers log in by phone with SMS codes. The app refuses to start with it on unless the mailer is Microsoft Graph with all its settings filled in.
 - Staff roles: Admin, Loan officer, Accounts, Viewer. Approving and disbursing are separate permissions, so one person can't do both on the same advance. Admins also manage employers and pricing and suspend accounts; loan officers review documents and confirm or reject accounts.
 - Employer users are scoped by a global query scope on `employer_id`, with a test that tries to read another employer's staff and must fail.
 - Rate limits on login, OTP and application endpoints.

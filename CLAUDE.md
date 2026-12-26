@@ -69,6 +69,7 @@ This app holds borrower identity documents, salary data and money balances for a
 | Money maths | `brick/money` and `brick/math` |
 | Roles | `spatie/laravel-permission` |
 | Activity audit | `spatie/laravel-activitylog` |
+| Email | `symfony/microsoft-graph-mailer` and `symfony/http-client` (Microsoft Graph) |
 | PDF / Excel | `barryvdh/laravel-dompdf`, `maatwebsite/excel` |
 | Tests | Pest |
 | Static analysis | Larastan (PHPStan) level 8 |

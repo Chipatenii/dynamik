@@ -26,7 +26,11 @@ function useProductionSettings(): void
         'hashing.driver' => 'argon2id',
         'identity.nrc_hash_key' => 'base64:ZmFrZS1ucmMta2V5LWZvci10ZXN0cy1vbmx5LTAwMDA=',
         'sms.driver' => 'a-real-provider',
-        'mail.default' => 'smtp',
+        'mail.default' => 'microsoft-graph',
+        'mail.mailers.microsoft-graph.tenant_id' => 'fake-tenant',
+        'mail.mailers.microsoft-graph.client_id' => 'fake-client',
+        'mail.mailers.microsoft-graph.client_secret' => 'fake-secret',
+        'mail.from.address' => 'noreply@dynamik.co.zm',
         'monitoring.alert_email' => 'alerts@example.com',
     ]);
 }
@@ -62,7 +66,12 @@ it('fails and names each wrong or missing setting', function (string $key, mixed
     ['database.connections.pgsql.username', 'postgres', 'DB_USERNAME must be dynamik_app'],
     ['hashing.driver', 'bcrypt', 'HASH_DRIVER must be argon2id'],
     ['identity.nrc_hash_key', null, 'NRC_HASH_KEY must be set'],
-    ['mail.default', 'log', 'MAIL_MAILER must be smtp'],
+    ['mail.default', 'log', 'MAIL_MAILER must be microsoft-graph'],
+    ['mail.default', 'smtp', 'MAIL_MAILER must be microsoft-graph'],
+    ['mail.mailers.microsoft-graph.tenant_id', null, 'MICROSOFT_GRAPH settings must be set'],
+    ['mail.mailers.microsoft-graph.client_id', '', 'MICROSOFT_GRAPH settings must be set'],
+    ['mail.mailers.microsoft-graph.client_secret', ' ', 'MICROSOFT_GRAPH settings must be set'],
+    ['mail.from.address', 'info@dynamik.co.zm', 'MAIL_FROM_ADDRESS must be noreply@dynamik.co.zm'],
     ['sms.driver', 'unconfigured', 'SMS_DRIVER must be a real SMS provider'],
     ['sms.driver', 'local-screen', 'SMS_DRIVER must be a real SMS provider'],
 ]);

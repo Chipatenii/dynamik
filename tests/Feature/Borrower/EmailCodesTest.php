@@ -397,15 +397,19 @@ it('works by SMS only while email codes are switched off', function (): void {
     Mail::assertNothingSent();
 });
 
-it('refuses to start with email codes and a mailer that would log or drop them', function (string $environment, bool $enabled, string $mailer, bool $refused): void {
-    $check = fn () => EmailCodes::guardMailer($environment, $enabled, $mailer);
+it('refuses to start with email codes and a mailer that would log or drop them', function (string $environment, bool $enabled, string $mailer, bool $graphConfigured, bool $refused): void {
+    $check = fn () => EmailCodes::guardMailer($environment, $enabled, $mailer, $graphConfigured);
 
     $refused ? expect($check)->toThrow(RuntimeException::class) : expect($check)->not->toThrow(RuntimeException::class);
 })->with([
-    ['production', true, 'log', true],
-    ['staging', true, 'array', true],
-    ['local', true, 'log', true],
-    ['production', true, 'smtp', false],
-    ['local', true, 'array', false],
-    ['production', false, 'array', false],
+    ['production', true, 'log', true, true],
+    ['staging', true, 'array', true, true],
+    ['local', true, 'log', true, true],
+    ['production', true, 'smtp', true, true],
+    ['production', true, 'microsoft-graph', false, true],
+    ['local', true, 'microsoft-graph', false, true],
+    ['production', true, 'microsoft-graph', true, false],
+    ['staging', true, 'microsoft-graph', true, false],
+    ['local', true, 'array', false, false],
+    ['production', false, 'array', false, false],
 ]);

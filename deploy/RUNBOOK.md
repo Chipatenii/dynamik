@@ -123,7 +123,7 @@ To try a branch before merging, use its name instead of `main`.
 | Feature | Why | Fix |
 | --- | --- | --- |
 | OTP codes for borrower sign-up | SMS is set to `unconfigured` | Build the ExciteSMS adapter (P1-11) and add its API key to `.env` |
-| Emails, and borrower email codes | Mail is set to `array`, so emails are discarded, and `EMAIL_CODES_ENABLED` is off | Build Microsoft Graph sending (P1-R5), limit the app to the no-reply mailbox (below), add the settings to `.env`, check that a staff password email arrives, then set `EMAIL_CODES_ENABLED=true` and redeploy |
+| Emails, and borrower email codes | Mail is set to `array`, so emails are discarded, and `EMAIL_CODES_ENABLED` is off | Limit the app to the no-reply mailbox (below). In `.env` set `MAIL_MAILER=microsoft-graph`, the three `MICROSOFT_GRAPH_*` settings and `MAIL_FROM_ADDRESS=noreply@dynamik.co.zm`, removing the old `MAIL_HOST`, `MAIL_PORT`, `MAIL_SCHEME`, `MAIL_USERNAME` and `MAIL_PASSWORD` lines. Redeploy, check that a staff password email arrives, then set `EMAIL_CODES_ENABLED=true` and redeploy |
 
 Staff login, the employer portal and the public site work.
 
