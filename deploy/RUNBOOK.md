@@ -123,9 +123,40 @@ To try a branch before merging, use its name instead of `main`.
 | Feature | Why | Fix |
 | --- | --- | --- |
 | OTP codes for borrower sign-up | SMS is set to `unconfigured` | Build the ExciteSMS adapter (P1-11) and add its API key to `.env` |
-| Emails, and borrower email codes | Mail is set to `array`, so emails are discarded, and `EMAIL_CODES_ENABLED` is off | Once Infratel confirms Zambian hosting and SMTP access, set `MAIL_MAILER=smtp` and the other `MAIL_*` settings in `.env`, check that a staff password email arrives, then set `EMAIL_CODES_ENABLED=true` and redeploy |
+| Emails, and borrower email codes | Mail is set to `array`, so emails are discarded, and `EMAIL_CODES_ENABLED` is off | Build Microsoft Graph sending (P1-R5), limit the app to the no-reply mailbox (below), add the settings to `.env`, check that a staff password email arrives, then set `EMAIL_CODES_ENABLED=true` and redeploy |
 
 Staff login, the employer portal and the public site work.
+
+## Limit the app to the no-reply mailbox
+
+Do this once, before the Microsoft client secret goes on any server. Until it is done, the app's key can send as every Dynamik mailbox.
+
+You need an admin login and the two IDs of `Dynamik web app` from **Entra > Enterprise applications** (not App registrations, where the Object ID is a different one).
+
+```powershell
+Install-Module ExchangeOnlineManagement -Scope CurrentUser
+Connect-ExchangeOnline
+
+Set-Mailbox noreply@dynamik.co.zm -CustomAttribute1 "dynamik-app"
+New-ServicePrincipal -AppId <application id> -ObjectId <enterprise application object id> -DisplayName "Dynamik web app"
+New-ManagementScope -Name "Dynamik app mailbox" -RecipientRestrictionFilter "CustomAttribute1 -eq 'dynamik-app'"
+New-ManagementRoleAssignment -App <enterprise application object id> -Role "Application Mail.Send" -CustomResourceScope "Dynamik app mailbox"
+```
+
+If Exchange says the organisation must be customised first, run `Enable-OrganizationCustomization`, wait and try again.
+
+Then **remove the Mail.Send permission in Entra** (App registrations > Dynamik web app > API permissions, revoke the admin consent and remove it). The two add up, so leaving it there cancels the limit.
+
+Check it. The first must show `InScope` as True and the second False:
+
+```powershell
+Test-ServicePrincipalAuthorization -Identity "Dynamik web app" -Resource noreply@dynamik.co.zm | Format-Table
+Test-ServicePrincipalAuthorization -Identity "Dynamik web app" -Resource info@dynamik.co.zm | Format-Table
+```
+
+This check does not see permissions left in Entra, so look there as well. Changes can take from 30 minutes to 2 hours to reach the app.
+
+Client secret expiry date: not recorded yet. Replace the secret before it expires, or all app emails stop.
 
 ## Where things are
 
@@ -146,7 +177,7 @@ Production uses the same paths with `dynamik` instead of `dynamik-staging`.
 
 The server is already set up for production. Before the first `deploy.sh prod`:
 
-1. **Mail and alerts set** in `/data/apps/dynamik/shared/.env`: `MAIL_*`, `ALERT_EMAIL` and `EMAIL_CODES_ENABLED=true`.
+1. **Mail and alerts set** in `/data/apps/dynamik/shared/.env`: the Microsoft Graph mail settings, `ALERT_EMAIL` and `EMAIL_CODES_ENABLED=true`. The app must already be limited to the no-reply mailbox (above).
 2. **SMS working:** the ExciteSMS adapter built, `SMS_DRIVER` set and the API key added. The production deploy runs `php artisan app:check-env` first and stops if anything is missing.
 3. **Nightly backups working:** the `BackupDatabase` job built, and Infratel's backup site details known.
 4. **Uptime monitor** watching `https://dynamik.co.zm/health`.

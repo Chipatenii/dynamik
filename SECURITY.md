@@ -59,7 +59,7 @@ Pest tests for: wrong guard rejected, 2FA required for staff and employer, OTP e
 
 **What to do**
 
-- All secrets (`APP_KEY`, database passwords, the ExciteSMS API key, the Lenco API token, mail password) live only in `.env` on the server. Staging uses its own keys, never production ones.
+- All secrets (`APP_KEY`, database passwords, the ExciteSMS API key, the Lenco API token, the Microsoft Graph client secret) live only in `.env` on the server. Staging uses its own keys, never production ones.
 - `.env` is in `.gitignore`. Commit only `.env.example` with empty values.
 - Read secrets through `config()`, never call `env()` outside `config/*.php`, then run `php artisan config:cache` on deploy.
 - **Never prefix a secret with `VITE_`.** Vite bakes every `VITE_` variable into the public JavaScript bundle.

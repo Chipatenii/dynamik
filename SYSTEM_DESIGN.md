@@ -48,7 +48,7 @@ flowchart LR
     end
 
     SMS["SMS gateway<br/>phone + text only"]
-    MAIL["Infratel Microsoft email (SMTP)<br/>codes and notifications"]
+    MAIL["Microsoft 365 (Graph)<br/>codes and notifications"]
     BK["Infratel backup<br/>in Zambia, nightly"]
 
     B --> N
@@ -522,10 +522,16 @@ OTP codes go out on a separate high-priority queue so a batch of reminders never
 
 - Three login surfaces on separate route groups and guards: `/app` for borrowers, `/employer` for employer users, `/admin` for staff.
 - Borrowers log in with their phone number or confirmed email address and a password (Innocent, 24 Dec 2026), with OTP on sign-up, password reset, new devices and offer acceptance. Staff and employer users must use 2FA.
-- **Borrower email and email codes (Innocent, 22 Dec 2026, P1-R5):** sign-up asks for an email address (required, stored in `users.email`, unique) and confirms the phone and the email with a separate code each, so each one is proven. After that, each borrower code is one code, stored hashed, sent by SMS and by email at the same time; either copy can be entered, and the usual expiry, single use and attempt limits apply to the code, not to each copy. The email holds the code only, like the SMS. Borrower accounts made before this change are asked to add and confirm an email at their next login. Email is sent through Infratel's Microsoft email service by SMTP (Laravel's built-in `smtp` mailer, no new package), from a no-reply mailbox on `dynamik.co.zm`, with the credentials only in the server `.env`.
+- **Borrower email and email codes (Innocent, 22 Dec 2026, P1-R5):** sign-up asks for an email address (required, stored in `users.email`, unique) and confirms the phone and the email with a separate code each, so each one is proven. After that, each borrower code is one code, stored hashed, sent by SMS and by email at the same time; either copy can be entered, and the usual expiry, single use and attempt limits apply to the code, not to each copy. The email holds the code only, like the SMS. Borrower accounts made before this change are asked to add and confirm an email at their next login. Email is sent as described under Email sending below.
+- **Email sending (Innocent, 26 Dec 2026):** every app email goes through Dynamik's Microsoft 365 account (supplied by Infratel) by Microsoft Graph, from `noreply@dynamik.co.zm`. SMTP is not used: the account asks for 2FA at sign-in, which stops password sending, and Microsoft is turning password SMTP off.
+  - The app signs in as its own Entra app registration (`Dynamik web app`) with a tenant ID, client ID and client secret, kept only in the server `.env`. The secret expires, so its expiry date is noted in the runbook and it is replaced before then.
+  - The app may send as `noreply@dynamik.co.zm` only. The limit is set in Exchange Online (RBAC for Applications). The unlimited Entra `Mail.Send` permission must be removed, because the two add up and leaving it would cancel the limit.
+  - Sent emails are not saved in the mailbox's Sent Items, so codes and password links do not pile up there.
+  - Microsoft 365 is not hosted in Zambia. The client approved this for the app's emails (confirmed by Innocent, 26 Dec 2026).
+  - It needs `symfony/microsoft-graph-mailer` and `symfony/http-client` (7.4, both from Symfony, like the mailer Laravel already uses). **Waiting for Innocent's approval; not installed yet.**
 - **Login by phone or email (Innocent, 24 Dec 2026, part of P1-R5):** the login and password reset pages take a mobile number or an email address in one field. Only a confirmed address finds an account. Failed logins count per account, whichever was typed, so an email address gives no extra tries. The reset page shows only what was typed, never the account's other details. Each email address belongs to one account across all three portals, so an employer user who borrows needs a different address for the borrower account.
 - **How a code is made:** each code is worked out from the app key and the challenge's random ID, so the SMS and email jobs send the same code while only its keyed hash is stored. No code is ever in a queue payload, table or log.
-- **Switch:** `EMAIL_CODES_ENABLED` (`identity.email_codes`) is off until question 5 in section 10 is answered. While off, sign-up asks for no email and borrowers log in by phone with SMS codes. The app refuses to start with it on unless mail is sent by SMTP.
+- **Switch:** `EMAIL_CODES_ENABLED` (`identity.email_codes`) is off until Microsoft Graph sending is built, limited to the no-reply mailbox and tested on staging. While off, sign-up asks for no email and borrowers log in by phone with SMS codes. The app refuses to start with it on unless mail is really being sent. The code still accepts only SMTP; that check changes with the Graph work.
 - Staff roles: Admin, Loan officer, Accounts, Viewer. Approving and disbursing are separate permissions, so one person can't do both on the same advance. Admins also manage employers and pricing and suspend accounts; loan officers review documents and confirm or reject accounts.
 - Employer users are scoped by a global query scope on `employer_id`, with a test that tries to read another employer's staff and must fail.
 - Rate limits on login, OTP and application endpoints.
@@ -614,7 +620,6 @@ Everything runs on one Infratel VM hosted in Zambia (Azure Stack Hub, location "
 | 2 | Day numbering for employer alerts and the hold is taken as days after payday (day 4, day 7, day 10), as written in the 11 Dec 2026 email the client agreed to | DYN-CR-003 |
 | 3 | Non-payroll part payments: charges are not recalculated (section 5.11). This was not asked; confirm before building | P2-10 |
 | 4 | Contract end: may the final repayment fall on the contract end date itself? Taken as strictly before until confirmed (`advances.final_repayment_may_fall_on_contract_end`, Innocent, 11 Dec 2026) | P1-C6 |
-| 5 | Infratel's Microsoft email service: confirm the mailboxes are hosted in Zambia and that SMTP sending is allowed for the app's no-reply mailbox (host, port and TLS). Email codes do not go live until both are confirmed | P1-R5 |
 
 ### Resolved
 
@@ -646,7 +651,8 @@ Everything runs on one Infratel VM hosted in Zambia (Azure Stack Hub, location "
 | Interest-only fee | Each interest-only payment also pays, upfront, a new 5% application fee on the amount carried forward (K1,000: K150 + K50 now, K1,150 next due) | 16 and 19 Dec 2026 |
 | Company wording | "Dynamik Credit Solutions Limited is a Digital Financial Services Provider." No licence or registration number shown; "money lender" and "lender" are not used in text users see | 16 and 19 Dec 2026 |
 | Pre-approval form | Per-employer setting. When on, a signed pre-approval form is required with every advance application. The approval process does not change. No charge (section 6.8) | 16 and 19 Dec 2026 |
-| Email login codes | Added to Phase 1 at no charge (P1-R5). Email required at sign-up; every borrower code goes by SMS and email at the same time. Sent through Infratel's Microsoft email service (Innocent). Replaces the 18 Dec 2026 decision to leave it out | 22 Dec 2026 |
+| Email login codes | Added to Phase 1 at no charge (P1-R5). Email required at sign-up; every borrower code goes by SMS and email at the same time. Replaces the 18 Dec 2026 decision to leave it out | 22 Dec 2026 |
+| Email sending and hosting | App emails go through Dynamik's Microsoft 365 account by Microsoft Graph, not SMTP. It is hosted outside Zambia; the client approved this for the app's emails (confirmed by Innocent) | 26 Dec 2026 |
 | Contract expiry | The final repayment must fall before the contract end date the employer gives when reviewing each advance | 10 Dec 2026 |
 | Employee leaves | Employer or Dynamik marks the borrower as Left with a reason; borrowing frozen, repayment still possible; payroll advances recovered from final pay | 10 and 11 Dec 2026 |
 | Eligibility | Everyone on the employer's payroll except staff on probation | 10 Dec 2026 |
