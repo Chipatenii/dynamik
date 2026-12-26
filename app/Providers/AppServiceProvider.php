@@ -25,6 +25,7 @@ use App\Domain\Notifications\Contracts\SmsGateway;
 use App\Domain\Notifications\Gateways\ExciteSmsGateway;
 use App\Domain\Notifications\Gateways\FakeSmsGateway;
 use App\Domain\Notifications\Gateways\LocalScreenSmsGateway;
+use App\Domain\Notifications\Gateways\MicrosoftGraphMail;
 use App\Domain\Notifications\Gateways\UnconfiguredSmsGateway;
 use App\Domain\Payouts\Contracts\PayoutGateway;
 use App\Domain\Payouts\Gateways\ManualPayoutGateway;
@@ -41,6 +42,7 @@ use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Mail\MailManager;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Config;
@@ -52,6 +54,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
 use Spatie\Activitylog\Models\Activity;
+use Symfony\Component\Mailer\Bridge\MicrosoftGraph\Transport\MicrosoftGraphApiTransport;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -84,7 +87,17 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         self::guardSmsDriver((string) $this->app->environment(), self::smsDriver());
-        EmailCodes::guardMailer((string) $this->app->environment(), EmailCodes::enabled(), Config::string('mail.default'));
+        EmailCodes::guardMailer(
+            (string) $this->app->environment(),
+            EmailCodes::enabled(),
+            Config::string('mail.default'),
+            MicrosoftGraphMail::isConfigured(Config::get('mail.mailers.microsoft-graph')),
+        );
+
+        $this->callAfterResolving('mail.manager', fn (MailManager $mail): MailManager => $mail->extend(
+            MicrosoftGraphMail::MAILER,
+            fn (array $config): MicrosoftGraphApiTransport => MicrosoftGraphMail::transport($config),
+        ));
 
         // CLAUDE.md section 9: dates are CarbonImmutable.
         Date::use(CarbonImmutable::class);

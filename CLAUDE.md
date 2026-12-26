@@ -69,6 +69,7 @@ This app holds borrower identity documents, salary data and money balances for a
 | Money maths | `brick/money` and `brick/math` |
 | Roles | `spatie/laravel-permission` |
 | Activity audit | `spatie/laravel-activitylog` |
+| Email | `symfony/microsoft-graph-mailer` and `symfony/http-client` (Microsoft Graph) |
 | PDF / Excel | `barryvdh/laravel-dompdf`, `maatwebsite/excel` |
 | Tests | Pest |
 | Static analysis | Larastan (PHPStan) level 8 |
@@ -152,7 +153,7 @@ The rules below are the minimum. `SECURITY.md` is the full checklist: security h
 14. KYC documents and payslips are stored on the **private** disk only, with random filenames. They are served only through an authorised controller using short-lived signed URLs. Never `public` disk, never a predictable path.
 15. Validate uploads: allowed MIME types (PDF, JPEG, PNG), maximum size, and re-encode images. Never trust the client-supplied filename or extension.
 16. SMS and email messages contain no NRC, account numbers or balances beyond what the borrower needs. OTP SMS and OTP emails contain the code only.
-17. Do not send personal data to any service hosted outside Zambia. Before integrating any third-party service, ask.
+17. Do not send personal data to any service hosted outside Zambia. Before integrating any third-party service, ask. **One exception:** the app's emails go through Dynamik's Microsoft 365 account, which is not hosted in Zambia (approved by the client, confirmed by Innocent on 26 Dec 2026). It covers sending email only, never documents, exports or backups, and rule 16 still limits what an email may say.
 
 ### Secrets and environment
 18. Secrets live only in `.env` on the server. Never commit `.env`, keys, passwords, API tokens or database dumps. Never paste real secrets into code, tests, comments or chat output.
@@ -195,7 +196,7 @@ Only these are confirmed. The formulas are in `SYSTEM_DESIGN.md` section 5. Ever
 - **Offer expiry:** 24 hours.
 - **Late payout (27 Nov 2026):** if payout happens on a later day than the offer was accepted, the charges and repayment schedule are recalculated from the actual payout date. The rates stay as snapshotted. The offer says the figures are final on the day of payout, and if they change, the borrower gets a message with the new amounts when the payout is confirmed (Innocent, 27 Nov 2026).
 - **Notifications:** Dynamik staff are notified at every step of the account and advance flow.
-- **Email login codes (22 Dec 2026, Phase 1, no charge):** borrowers give an email address at sign-up (required) and confirm it with its own code; after that every borrower code (login from a new device, password reset, offer acceptance) goes to the phone by SMS and to the email at the same time, and either copy works. Email goes through Infratel's Microsoft email service by SMTP (`SYSTEM_DESIGN.md` section 8, `PHASES.md` P1-R5).
+- **Email login codes (22 Dec 2026, Phase 1, no charge):** borrowers give an email address at sign-up (required) and confirm it with its own code; after that every borrower code (login from a new device, password reset, offer acceptance) goes to the phone by SMS and to the email at the same time, and either copy works. Email goes through Dynamik's Microsoft 365 account by Microsoft Graph, from `noreply@dynamik.co.zm` (26 Dec 2026, `SYSTEM_DESIGN.md` section 8, `PHASES.md` P1-R5).
 - **KYC:** captured once at registration. Each application needs only the latest 1-month payslip.
 - **Reminders:** 7, 3 and 1 day before each repayment date, and on the day.
 - **SMS provider (4 Dec 2026):** ExciteSMS (Palnet Solutions, Lusaka, hosted in Zambia), behind `SmsGateway`. Sender ID `DYNAMIK`. OTP and transactional messages only, never promotional. Until MTN approves the sender ID, MTN numbers receive nothing; Airtel and Zamtel use a temporary sender name.
@@ -248,7 +249,6 @@ Only these are confirmed. The formulas are in `SYSTEM_DESIGN.md` section 5. Ever
 If a task touches any of these, implement behind config or a clearly named setting, use the default only if Innocent confirms it, and flag it in your summary. Details in `SYSTEM_DESIGN.md` section 10.
 
 1. Lenco live payouts wait for Dynamik's licence.
-2. Email sending: Infratel's Microsoft email service is taken as hosted in Zambia with SMTP sending allowed for the app's mailbox. Confirm both with Infratel before email codes go live (`SYSTEM_DESIGN.md` section 10).
 
 ---
 
