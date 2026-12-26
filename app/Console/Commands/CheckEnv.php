@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Domain\Notifications\Gateways\MicrosoftGraphMail;
 use App\Support\Backup\BackupRunner;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Config;
@@ -79,7 +80,10 @@ final class CheckEnv extends Command
             // Without these the app cannot register borrowers or send their codes.
             'NRC_HASH_KEY must be set' => $this->isSet(Config::get('identity.nrc_hash_key')),
             // Staff password links and alerts go by email (P1-08, P1-12).
-            'MAIL_MAILER must be smtp' => Config::get('mail.default') === 'smtp',
+            'MAIL_MAILER must be microsoft-graph' => Config::get('mail.default') === MicrosoftGraphMail::MAILER,
+            'MICROSOFT_GRAPH settings must be set' => MicrosoftGraphMail::isConfigured(Config::get('mail.mailers.microsoft-graph')),
+            // Microsoft refuses any other sender once the app is limited to this mailbox.
+            'MAIL_FROM_ADDRESS must be noreply@dynamik.co.zm' => Config::get('mail.from.address') === 'noreply@dynamik.co.zm',
             'ALERT_EMAIL must be set' => $this->isSet(Config::get('monitoring.alert_email')),
             // SYSTEM_DESIGN.md section 9: no live site without backups.
             'BACKUP_ENABLED must be true' => Config::get('backup.enabled') === true,

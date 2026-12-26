@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domain\Identity\Support;
 
+use App\Domain\Notifications\Gateways\MicrosoftGraphMail;
 use App\Support\Text;
 use Illuminate\Support\Facades\Config;
 use RuntimeException;
 
 /**
- * The switch for borrower email and email codes (PHASES.md P1-R5). It stays off until
- * Infratel confirms Zambian hosting and SMTP access (SYSTEM_DESIGN.md section 10, question 5).
+ * The switch for borrower email and email codes (PHASES.md P1-R5). It stays off until the
+ * app is limited to the no-reply mailbox and sending is tested (SYSTEM_DESIGN.md section 8).
  * While it is off, borrowers sign up and log in with their mobile number only.
  */
 final class EmailCodes
@@ -35,12 +36,17 @@ final class EmailCodes
      * Codes must never be written to a log or silently thrown away, which would lock every
      * borrower out, so only real sending is allowed outside local development and tests.
      */
-    public static function guardMailer(string $environment, bool $enabled, string $mailer): void
+    public static function guardMailer(string $environment, bool $enabled, string $mailer, bool $graphConfigured): void
     {
-        $allowed = in_array($environment, ['local', 'testing'], true) ? ['smtp', 'array'] : ['smtp'];
+        if (! $enabled) {
+            return;
+        }
 
-        if ($enabled && ! in_array($mailer, $allowed, true)) {
-            throw new RuntimeException('EMAIL_CODES_ENABLED=true needs MAIL_MAILER=smtp.');
+        $sends = $mailer === MicrosoftGraphMail::MAILER && $graphConfigured;
+        $local = in_array($environment, ['local', 'testing'], true) && in_array($mailer, ['smtp', 'array'], true);
+
+        if (! $sends && ! $local) {
+            throw new RuntimeException('EMAIL_CODES_ENABLED=true needs MAIL_MAILER=microsoft-graph and its MICROSOFT_GRAPH settings.');
         }
     }
 }

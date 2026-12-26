@@ -38,8 +38,8 @@ return [
     ],
 
     // PHASES.md P1-R5: borrowers give an email address, get every code by SMS and email, and
-    // can log in with either. Off until Infratel confirms Zambian hosting and SMTP access
-    // (SYSTEM_DESIGN.md section 10, question 5). Needs MAIL_MAILER=smtp on a server.
+    // can log in with either. Off until sending is tested (SYSTEM_DESIGN.md section 8).
+    // Needs MAIL_MAILER=microsoft-graph on a server.
     'email_codes' => (bool) env('EMAIL_CODES_ENABLED', false),
 
     'trusted_device_days' => 90,
