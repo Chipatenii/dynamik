@@ -243,6 +243,12 @@ Route::prefix('admin')->name('admin.')->middleware(NoIndex::class)->group(functi
             Route::post('payout-accounts/{payoutAccount}/verify', [Admin\PayoutController::class, 'verifyAccount'])->name('payout-accounts.verify');
         });
 
+        // Reports (PHASES.md P2-14).
+        Route::middleware(PermissionMiddleware::using('view reports', 'staff'))->group(function (): void {
+            Route::get('reports/{report?}', [Admin\ReportController::class, 'index'])->name('reports.index');
+            Route::get('reports/{report}/download/{format}', [Admin\ReportController::class, 'download'])->middleware('throttle:report-downloads')->name('reports.download');
+        });
+
         Route::get('activity', [Admin\ActivityController::class, 'index'])
             ->middleware(PermissionMiddleware::using('view activity log', 'staff'))
             ->name('activity.index');

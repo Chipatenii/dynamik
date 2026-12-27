@@ -7,7 +7,8 @@ type Option = { label: string; href: string; selected: boolean };
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald';
 
-export function StatusFilter({ options }: { options: Option[] }) {
+// The label says what the options choose between when it is not a status.
+export function StatusFilter({ options, label = layoutText.statusFilter }: { options: Option[]; label?: string }) {
     const sheet = useRef<HTMLDialogElement>(null);
     const active = options.find((option) => option.selected);
     const close = () => {
@@ -25,13 +26,13 @@ export function StatusFilter({ options }: { options: Option[] }) {
                 className={`inline-flex min-h-11 w-full items-center gap-2 rounded-md border border-border bg-white px-4 text-body text-ink @4xl:hidden ${focus}`}
             >
                 <ListFilter className="size-5 shrink-0 text-emerald-dark" aria-hidden="true" />
-                <span>{layoutText.statusFilter}</span>
+                <span>{label}</span>
                 <span className="ml-auto truncate font-semibold">{active?.label}</span>
                 <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
             </button>
             <dialog
                 ref={sheet}
-                aria-label={layoutText.statusFilter}
+                aria-label={label}
                 onClick={(event) => {
                     if (event.target === event.currentTarget) close();
                 }}
@@ -39,7 +40,7 @@ export function StatusFilter({ options }: { options: Option[] }) {
             >
                 <div className="px-4 pb-4">
                     <div className="sticky top-0 flex items-center justify-between border-b border-border bg-white py-2">
-                        <h2 className="text-card-heading">{layoutText.statusFilter}</h2>
+                        <h2 className="text-card-heading">{label}</h2>
                         <button
                             type="button"
                             onClick={close}
@@ -69,7 +70,7 @@ export function StatusFilter({ options }: { options: Option[] }) {
             {options.length > 6 ? (
                 <label className="hidden items-center gap-3 text-body @4xl:inline-flex">
                     <ListFilter aria-hidden="true" className="size-5 text-emerald-dark" />
-                    {layoutText.statusFilter}
+                    {label}
                     <select
                         className={`min-h-11 rounded-md border border-border bg-white px-3 ${focus}`}
                         value={active?.href}
@@ -85,7 +86,7 @@ export function StatusFilter({ options }: { options: Option[] }) {
                     </select>
                 </label>
             ) : (
-                <nav aria-label={layoutText.statusFilter} className="hidden flex-wrap gap-2 @4xl:flex">
+                <nav aria-label={label} className="hidden flex-wrap gap-2 @4xl:flex">
                     {options.map((option) => (
                         <Link
                             key={option.href}

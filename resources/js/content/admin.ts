@@ -22,6 +22,8 @@ export const adminNavText = {
     deductions: 'Deduction lists',
     // PHASES.md P2-E5. Approved by Innocent on 25 December 2026.
     employerHolds: 'Employers on hold',
+    // PHASES.md P2-14. Approved by Innocent on 27 December 2026.
+    reports: 'Reports',
     // Employer self-registration (DYN-CR-002). Approved by Innocent on 14 December 2026.
     employerApplications: 'Employer applications',
     logout: 'Log out',
@@ -142,6 +144,22 @@ export const activityText = {
     after: 'After',
     noValue: 'none',
     empty: 'Nothing has been recorded yet.',
+};
+
+// PHASES.md P2-14. The report names, columns and totals are in lang/en/reports.php, shared with
+// the Excel and PDF files. Waiting for Innocent's approval.
+export const reportsText = {
+    reportLabel: 'Report',
+    fromLabel: 'From',
+    toLabel: 'To',
+    employerLabel: 'Employer',
+    allEmployers: 'All employers',
+    showButton: 'Show report',
+    totalsLabel: 'Totals',
+    downloadExcel: 'Download Excel',
+    downloadPdf: 'Download PDF',
+    tooManyRows: 'There are too many rows for some downloads. Choose a shorter period or one employer.',
+    empty: 'Nothing to show for these filters.',
 };
 
 export const accountsText = {

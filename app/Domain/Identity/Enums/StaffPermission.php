@@ -22,6 +22,8 @@ enum StaffPermission: string
     case ReviewAdvances = 'review advances';
     case RecordPayouts = 'record payouts';
     case RecordRepayments = 'record repayments';
+    // PHASES.md P2-14.
+    case ViewReports = 'view reports';
     // Given to a staff member by an admin, not by a role: the CEO and the COO approve
     // employer applications (SYSTEM_DESIGN.md section 6.6, DYN-CR-002).
     case ApproveEmployers = 'approve employers';

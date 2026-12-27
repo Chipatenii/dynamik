@@ -578,6 +578,24 @@ Both are PDFs made at the moment the borrower taps download, and no copy is stor
 - **Closure letter:** only while the advance is Repaid and its ledger balance is zero, so it is withdrawn as soon as the last repayment is reversed. Issued by Dynamik Credit Solutions Limited with the CEO's name, title and scanned signature, which is kept on the private disk at `advances.signature_path`.
 - **Client approval:** production gives no closure letters until `advances.closure_letter_approved` is true and the signature is on the server. Elsewhere the letter is marked as a draft.
 
+### 6.10 Staff reports (P2-14)
+
+Four reports on screen, each with Excel and PDF downloads. Admin, Accounts and Viewer have the `view reports` permission; loan officers do not (Innocent, 25 Dec 2026).
+
+| Report | Shows | Dates choose by |
+| --- | --- | --- |
+| Disbursements | Advances paid out, with the amount applied for, application fee and amount paid out | Payout date |
+| Collections | Money received from borrowers and from employers. What employers deducted but have not paid over is only a total | Day received, and payday for the deductions |
+| Arrears | Overdue advances as they are now, with the first repayment missed, the overdue amount and the balance | Due date of that first missed repayment. Empty by default |
+| Employer summary | One row per employer: paid out, repaid by borrowers, deducted, paid over, still owed, overpaid, overdue now | Payout date, day received and payday |
+
+- **Sources:** ledger entries and employer balance entries, never a stored balance. Reversed entries are left out with their reversals, so a report for a past period changes if one of its payments is reversed later.
+- **Employers who overpaid one payday:** what they still owe for another is not lowered by it. The two are shown separately.
+- **Deductions waiting for the employer's answer** are not in arrears.
+- **Personal data:** names and employee numbers only. No NRC, phone number, salary or payout account.
+- **Downloads:** made on demand and not stored, at most 10 a minute per person. The row limits are `reports.max_rows`. Each is logged with who, which report, the filters and the number of rows.
+- **Excel:** all text is written as text, so a name can never run as a formula.
+
 ---
 
 ## 7. Background jobs and schedules

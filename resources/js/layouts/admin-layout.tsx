@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import {
     Banknote,
     Building2,
+    ChartColumn,
     ChevronRight,
     CirclePause,
     ClipboardList,
@@ -62,6 +63,13 @@ const navigation: NavItem[] = [
         icon: ClipboardList,
         section: nav.loanGroup,
         permission: 'view advances',
+    },
+    {
+        label: nav.reports,
+        routeName: 'admin.reports.index',
+        icon: ChartColumn,
+        section: nav.loanGroup,
+        permission: 'view reports',
     },
     {
         label: nav.employers,
