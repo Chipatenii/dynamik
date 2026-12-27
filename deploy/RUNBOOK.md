@@ -156,7 +156,7 @@ Test-ServicePrincipalAuthorization -Identity "Dynamik web app" -Resource info@dy
 
 This check does not see permissions left in Entra, so look there as well. Changes can take from 30 minutes to 2 hours to reach the app.
 
-Client secret expiry date: not recorded yet. Replace the secret before it expires, or all app emails stop.
+Client secret expiry date: **26 December 2028** (24 months from 26 December 2026). Replace the secret before then, or all app emails stop.
 
 ## Where things are
 
