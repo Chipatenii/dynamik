@@ -25,6 +25,7 @@ use App\Support\LusakaTime;
 use Brick\Money\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
@@ -78,6 +79,13 @@ final readonly class DisburseAdvance
 
             if ($payout === null) {
                 throw new PayoutRefused('payout_not_waiting');
+            }
+
+            // Two people recording one transfer on different advances wait for each other here.
+            DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ["payout:{$payout->channel->value}:{$reference}"]);
+
+            if (Payout::query()->where('status', PayoutStatus::Confirmed->value)->where('channel', $payout->channel->value)->where('provider_reference', $reference)->exists()) {
+                throw new PayoutRefused('payout_reference_used');
             }
 
             try {

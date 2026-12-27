@@ -367,6 +367,31 @@ it('refuses a payout recorded by someone without the permission, or with an impo
         ->and(fn () => app(DisburseAdvance::class)->handle(accepted($borrower), $accounts, 'MP-1', CarbonImmutable::parse('2026-12-10')))->toThrow(AdvanceTransitionRefused::class);
 });
 
+it('refuses a payout reference already recorded for another advance', function (): void {
+    $accounts = staffMember(StaffRole::Accounts);
+    $first = payingOut(readyBorrower());
+    $second = payingOut(readyBorrower());
+    $day = CarbonImmutable::parse('2026-12-10');
+    app(DisburseAdvance::class)->handle($first, $accounts, 'MP261210.0900.A00001', $day);
+
+    expect(fn () => app(DisburseAdvance::class)->handle($second, $accounts, 'MP261210.0900.A00001', $day))->toThrow(PayoutRefused::class, 'payout_reference_used')
+        ->and($second->refresh()->status)->toBe(AdvanceStatus::PayingOut)
+        ->and(Payout::query()->where('advance_id', $second->id)->sole()->status)->toBe(PayoutStatus::Requested)
+        ->and(LedgerEntry::query()->where('advance_id', $second->id)->count())->toBe(0);
+
+    $page = route('admin.payouts.index');
+    $this->actingAs($accounts, 'staff')->from($page)
+        ->post(route('admin.payouts.confirm', $second), ['reference' => ' MP261210.0900.A00001 ', 'paid_on' => '2026-12-10'])
+        ->assertRedirect($page)
+        ->assertSessionHasErrors(["payout.{$second->id}" => 'A payout with this reference is already recorded. Check the reference and try again.']);
+
+    // The database refuses it too, whatever the code does.
+    expect(fn () => DB::transaction(fn () => DB::table('payouts')->where('advance_id', $second->id)->update(['status' => 'confirmed', 'provider_reference' => 'MP261210.0900.A00001'])))->toThrow(QueryException::class);
+
+    app(DisburseAdvance::class)->handle($second, $accounts, 'MP261210.0900.A00002', $day);
+    expect($second->refresh()->status)->toBe(AdvanceStatus::Active);
+});
+
 it('lets Accounts mark a payout failed, and the borrower tap Get paid again', function (): void {
     $borrower = readyBorrower();
     $advance = payingOut($borrower);

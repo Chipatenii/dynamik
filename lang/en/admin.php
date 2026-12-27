@@ -153,6 +153,8 @@ return [
     'payout_account_checked' => 'The registered name was saved.',
     'payout_account_not_waiting' => 'This number is not waiting to be checked.',
     'payout_not_waiting' => 'This advance has no payout waiting.',
+    // Approved by Innocent on 27 December 2026.
+    'payout_reference_used' => 'A payout with this reference is already recorded. Check the reference and try again.',
     'payout_date_future' => 'The payout date cannot be in the future.',
     'payout_date_before_acceptance' => 'The payout date cannot be before the borrower accepted the offer.',
     'payout_date_after_repayment' => 'The repayment date is not after this payout date. Mark the payout as failed instead.',

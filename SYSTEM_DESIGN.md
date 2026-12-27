@@ -123,7 +123,7 @@ The advance row describes the agreement; the ledger records what actually happen
 | `advance_events` | Every status change | from, to, actor, reason, timestamp |
 | `advance_rule_results` | Each automatic rule run | advance_id, rule, passed, values checked, run_at |
 | `offers` | Offer shown to the borrower | advance_id, charges snapshot, expires_at, accepted_at, OTP verified, IP, device |
-| `payouts` | Each payout attempt | advance_id, idempotency key, channel, provider reference, status, requested_at, confirmed_at, failure reason |
+| `payouts` | Each payout attempt | advance_id, idempotency key, channel, provider reference (unique per channel once confirmed), status, requested_at, confirmed_at, failure reason |
 | `ledger_entries` | Append-only money record | advance_id, entry type, amount, effective date, created_by (empty only for automatic penalties), reverses_entry_id, idempotency key (penalties: advance and date, so a day is never charged twice) |
 | `disbursements` | Payouts | advance_id, amount, channel, external reference, disbursed_at |
 | `repayments` | Money received | advance_id, borrower_id, amount, channel (mobile money, bank transfer or employer deduction), external reference (unique per channel unless reversed), received on, kind (standard, interest only, part of a direct advance, keep or shorten the tenure), what it cleared (charges, penalties, amount borrowed, new application fee), its ledger entries, the new terms it started and the figures before it, recorded by, and who reversed it, when and why |
@@ -496,6 +496,8 @@ Every rule result (pass or fail, with values) is stored on the advance for audit
 | --- | --- |
 | Until the mobile money integration is live | The request goes to the accounts queue. Accounts send the money from Dynamik's mobile money account and record the reference. 24-hour target applies. Accounts also check each new payout number by typing in the name it is registered to (Innocent, 8 December 2026). |
 | After the Lenco account is approved (`PHASES.md` P1-C7) | The `ProcessPayout` job sends the money through Lenco's transfer to mobile money API (MTN, Airtel and Zamtel) and confirms it by webhook. Accounts handle failures only. |
+
+One transfer pays one advance, so a payout reference that is already recorded for another advance is refused (Innocent, 27 December 2026).
 
 The `PayoutGateway` interface is the same in both stages, so the integration replaces the manual adapter without changing advance code.
 
