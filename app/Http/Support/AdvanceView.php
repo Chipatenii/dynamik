@@ -6,6 +6,7 @@ namespace App\Http\Support;
 
 use App\Domain\Applications\Models\Advance;
 use App\Domain\Collections\Models\Instalment;
+use App\Domain\Collections\Models\Repayment;
 use App\Domain\LoanEngine\LoanCalculator;
 use App\Domain\Offers\Models\Offer;
 use App\Support\LusakaTime;
@@ -94,6 +95,22 @@ final class AdvanceView
         }
 
         return $rows;
+    }
+
+    /**
+     * What a repaid advance took in all, and when the last of it was received.
+     *
+     * @return array{amount: string, date: string|null}
+     */
+    public static function repaid(Advance $advance): array
+    {
+        $repayments = Repayment::live($advance->id)->orderBy('received_on')->get(['id', 'amount_ngwee', 'received_on']);
+        $amounts = $repayments->map(static fn (Repayment $repayment): Money => Money::ofMinor($repayment->amount_ngwee, 'ZMW'))->all();
+
+        return [
+            'amount' => MoneyFormatter::format(App::make(LoanCalculator::class)->sum(...$amounts)),
+            'date' => self::date($repayments->last()?->received_on),
+        ];
     }
 
     public static function money(?int $ngwee): ?string

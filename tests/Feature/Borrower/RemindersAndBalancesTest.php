@@ -275,3 +275,27 @@ it('uses the same number of queries however many repayments an advance has', fun
     // One more for the confirmation that now exists.
     expect($count())->toBeLessThanOrEqual($before + 1);
 });
+
+it('shows what was repaid, not the first figures, once an advance is repaid early', function (): void {
+    $advance = directLoan();
+    $borrower = $advance->borrower->user;
+    $page = route('borrower.advances.show', $advance);
+
+    $this->actingAs($borrower, 'borrower')->get($page)->assertInertia(fn ($inertia) => $inertia
+        ->where('repaid', null)
+        ->where('figures.totalRepayment', 'ZMW 1,100.00')
+        ->has('instalments', 1));
+
+    deductionDay('2026-12-15');
+    $wrong = takeMoney($advance, '100', 'MM1');
+    app(ReverseRepayment::class)->handle($wrong, staffMember(StaffRole::Accounts), 'Wrong advance');
+    deductionDay('2026-12-20');
+    takeMoney($advance, '1050', 'MM2');
+
+    // Ten days on, so the first visit has been signed out. A reversed repayment does not count.
+    $this->flushSession();
+    $this->actingAs($borrower, 'borrower')->get($page)->assertInertia(fn ($inertia) => $inertia
+        ->where('advance.status', 'repaid')
+        ->where('repaid', ['amount' => 'ZMW 1,050.00', 'date' => '20 December 2026'])
+        ->where('instalments', []));
+});

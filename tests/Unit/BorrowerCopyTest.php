@@ -252,6 +252,9 @@ it('uses only the listed wording on the borrower screens', function (): void {
         'Your documents',
         'Download statement',
         'Download closure letter',
+        // Shown once an advance is repaid. Approved by Innocent on 27 December 2026.
+        'Total repaid',
+        'Date fully repaid',
         // PHASES.md P2-12. The first four are from CONTENT.md section 11. Approved by Innocent on 25 December 2026.
         'Outstanding balance',
         'Next repayment',

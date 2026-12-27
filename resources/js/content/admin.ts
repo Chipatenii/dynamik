@@ -147,7 +147,7 @@ export const activityText = {
 };
 
 // PHASES.md P2-14. The report names, columns and totals are in lang/en/reports.php, shared with
-// the Excel and PDF files. Waiting for Innocent's approval.
+// the Excel and PDF files. Approved by Innocent on 27 December 2026.
 export const reportsText = {
     reportLabel: 'Report',
     fromLabel: 'From',

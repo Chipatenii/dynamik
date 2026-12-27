@@ -34,6 +34,7 @@ final class AdvanceController extends Controller
         $account = PayoutAccount::query()->where('borrower_id', $advance->borrower_id)->whereNull('replaced_at')->first();
         $codeSent = $request->session()->has(OfferController::sessionKey($advance));
         $paid = in_array($advance->status, [AdvanceStatus::Active, AdvanceStatus::Overdue, AdvanceStatus::Repaid], true);
+        $repaid = $advance->status === AdvanceStatus::Repaid;
 
         return Inertia::render('borrower/advance', [
             'advance' => AdvanceView::summary($advance) + [
@@ -41,7 +42,10 @@ final class AdvanceController extends Controller
             ],
             'offer' => $advance->offer === null ? null : AdvanceView::offer($advance->offer, $advance),
             'figures' => $paid ? AdvanceView::figures($advance) : null,
-            'instalments' => AdvanceView::instalments($advance->instalments),
+            // Once repaid, the first schedule may no longer match what was paid, so what was
+            // paid is shown instead.
+            'instalments' => $repaid ? [] : AdvanceView::instalments($advance->instalments),
+            'repaid' => $repaid ? AdvanceView::repaid($advance) : null,
             'payoutAccount' => $account === null ? null : PayoutAccountView::forBorrower($account),
             // The PDFs to download (PHASES.md P2-12 and P2-16).
             'statement' => AdvanceStatement::isAvailable($advance),

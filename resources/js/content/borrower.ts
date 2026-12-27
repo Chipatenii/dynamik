@@ -290,6 +290,9 @@ export const advanceText = {
     paidHeading: 'Your repayments',
     paidOn: 'Paid on',
     repaymentColumn: 'Repayment',
+    // Shown once an advance is repaid. Approved by Innocent on 27 December 2026.
+    totalRepaid: 'Total repaid',
+    repaidOn: 'Date fully repaid',
     // PHASES.md P2-12 and P2-16. Approved by Innocent on 25 December 2026.
     documentsHeading: 'Your documents',
     statement: 'Download statement',

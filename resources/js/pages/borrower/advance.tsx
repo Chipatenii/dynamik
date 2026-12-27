@@ -25,6 +25,7 @@ type Props = {
     offer: AdvanceFigures | null;
     figures: AdvanceFigures | null;
     instalments: InstalmentRow[];
+    repaid: { amount: string; date: string | null } | null;
     payoutAccount: { provider: string; ending: string; state: PayoutAccountState } | null;
     statement: boolean;
     closureLetter: boolean;
@@ -59,6 +60,21 @@ function Summary({ figures }: { figures: AdvanceFigures }) {
                     figures.payroll ? advanceText.firstRepaymentDate : advanceText.repaymentDate,
                     figures.firstRepaymentDate,
                 ],
+            ]}
+        />
+    );
+}
+
+// Once repaid, what was paid instead of the first figures, which an early repayment changes.
+function RepaidSummary({ figures, repaid }: { figures: AdvanceFigures; repaid: NonNullable<Props['repaid']> }) {
+    return (
+        <FigureList
+            rows={[
+                [advanceText.amount, figures.amount],
+                [advanceText.applicationFee, figures.applicationFee],
+                [advanceText.youReceive, figures.youReceive],
+                [advanceText.totalRepaid, repaid.amount],
+                [advanceText.repaidOn, repaid.date],
             ]}
         />
     );
@@ -299,7 +315,11 @@ export default function Advance(props: Props) {
                                 <p className="text-body text-ink">
                                     <span className="font-semibold">{advanceText.paidOn}</span> {figures.payoutDate}
                                 </p>
-                                <Summary figures={figures} />
+                                {props.repaid === null ? (
+                                    <Summary figures={figures} />
+                                ) : (
+                                    <RepaidSummary figures={figures} repaid={props.repaid} />
+                                )}
                                 {(status === 'active' || status === 'overdue') && (
                                     <ButtonLink href={route('borrower.advances.repay', advance.id)}>
                                         {repayText.button}
