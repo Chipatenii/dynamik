@@ -17,6 +17,9 @@ export default function ResponsibleLending() {
     return (
         <PublicLayout title={pageNames.responsibleLending}>
             <PageIntro
+                groupPhoto
+                tone="sky"
+                layout="compact"
                 pageName={pageNames.responsibleLending}
                 heading={responsibleLending.heading}
                 image="/images/responsible-lending.webp"
@@ -24,11 +27,11 @@ export default function ResponsibleLending() {
                 <p>{about.company[2]}</p>
             </PageIntro>
 
-            <PageSection>
+            <PageSection spacious>
                 <div className="mx-auto max-w-3xl">
                     {responsibleLending.commitments.map((commitment, index) => (
                         <details key={commitment.title} open={index === 0} className="group border-b border-border">
-                            <summary className="flex min-h-11 list-none items-center justify-between gap-4 rounded-sm py-4 text-card-heading text-ink group-open:text-emerald-dark hover:text-emerald-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald">
+                            <summary className="flex min-h-11 list-none items-center justify-between gap-4 rounded-sm py-6 text-card-heading text-ink group-open:text-emerald-dark hover:text-emerald-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald">
                                 {questions[index] ?? commitment.title}
                                 <ChevronDown
                                     aria-hidden="true"

@@ -1,4 +1,95 @@
 @layer components {
+    /* On phones the curve follows the sweep of the mark, below the faces. */
+    .public-photo {
+        height: min(58vw, 24rem);
+        clip-path: ellipse(182% 100% at 0 0);
+    }
+
+    .public-photo img {
+        width: 100%;
+        object-position: 50% 10%;
+        clip-path: ellipse(165% 99% at 0 0);
+    }
+
+    .public-group-photo img {
+        object-position: 50% 36%;
+    }
+
+    .public-feature .public-photo {
+        height: min(66vw, 28rem);
+    }
+
+    .public-compact .public-photo {
+        height: min(46vw, 20rem);
+    }
+
+    .public-intro h1 {
+        font-size: clamp(2rem, 8.8vw, 2.5rem);
+        line-height: 1.12;
+    }
+
+    .public-feature h1 {
+        font-size: clamp(2.125rem, 9.6vw, 3.5rem);
+        color: var(--color-emerald-dark);
+    }
+
+    .public-feature h1::first-line {
+        color: var(--color-ink);
+    }
+
+    @media (min-width: 64rem) {
+        .public-intro-copy {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-height: clamp(24rem, 32vw, 32rem);
+        }
+
+        .public-feature .public-intro-copy {
+            min-height: clamp(28rem, 38vw, 38rem);
+        }
+
+        .public-compact .public-intro-copy {
+            min-height: clamp(20rem, 27vw, 28rem);
+        }
+
+        /* Feather the left edge of the scene into a solid reading area. */
+        .public-intro .public-photo {
+            position: absolute;
+            inset: 0;
+            height: 100%;
+            clip-path: none;
+        }
+
+        .public-photo img {
+            width: 70%;
+            margin-left: auto;
+            clip-path: none;
+            mask-image: linear-gradient(
+                to right,
+                transparent,
+                color-mix(in srgb, var(--color-ink) 20%, transparent) 25%,
+                var(--color-ink) 52%
+            );
+        }
+
+        .public-group-photo img {
+            width: 60%;
+            object-position: center;
+            mask-image: linear-gradient(to right, transparent 5%, var(--color-ink) 28%);
+        }
+
+        .public-intro h1,
+        .public-feature h1::first-line {
+            color: var(--color-white);
+        }
+
+        .public-feature h1 {
+            color: var(--color-emerald-tint);
+            font-size: clamp(2.5rem, 3.5vw, 3rem);
+        }
+    }
+
     .public-site :is(button:enabled, summary) {
         cursor: pointer;
     }
@@ -81,5 +172,12 @@
     from {
         opacity: 0.65;
         transform: translateY(4px);
+    }
+}
+
+@layer utilities {
+    .public-intro .public-action:first-child,
+    #loan-estimator button[type='submit'] {
+        min-height: 3.25rem;
     }
 }

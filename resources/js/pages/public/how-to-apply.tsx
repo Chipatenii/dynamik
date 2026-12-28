@@ -9,13 +9,15 @@ export default function HowToApply() {
     return (
         <PublicLayout title={pageNames.howToApply}>
             <PageIntro
+                tone="mint"
+                layout="compact"
                 pageName={pageNames.howToApply}
                 heading={howToApply.heading}
                 image="/images/how-to-apply.webp"
                 actions={
                     <>
                         <ButtonLink href={route('borrower.register')}>{howToApply.button}</ButtonLink>
-                        <ButtonLink href={route('borrower.login')} variant="secondary">
+                        <ButtonLink href={route('borrower.login')} variant="text">
                             {registerText.loginLink}
                         </ButtonLink>
                     </>
@@ -24,7 +26,7 @@ export default function HowToApply() {
                 <p>{salaryAdvances.text}</p>
             </PageIntro>
 
-            <PageSection>
+            <PageSection spacious>
                 <ol
                     role="list"
                     aria-label={pageNames.howToApply}
@@ -33,7 +35,7 @@ export default function HowToApply() {
                     {howToApply.steps.map((step, index) => (
                         <li
                             key={step.title}
-                            className="relative flex gap-4 pb-6 last:pb-0 lg:row-span-3 lg:grid lg:grid-rows-subgrid lg:pr-6 lg:pb-0 lg:last:pr-0"
+                            className="relative flex gap-4 pb-8 last:pb-0 lg:row-span-3 lg:grid lg:grid-rows-subgrid lg:pr-6 lg:pb-0 lg:last:pr-0"
                         >
                             {index < howToApply.steps.length - 1 && (
                                 <span
@@ -43,7 +45,7 @@ export default function HowToApply() {
                             )}
                             <span
                                 aria-hidden="true"
-                                className="flex size-12 shrink-0 items-center justify-center rounded-md bg-emerald-tint text-section-heading text-emerald-dark tabular-nums"
+                                className="flex size-12 shrink-0 items-center justify-center rounded-md bg-emerald text-section-heading text-white tabular-nums"
                             >
                                 {index + 1}
                             </span>

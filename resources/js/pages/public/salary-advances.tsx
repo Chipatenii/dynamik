@@ -33,6 +33,7 @@ export default function SalaryAdvances({ estimator }: Props) {
     return (
         <PublicLayout title={pageNames.salaryAdvances}>
             <PageIntro
+                layout="compact"
                 pageName={pageNames.salaryAdvances}
                 heading={salaryAdvances.heading}
                 image="/images/salary-advance.webp"
@@ -42,17 +43,19 @@ export default function SalaryAdvances({ estimator }: Props) {
                             <Calculator aria-hidden="true" className="size-4 shrink-0" />
                             {comparisonText.estimate}
                         </ButtonLink>
-                        <ButtonLink href={route('borrower.register')} variant="secondary">
+                        <ButtonLink href={route('borrower.register')} variant="text">
                             {salaryAdvances.button}
                         </ButtonLink>
                     </>
                 }
             >
                 <p>{salaryAdvances.text}</p>
-                <FactList facts={salaryAdvances.facts} compact />
             </PageIntro>
 
-            <PageSection>
+            <PageSection spacious>
+                <div className="mb-8">
+                    <FactList facts={salaryAdvances.facts} compact />
+                </div>
                 <ProductComparison
                     label={salaryAdvances.howYouRepayLabel}
                     options={options}
@@ -63,7 +66,7 @@ export default function SalaryAdvances({ estimator }: Props) {
                 />
             </PageSection>
 
-            <PageSection tone="surface" id="loan-estimator" labelledBy="loan-estimator-heading">
+            <PageSection spacious tone="tint" id="loan-estimator" labelledBy="loan-estimator-heading">
                 <h2 id="loan-estimator-heading" className="text-section-heading text-ink">
                     {estimatorText.heading}
                 </h2>

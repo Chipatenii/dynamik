@@ -80,7 +80,7 @@ function Copyright() {
     }, []);
 
     return (
-        <p className="mx-auto max-w-6xl px-4 py-4 text-caption text-ink-muted md:px-6">
+        <p className="mx-auto max-w-6xl px-6 py-4 text-caption text-ink-muted">
             © {year} {company.registeredName}
         </p>
     );
@@ -261,8 +261,11 @@ export default function PublicLayout({ title, children }: { title: string; child
             </a>
 
             <header className="relative z-10 border-b border-border bg-white">
-                <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 md:px-6">
-                    <Link href={route('home')} className={`inline-flex shrink-0 rounded-sm py-4 ${focusRing}`}>
+                <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-6">
+                    <Link
+                        href={route('home')}
+                        className={`inline-flex shrink-0 rounded-sm py-3.5 lg:py-4 ${focusRing}`}
+                    >
                         <LogoLockup title={company.registeredName} />
                     </Link>
 
@@ -334,7 +337,7 @@ export default function PublicLayout({ title, children }: { title: string; child
                         <Link
                             href={route('home')}
                             onClick={closeMenu}
-                            className={`inline-flex shrink-0 rounded-sm py-4 ${focusRing}`}
+                            className={`inline-flex shrink-0 rounded-sm py-3.5 lg:py-4 ${focusRing}`}
                         >
                             <LogoLockup title={company.registeredName} />
                         </Link>
@@ -389,7 +392,7 @@ export default function PublicLayout({ title, children }: { title: string; child
             </main>
 
             <footer className="border-t border-border bg-emerald-tint">
-                <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 text-body text-ink md:grid-cols-2 md:gap-8 md:px-6 md:py-12">
+                <div className="mx-auto grid max-w-6xl gap-8 px-6 py-12 text-body text-ink md:grid-cols-2">
                     <div className="space-y-2">
                         <p className="font-bold">{company.registeredName}</p>
                         <p>{company.description}</p>

@@ -16,12 +16,13 @@ export default function Home() {
     return (
         <PublicLayout title={appName}>
             <PageIntro
+                layout="feature"
                 heading={home.heading}
                 image="/images/salary-advance.webp"
                 actions={
                     <>
                         <ButtonLink href={route('borrower.register')}>{home.primaryButton}</ButtonLink>
-                        <ButtonLink href="#our-lending-approach" variant="secondary">
+                        <ButtonLink href="#our-lending-approach" variant="text">
                             {home.secondaryButton}
                         </ButtonLink>
                     </>
@@ -30,25 +31,28 @@ export default function Home() {
                 <p>{home.text}</p>
             </PageIntro>
 
-            <PageSection id="our-lending-approach" labelledBy="lending-approach-heading">
+            <PageSection spacious tone="tint" id="our-lending-approach" labelledBy="lending-approach-heading">
                 <h2 id="lending-approach-heading" className="text-section-heading text-balance text-ink">
                     {lendingApproach.heading}
                 </h2>
                 <p className="mt-3 max-w-2xl text-body text-pretty text-ink-muted">{lendingApproach.text}</p>
-                <ul role="list" className="mt-6 grid gap-4 md:grid-cols-2 md:gap-6">
+                <ul role="list" className="mt-8 grid gap-8 md:grid-cols-2 md:gap-12">
                     {products.map((product) => (
                         <li key={product.routeName}>
                             <Link
                                 href={route(product.routeName)}
                                 aria-labelledby={product.routeName}
                                 aria-describedby={`${product.routeName}-description`}
-                                className="group block h-full rounded-lg border border-border bg-white p-4 hover:border-emerald hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald motion-safe:transition-colors sm:p-6"
+                                className="group block h-full rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
                             >
                                 <div className="flex items-center gap-3">
-                                    <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-md bg-sky-tint text-emerald-dark">
+                                    <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-md bg-white text-emerald-dark">
                                         <product.icon aria-hidden="true" className="size-5" />
                                     </span>
-                                    <h3 id={product.routeName} className="text-card-heading text-emerald-dark">
+                                    <h3
+                                        id={product.routeName}
+                                        className="text-section-heading text-emerald-dark underline-offset-4 group-hover:underline"
+                                    >
                                         {product.title}
                                     </h3>
                                     <ChevronRight
@@ -58,7 +62,7 @@ export default function Home() {
                                 </div>
                                 <p
                                     id={`${product.routeName}-description`}
-                                    className="mt-4 text-body text-pretty text-ink"
+                                    className="mt-3 max-w-md text-body text-pretty text-ink"
                                 >
                                     {product.text}
                                 </p>
@@ -67,7 +71,7 @@ export default function Home() {
                     ))}
                 </ul>
             </PageSection>
-            <PageSection tone="surface" labelledBy="approach-details">
+            <PageSection spacious labelledBy="approach-details">
                 <div className="grid gap-4 md:grid-cols-3 md:gap-8">
                     <h2 id="approach-details" className="text-section-heading text-balance">
                         {pageNames.lendingApproach}

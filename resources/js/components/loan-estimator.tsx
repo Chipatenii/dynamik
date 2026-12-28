@@ -19,7 +19,7 @@ const directTitle = salaryAdvances.options[1]?.title ?? '';
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald';
 
 function fieldStyle(error: string | undefined): string {
-    return `mt-2 block h-11 w-full min-w-0 rounded-sm border bg-white px-3 text-body text-ink ${focusRing} ${
+    return `mt-2 block h-12 w-full min-w-0 rounded-sm border bg-white px-3 text-body text-ink ${focusRing} ${
         error === undefined ? 'border-border' : 'border-danger'
     }`;
 }
@@ -115,17 +115,17 @@ export function LoanEstimator({ model, earliestDate, latestDate, maxTenureMonths
                 <FieldError id={`${id}-type-error`} error={errors.repayment_type} />
             </fieldset>
 
-            <div className={`mt-6 grid gap-4 sm:gap-6 ${payroll ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
+            <div className={`mt-6 grid gap-6 ${payroll ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
                 <div>
                     <label htmlFor={`${id}-amount`} className="block text-body text-ink">
                         {estimatorText.amountLabel}
                     </label>
-                    {/* The border sits on the input itself, so the input is the full 44 px touch target
+                    {/* The border sits on the input itself, so the input is the full 48 px touch target
                         (BRAND_UI.md section 5) and lines up with the selects beside it. */}
                     <div className="mt-2 flex rounded-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-emerald">
                         <span
                             id={`${id}-currency`}
-                            className={`flex h-11 items-center rounded-l-sm border border-r-0 bg-white px-3 text-body text-ink-muted ${
+                            className={`flex h-12 items-center rounded-l-sm border border-r-0 bg-white px-3 text-body text-ink-muted ${
                                 errors.amount === undefined ? 'border-border' : 'border-danger'
                             }`}
                         >
@@ -142,7 +142,7 @@ export function LoanEstimator({ model, earliestDate, latestDate, maxTenureMonths
                             }}
                             aria-invalid={errors.amount !== undefined}
                             aria-describedby={`${id}-currency${errors.amount === undefined ? '' : ` ${id}-amount-error`}`}
-                            className={`h-11 w-full min-w-0 rounded-r-sm border bg-white px-3 text-body text-ink tabular-nums focus:outline-none ${
+                            className={`h-12 w-full min-w-0 rounded-r-sm border bg-white px-3 text-body text-ink tabular-nums focus:outline-none ${
                                 errors.amount === undefined ? 'border-border' : 'border-danger'
                             }`}
                         />

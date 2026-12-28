@@ -7,7 +7,7 @@ type Fact = {
 
 export function FactList({ facts, compact = false }: { facts: Fact[]; compact?: boolean }) {
     return (
-        <dl className={`grid gap-4 ${compact ? 'grid-cols-2' : 'sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2'}`}>
+        <dl className={`grid gap-6 ${compact ? 'grid-cols-2' : 'sm:grid-cols-2'}`}>
             {facts.map((fact, index) => {
                 const Icon = index === 0 ? Wallet : Clock3;
                 return (
@@ -17,7 +17,7 @@ export function FactList({ facts, compact = false }: { facts: Fact[]; compact?: 
                             {fact.label}
                         </dt>
                         <dd
-                            className={`mt-1 text-pretty ${compact ? 'text-card-heading text-emerald-dark' : 'text-body text-ink'}`}
+                            className={`mt-2 text-pretty ${compact ? 'text-card-heading text-emerald-dark md:text-section-heading' : 'text-body text-ink'}`}
                         >
                             {fact.value}
                         </dd>

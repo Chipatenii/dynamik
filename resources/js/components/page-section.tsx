@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 type Props = {
     tone?: 'white' | 'surface' | 'tint';
     compact?: boolean;
+    spacious?: boolean;
     id?: string;
     labelledBy?: string;
     children: ReactNode;
@@ -14,13 +15,16 @@ const tones = {
     tint: 'bg-emerald-tint',
 };
 
-// Full-width band with the page gutters from BRAND_UI.md section 5: 16 px on mobile, 24 px on desktop.
-export function PageSection({ tone = 'white', compact = false, id, labelledBy, children }: Props) {
+// Marketing sections have more room than account and portal screens.
+export function PageSection({ tone = 'white', compact = false, spacious = false, id, labelledBy, children }: Props) {
+    const spacing = spacious
+        ? 'px-6 py-12 lg:py-16'
+        : compact
+          ? 'px-4 py-6 md:px-6 md:py-8'
+          : 'px-4 py-8 md:px-6 md:py-12';
     return (
         <section id={id} aria-labelledby={labelledBy} className={`${tones[tone]} scroll-mt-4`}>
-            <div className={`mx-auto max-w-6xl px-4 md:px-6 ${compact ? 'py-6 md:py-8' : 'py-8 md:py-12'}`}>
-                {children}
-            </div>
+            <div className={`mx-auto max-w-6xl ${spacing}`}>{children}</div>
         </section>
     );
 }

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 type Props = {
     href: string;
-    variant?: 'primary' | 'secondary';
+    variant?: 'primary' | 'secondary' | 'text';
     children: ReactNode;
 };
 
@@ -13,6 +13,7 @@ const base =
 // BRAND_UI.md section 5, Buttons.
 const variants = {
     primary: 'border-emerald bg-emerald text-white hover:border-emerald-dark hover:bg-emerald-dark',
+    text: 'border-transparent text-emerald-dark underline decoration-1 underline-offset-4 hover:decoration-2 sm:px-0 lg:text-white',
     secondary: 'border-emerald bg-white text-emerald hover:border-emerald-dark hover:text-emerald-dark',
 };
 

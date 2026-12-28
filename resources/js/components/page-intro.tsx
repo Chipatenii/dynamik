@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { PageSection } from '@/components/page-section';
 
 type Props = {
-    tone?: 'white' | 'tint' | 'surface';
+    tone?: 'white' | 'mint' | 'sky';
+    layout?: 'feature' | 'standard' | 'compact';
+    groupPhoto?: boolean;
     pageName?: string;
     heading: string;
     children?: ReactNode;
@@ -10,34 +11,56 @@ type Props = {
     image: string;
 };
 
-// Keep text and actions first in reading order. The phone image has a height
-// ceiling so it cannot push the next section a full screen away on a tablet.
-export function PageIntro({ tone = 'tint', pageName, heading, children, actions, image }: Props) {
+const tones = { white: 'bg-white', mint: 'bg-emerald-tint', sky: 'bg-sky-tint' };
+const layouts = {
+    feature: 'public-feature',
+    standard: '',
+    compact: 'public-compact',
+};
+
+export function PageIntro({
+    tone = 'white',
+    layout = 'standard',
+    groupPhoto = false,
+    pageName,
+    heading,
+    children,
+    actions,
+    image,
+}: Props) {
     const photo = image.slice(image.lastIndexOf('/') + 1);
     return (
-        <PageSection tone={tone}>
-            <div className="grid items-center gap-6 md:grid-cols-2 md:gap-8 xl:gap-12">
-                <div className="min-w-0">
-                    <h1 className="text-page-title text-balance text-ink">
-                        {pageName && <span className="sr-only">{pageName} </span>}
-                        {heading}
-                    </h1>
-                    {children !== undefined && (
-                        <div className="mt-4 max-w-xl space-y-4 text-body text-pretty text-ink">{children}</div>
-                    )}
-                    {actions && <div className="mt-6 flex flex-wrap items-center gap-3">{actions}</div>}
-                </div>
+        <section className={`public-intro relative ${tones[tone]} ${layouts[layout]}`}>
+            <div className={`public-photo bg-sky lg:bg-ink ${groupPhoto ? 'public-group-photo' : ''}`}>
                 <img
                     src={image}
                     srcSet={`/images/480/${photo} 480w, /images/768/${photo} 768w, ${image} 1200w`}
-                    sizes="(min-width: 80rem) 528px, (min-width: 72rem) 536px, (min-width: 48rem) calc(50vw - 40px), calc(100vw - 32px)"
+                    sizes={groupPhoto ? '(min-width: 64rem) 60vw, 100vw' : '(min-width: 64rem) 70vw, 100vw'}
                     alt=""
                     width={1200}
                     height={800}
                     fetchPriority="high"
-                    className="block aspect-3/2 max-h-64 w-full rounded-lg bg-surface object-cover object-top md:max-h-96 md:object-center"
+                    className="block h-full object-cover"
                 />
             </div>
-        </PageSection>
+            <div className="mx-auto max-w-6xl px-6">
+                <div className="public-intro-copy relative mx-auto max-w-xl pt-6 pb-8 lg:mx-0 lg:w-5/12 lg:py-16">
+                    <h1 className="font-bold tracking-tight text-balance">
+                        {pageName && <span className="sr-only">{pageName} </span>}
+                        {heading}
+                    </h1>
+                    {children && (
+                        <div className="mt-4 space-y-4 text-body text-pretty text-ink-muted lg:text-white">
+                            {children}
+                        </div>
+                    )}
+                    {actions && (
+                        <div className="mt-6 flex flex-col items-center gap-2 sm:flex-row sm:gap-6 lg:flex-wrap lg:gap-y-2 lg:*:focus-visible:outline-white">
+                            {actions}
+                        </div>
+                    )}
+                </div>
+            </div>
+        </section>
     );
 }

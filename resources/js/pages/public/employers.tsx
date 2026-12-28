@@ -17,6 +17,8 @@ export default function Employers() {
     return (
         <PublicLayout title={pageNames.employers}>
             <PageIntro
+                groupPhoto
+                tone="sky"
                 pageName={pageNames.employers}
                 heading={employers.heading}
                 image="/images/employer-partnerships.webp"
@@ -25,12 +27,12 @@ export default function Employers() {
                 <p>{employers.text}</p>
             </PageIntro>
 
-            <PageSection>
-                <div className="grid gap-6 md:grid-cols-3 md:gap-8 lg:gap-12">
+            <PageSection spacious>
+                <div className="grid gap-8 lg:grid-cols-3 lg:gap-12">
                     {groups.map((group) => (
                         <article key={group.title}>
-                            <h2 className="flex items-center gap-3 text-card-heading text-ink">
-                                <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-md bg-sky-tint text-emerald-dark">
+                            <h2 className="flex items-center gap-3 text-section-heading text-ink">
+                                <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-md bg-emerald-tint text-emerald-dark">
                                     <group.icon aria-hidden="true" className="size-5" />
                                 </span>
                                 {group.title}

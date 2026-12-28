@@ -10,20 +10,25 @@ export default function About() {
     return (
         <PublicLayout title={pageNames.about}>
             <PageIntro
-                tone="white"
+                groupPhoto
+                tone="sky"
                 pageName={pageNames.about}
                 heading={about.companyHeading}
                 image="/images/about-team.webp"
             >
                 <p>{products}</p>
-                <p>{background}</p>
-                <p className="flex items-start gap-2 text-ink-muted">
-                    <MapPin aria-hidden="true" className="mt-1 size-4 shrink-0 text-emerald-dark" />
-                    {company.address}
-                </p>
             </PageIntro>
+            <PageSection spacious>
+                <div className="mx-auto max-w-3xl space-y-6">
+                    <p className="text-body text-pretty">{background}</p>
+                    <p className="flex items-start gap-2 text-ink-muted">
+                        <MapPin aria-hidden="true" className="mt-1 size-4 shrink-0 text-emerald-dark" />
+                        {company.address}
+                    </p>
+                </div>
+            </PageSection>
 
-            <PageSection tone="surface" labelledBy="principles-heading">
+            <PageSection spacious tone="tint" labelledBy="principles-heading">
                 <div className="grid items-start gap-8 md:grid-cols-2 lg:gap-16">
                     <div>
                         <h2 id="principles-heading" className="text-section-heading text-balance">
@@ -48,7 +53,7 @@ export default function About() {
                 </div>
             </PageSection>
 
-            <PageSection labelledBy="leadership-heading">
+            <PageSection spacious labelledBy="leadership-heading">
                 <h2 id="leadership-heading" className="text-section-heading text-balance">
                     {about.leadershipHeading}
                 </h2>

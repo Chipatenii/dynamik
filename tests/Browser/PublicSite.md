@@ -10,6 +10,13 @@ Use a local build with a test database and synthetic inputs. Run `node --test te
 4. Choose Direct settlement in the comparison. The form should retain the amount and ask for a date. Calculate and change the date. Check the results clear and the single-payment quote omits monthly repayment. Change the method in the form and check that the comparison follows.
 5. Delay a successful reply. Edit the amount while the request is pending and submit the new value. Release the first reply last. Only the second result should be visible. Repeat with a delayed validation error and a failed request. Check that retry works.
 
+## Wide photography and reading order
+
+- On every public introduction, resize from 1024 px to 390 px and back. On phones and tablets the photograph should reach both edges above the text. Check the sky-blue curve clears faces, especially on the group photographs. On larger screens check the title, description and actions stay readable against the dark part of the scene.
+- On Home, check the primary action opens borrower registration and **See our loans** jumps to the two product links. On How to apply, check **Log in** is still keyboard accessible after **Create your account**.
+- On Salary advances, check **Estimate charges** jumps directly to the form. After calculating, switch the method in the comparison above the form. The required document button must stay in place, even when the totals disappear.
+- On Contact, verify both phone numbers and the email are visible at 390 by 844 px and remain separate links.
+
 ## Layout and input
 
 - Review Home, Salary advances, Collateral-backed loans, How to apply, Employers, Contact, Responsible lending and About us. Use 320, 360, 390, 430, 768, 1023, 1024, 1366 and 1440 px, plus a tall 1366 by 1900 viewport. Check text wrapping, horizontal overflow and the transition across 1024 px.
