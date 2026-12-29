@@ -13,6 +13,7 @@ use App\Domain\Identity\Otp\OtpSms;
 use App\Domain\Identity\Support\BorrowerAccounts;
 use App\Domain\Notifications\Jobs\SendEmail;
 use App\Domain\Notifications\Jobs\SendSms;
+use App\Domain\Notifications\Support\SmsHealth;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -29,16 +30,25 @@ final class RequestOtp
      * A code to the mobile number and, once the account has a confirmed email address, the
      * same code to that address at the same time (PHASES.md P1-R5). Both count as one code.
      *
+     * It goes by email only while SMS is failing, or when the account's number is not confirmed.
+     *
      * @throws OtpThrottled
      */
     public function handle(OtpPurpose $purpose, string $phone, ?int $userId, string $visitor, bool $deliver = true): OtpChallenge
     {
         $this->limit([$phone], $phone, $visitor);
 
-        $email = $deliver && $userId !== null ? BorrowerAccounts::find($userId)?->emailForCodes() : null;
-        $challenge = $this->challenges->create($purpose, $phone, $userId, $deliver, $email);
+        $user = $deliver && $userId !== null ? BorrowerAccounts::find($userId) : null;
+        $email = $user?->emailForCodes();
+        $smsTo = $user === null ? $phone : $user->phoneForSms();
 
-        if ($deliver) {
+        if ($email !== null && SmsHealth::paused()) {
+            $smsTo = null;
+        }
+
+        $challenge = $this->challenges->create($purpose, $smsTo, $userId, $deliver, $email);
+
+        if ($deliver && $smsTo !== null) {
             SendSms::dispatch(new OtpSms($challenge->id))->onQueue(Config::string('sms.otp_queue'));
         }
 
@@ -52,7 +62,7 @@ final class RequestOtp
     /**
      * A code to an email address only, to prove the borrower owns it. It counts towards the
      * mobile number's limit too (SECURITY.md item 7), and has its own wait between codes, so
-     * it can follow the SMS code straight away.
+     * it can go out together with the SMS code.
      *
      * @throws OtpThrottled
      */
@@ -62,6 +72,22 @@ final class RequestOtp
 
         $challenge = $this->challenges->create(OtpPurpose::EmailConfirmation, null, $userId, true, $email);
         SendEmail::dispatch(new OtpEmail($challenge->id))->onQueue(Config::string('sms.otp_queue'));
+
+        return $challenge;
+    }
+
+    /**
+     * A code to a mobile number only, to prove the borrower owns it (Innocent, 29 Dec 2026).
+     *
+     * @param  int|null  $userId  Null at sign-up, when the account does not exist yet.
+     *
+     * @throws OtpThrottled
+     */
+    public function confirmPhone(string $phone, ?int $userId, string $visitor): OtpChallenge
+    {
+        $this->limit([$phone], $phone, $visitor);
+        $challenge = $this->challenges->create(OtpPurpose::PhoneConfirmation, $phone, $userId, true);
+        SendSms::dispatch(new OtpSms($challenge->id))->onQueue(Config::string('sms.otp_queue'));
 
         return $challenge;
     }

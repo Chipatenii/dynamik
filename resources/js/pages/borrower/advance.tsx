@@ -12,6 +12,7 @@ import { PageSection } from '@/components/page-section';
 import { StatusBadge } from '@/components/status-badge';
 import { advanceText, offerConfirmText, repayText, verifyText } from '@/content/borrower';
 import BorrowerLayout from '@/layouts/borrower-layout';
+import { useCodeWait } from '@/lib/use-code-wait';
 import {
     type AdvanceFigures,
     type AdvanceSummary,
@@ -92,6 +93,8 @@ function AcceptOffer({
 }) {
     const id = useId();
     const { errors } = usePage().props;
+    const { waiting, live } = useCodeWait();
+    const codeError = live(errors.code);
     const send = useForm({});
     const accept = useForm({ code: '' });
     const reject = useForm({});
@@ -122,7 +125,8 @@ function AcceptOffer({
                         onChange={(value) => {
                             accept.setData('code', value);
                         }}
-                        error={accept.errors.code}
+                        // From both the check and asking for a new code.
+                        error={errors.code}
                         autoComplete="one-time-code"
                         inputMode="numeric"
                         maxLength={6}
@@ -130,9 +134,13 @@ function AcceptOffer({
                     <SubmitButton processing={accept.processing}>{advanceText.accept}</SubmitButton>
                 </form>
             )}
-            {!codeSent && errors.code !== undefined && (
-                <p role="alert" className="text-body text-danger">
-                    {errors.code}
+            {!codeSent && codeError !== undefined && (
+                <p className="text-body text-danger">
+                    {/* Read out once, not again at every second of a countdown. */}
+                    <span role="alert" className="sr-only">
+                        {errors.code}
+                    </span>
+                    <span aria-hidden="true">{codeError}</span>
                 </p>
             )}
             <FormActions>
@@ -142,7 +150,11 @@ function AcceptOffer({
                         send.post(route('borrower.advances.offer.code', advanceId), { preserveScroll: true });
                     }}
                 >
-                    <SubmitButton processing={send.processing} variant={codeSent ? 'secondary' : 'primary'}>
+                    <SubmitButton
+                        processing={send.processing}
+                        disabled={waiting}
+                        variant={codeSent ? 'secondary' : 'primary'}
+                    >
                         {codeSent ? advanceText.sendNewCode : advanceText.sendCode}
                     </SubmitButton>
                 </form>

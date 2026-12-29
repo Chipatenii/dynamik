@@ -27,6 +27,11 @@ return [
     'email_format' => 'Enter an email address in the format name@example.com.',
     'email_taken' => 'This email address is already registered. Use a different one, or log in with your account.',
     'email_confirmed' => 'Your email address is confirmed.',
+    // The number's own code, and while SMS is not working. Approved by Innocent on 29 December 2026.
+    'phone_confirmed' => 'Your mobile number is confirmed.',
+    'sms_unavailable_later' => 'We cannot send SMS right now. You can confirm your mobile number later.',
+    'code_emailed_only' => 'We cannot send SMS right now. We sent your code to your email address.',
+    'apply_phone_unconfirmed' => 'Confirm your mobile number before you apply for an advance.',
     'login_name_required' => 'Enter your mobile number.',
     'login_name_required_any' => 'Enter your mobile number or email address.',
     'login_name_format' => 'Enter a Zambian mobile number that starts with 07 or 09 and has 10 digits.',

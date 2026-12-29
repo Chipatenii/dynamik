@@ -25,12 +25,13 @@ final class AccountStatusSms implements SmsMessage
     public function prepare(): ?PreparedSms
     {
         $user = User::query()->find($this->userId);
+        $phone = $user?->phoneForSms();
 
-        if (! $user instanceof User || $user->phone === null || ! $user->is_active) {
+        if (! $user instanceof User || $phone === null || ! $user->is_active) {
             return null;
         }
 
-        return new PreparedSms(recipient: $user->phone, body: Text::get($this->template), template: str_replace('.', '_', $this->template));
+        return new PreparedSms(recipient: $phone, body: Text::get($this->template), template: str_replace('.', '_', $this->template));
     }
 
     public function markSent(): void

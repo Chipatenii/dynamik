@@ -89,6 +89,11 @@ it('uses only the listed interface wording in ui.ts', function (): void {
         // Password field button, approved by Innocent on 29 December 2026.
         'Show password',
         'Hide password',
+        // The wait for a new code, already approved in lang/en/borrower.php.
+        'You can ask for a new code in {count} second.',
+        'You can ask for a new code in {count} seconds.',
+        'Too many codes were sent. Try again in {count} minute.',
+        'Too many codes were sent. Try again in {count} minutes.',
         // Loan estimator wording approved by Innocent on 24 November 2026.
         'Loan estimator',
         'Amount',
@@ -182,4 +187,15 @@ it('uses no dashes, ellipses, arrows, ticks, bullets or emoji in the interface',
     }
 
     expect($checked)->toBeGreaterThan(0);
+});
+
+it('counts down with the same sentences the server sends', function (): void {
+    $lang = require dirname(__DIR__, 2).'/lang/en/borrower.php';
+    $strings = typescriptStrings('resources/js/content/ui.ts');
+
+    foreach (['code_too_soon' => ':seconds', 'code_too_many' => ':minutes'] as $key => $placeholder) {
+        foreach (explode('|', $lang[$key]) as $sentence) {
+            expect($strings)->toContain(str_replace($placeholder, '{count}', $sentence));
+        }
+    }
 });

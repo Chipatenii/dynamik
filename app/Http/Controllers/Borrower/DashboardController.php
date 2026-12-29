@@ -42,6 +42,7 @@ final class DashboardController extends Controller
             'account' => [
                 'name' => $user->name,
                 'phone' => $user->phone === null ? null : ZambianMobile::format($user->phone),
+                'phoneConfirmed' => $user->phone_verified_at !== null,
                 'email' => $user->email,
                 'employer' => $borrower->employer?->name,
                 'employeeNumber' => $borrower->employee_number,

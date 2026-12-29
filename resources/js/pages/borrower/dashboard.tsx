@@ -6,7 +6,16 @@ import { Pager } from '@/components/pager';
 import { PageSection } from '@/components/page-section';
 import { RecordLink, ResponsiveTable } from '@/components/responsive-table';
 import { type BadgeTone, StatusBadge } from '@/components/status-badge';
-import { accountText, advanceText, applyText, dashboardText, helpText, repayText, setupText } from '@/content/borrower';
+import {
+    accountText,
+    advanceText,
+    applyText,
+    dashboardText,
+    helpText,
+    repayText,
+    setupText,
+    verifyText,
+} from '@/content/borrower';
 import { documentsText, kycPanelText, kycStatusText } from '@/content/kyc';
 import BorrowerLayout from '@/layouts/borrower-layout';
 import { type AdvanceSummary, advanceStatusTone } from '@/types/advance';
@@ -19,6 +28,7 @@ type Props = {
     account: {
         name: string;
         phone: string | null;
+        phoneConfirmed: boolean;
         email: string | null;
         employer: string | null;
         employeeNumber: string | null;
@@ -294,8 +304,14 @@ export default function Dashboard(props: Props) {
                     {props.canApply && (
                         <ButtonLink href={route('borrower.advances.apply')}>{applyText.heading}</ButtonLink>
                     )}
-                    {/* An active account that cannot apply is held up on the employer's side. */}
-                    {!props.canApply && account.status === 'active' && (
+                    {!account.phoneConfirmed && (
+                        <div className={`${panel} space-y-4`}>
+                            <p className="text-body text-ink">{verifyText.beforeApplying}</p>
+                            <ButtonLink href={route('borrower.phone.edit')}>{verifyText.confirmPhoneButton}</ButtonLink>
+                        </div>
+                    )}
+                    {/* Otherwise an active account that cannot apply is held up on the employer's side. */}
+                    {!props.canApply && account.phoneConfirmed && account.status === 'active' && (
                         <p className={`${panel} text-body text-ink`}>{applyText.unavailable}</p>
                     )}
 

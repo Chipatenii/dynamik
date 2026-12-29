@@ -31,6 +31,13 @@ return [
     // OTP codes use their own queue so reminders never delay a login (SYSTEM_DESIGN.md section 7).
     'otp_queue' => 'high',
 
+    // After this many failed sends in a row, borrower codes go by email only for this many
+    // minutes, then SMS is tried again (Innocent, 29 December 2026).
+    'pause_codes' => [
+        'after_failures' => 3,
+        'minutes' => 10,
+    ],
+
     // ExciteSMS v3 REST API (https://excitesms.com/developer). The key lives only in the
     // server .env (SECURITY.md item 3).
     'excitesms' => [

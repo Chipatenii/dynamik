@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domain\Identity\Data;
 
 /**
- * A sign-up waiting for its codes. The account is created only after they are
- * confirmed, so nobody can hold a number or email address they do not own. The password is already
+ * A sign-up waiting for its code. The account is created only after the email address is
+ * confirmed, or the mobile number while email codes are switched off. The password is already
  * hashed, and the whole thing is kept encrypted in the session.
  */
 final readonly class PendingRegistration

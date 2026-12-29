@@ -52,7 +52,7 @@ final class OfferController extends Controller
 
         $request->session()->put(self::sessionKey($advance), $challenge->id);
 
-        return back()->with('status', EmailCodes::text('offer_code_sent'));
+        return back()->with('status', $challenge->phone === null ? Text::get('borrower.code_emailed_only') : EmailCodes::text('offer_code_sent'));
     }
 
     public function accept(VerifyCodeRequest $request, Advance $advance, VerifyOtp $verifyOtp, AcceptOffer $accept): RedirectResponse

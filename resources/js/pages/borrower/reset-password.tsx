@@ -1,4 +1,4 @@
-import { router, useForm } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import { type SubmitEvent, useState } from 'react';
 import { AuthCard } from '@/components/auth-card';
 import { StatusMessage } from '@/components/form/status-message';
@@ -6,17 +6,22 @@ import { SubmitButton } from '@/components/form/submit-button';
 import { TextField } from '@/components/form/text-field';
 import { registerText, resetText, verifyText } from '@/content/borrower';
 import PublicLayout from '@/layouts/public-layout';
+import { useCodeWait } from '@/lib/use-code-wait';
 
 type Props = {
     loginName: string;
     emailLogin: boolean;
+    smsPaused: boolean;
     localCode: string | null;
     passwordMinLength: number;
 };
 
-export default function ResetPassword({ loginName, emailLogin, localCode, passwordMinLength }: Props) {
+export default function ResetPassword({ loginName, emailLogin, smsPaused, localCode, passwordMinLength }: Props) {
+    const { waiting } = useCodeWait();
     const form = useForm({ code: '', password: '', password_confirmation: '' });
     const [resending, setResending] = useState(false);
+    // Errors for the code come back from both the form and the resend.
+    const codeError = usePage().props.errors.code;
 
     function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -49,7 +54,7 @@ export default function ResetPassword({ loginName, emailLogin, localCode, passwo
             <AuthCard heading={resetText.heading}>
                 <StatusMessage />
                 <p className="text-body text-ink">
-                    {emailLogin ? resetText.sentToAccount : resetText.sentTo}{' '}
+                    {smsPaused ? resetText.smsPaused : emailLogin ? resetText.sentToAccount : resetText.sentTo}{' '}
                     <span className="font-bold wrap-anywhere tabular-nums">{loginName}</span>.
                 </p>
 
@@ -68,7 +73,7 @@ export default function ResetPassword({ loginName, emailLogin, localCode, passwo
                         onChange={(value) => {
                             form.setData('code', value.replace(/\D/g, '').slice(0, 6));
                         }}
-                        error={form.errors.code}
+                        error={codeError}
                         autoComplete="one-time-code"
                         inputMode="numeric"
                         maxLength={6}
@@ -102,7 +107,7 @@ export default function ResetPassword({ loginName, emailLogin, localCode, passwo
                 </form>
 
                 <form onSubmit={resend} className="border-t border-border pt-6">
-                    <SubmitButton processing={resending} variant="secondary">
+                    <SubmitButton processing={resending} disabled={waiting} variant="secondary">
                         {verifyText.resendButton}
                     </SubmitButton>
                 </form>

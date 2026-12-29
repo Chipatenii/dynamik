@@ -8,13 +8,12 @@ use App\Domain\Identity\Data\PendingRegistration;
 
 final readonly class RegistrationFlow
 {
-    public const KEY = 'borrower.registration';
+    // Renamed when the email step moved first, so a sign-up half done at that deploy starts again.
+    public const KEY = 'borrower.sign_up';
 
     public function __construct(
         public PendingRegistration $registration,
-        // Null when the email code could not be sent yet. The page then offers a new code.
-        public ?string $challengeId,
-        // The mobile number comes first, then the email address (PHASES.md P1-R5).
-        public bool $phoneConfirmed = false,
+        // For the email address, or the mobile number while email codes are switched off.
+        public string $challengeId,
     ) {}
 }

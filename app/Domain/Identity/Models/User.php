@@ -129,6 +129,15 @@ final class User extends Authenticatable
         return EmailCodes::enabled() && $this->email_verified_at !== null ? $this->email : null;
     }
 
+    /**
+     * Where a borrower's SMS go, or null until the number is confirmed, as it may be somebody
+     * else's (Innocent, 29 Dec 2026). Employer contacts are entered by Dynamik or their employer.
+     */
+    public function phoneForSms(): ?string
+    {
+        return $this->type === UserType::Borrower && $this->phone_verified_at === null ? null : $this->phone;
+    }
+
     protected static function newFactory(): UserFactory
     {
         return UserFactory::new();

@@ -15,6 +15,7 @@ use App\Domain\Identity\Support\BorrowerAccounts;
 use App\Domain\Identity\Support\EmailCodes;
 use App\Domain\Identity\Support\LoginName;
 use App\Domain\Identity\Support\ZambianMobile;
+use App\Domain\Notifications\Support\SmsHealth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Borrower\ForgotPasswordRequest;
 use App\Http\Requests\Borrower\ResetPasswordRequest;
@@ -69,6 +70,8 @@ final class PasswordResetController extends Controller
         return Inertia::render('borrower/reset-password', [
             'loginName' => LoginName::isEmail($flow->loginName) ? $flow->loginName : ZambianMobile::format($flow->loginName),
             'emailLogin' => EmailCodes::enabled(),
+            // The same for every visitor, so it says nothing about the account.
+            'smsPaused' => EmailCodes::enabled() && SmsHealth::paused(),
             'localCode' => OtpMessages::localCode($flow->phone),
             'passwordMinLength' => Config::integer('identity.password_min_length'),
         ]);

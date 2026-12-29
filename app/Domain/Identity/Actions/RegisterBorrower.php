@@ -14,8 +14,8 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Creates the borrower's login and profile once their mobile number, and email address
- * when one is asked for, are confirmed. The account starts as Pending employer (SYSTEM_DESIGN.md section 6.1).
+ * Creates the borrower's login and profile once their email address is confirmed, or their
+ * mobile number while email codes are switched off. The account starts as Pending employer (SYSTEM_DESIGN.md section 6.1).
  */
 final readonly class RegisterBorrower
 {
@@ -34,7 +34,8 @@ final readonly class RegisterBorrower
                     'email' => $registration->email,
                     'email_verified_at' => $registration->email === null ? null : CarbonImmutable::now(),
                     'phone' => $registration->phone,
-                    'phone_verified_at' => CarbonImmutable::now(),
+                    // With an email address, the number is confirmed after the account exists.
+                    'phone_verified_at' => $registration->email === null ? CarbonImmutable::now() : null,
                     'password' => $registration->passwordHash,
                 ]);
 

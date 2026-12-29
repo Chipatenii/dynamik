@@ -1,6 +1,7 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { type HTMLAttributes, useEffect, useRef, useState } from 'react';
 import { passwordFieldText } from '@/content/ui';
+import { useCodeWait } from '@/lib/use-code-wait';
 
 type Props = {
     id: string;
@@ -31,7 +32,7 @@ export function TextField({
     label,
     value,
     onChange,
-    error,
+    error: givenError,
     helper,
     placeholder,
     type = 'text',
@@ -44,6 +45,7 @@ export function TextField({
     min,
     max,
 }: Props) {
+    const error = useCodeWait().live(givenError);
     const describedBy =
         [helper === undefined ? null : `${id}-helper`, error === undefined ? null : `${id}-error`]
             .filter((part) => part !== null)

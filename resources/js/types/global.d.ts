@@ -11,6 +11,8 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             status: string | null;
+            // Set when a new code was asked for too soon or too often.
+            codeWait: { seconds: number; tooMany: boolean } | null;
             // Set only on staff portal pages.
             staff: { name: string; permissions: string[] } | null;
             // Set only on employer portal pages.

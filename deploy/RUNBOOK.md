@@ -86,7 +86,7 @@ sudo -iu deploy bash -c 'cd /var/www/dynamik-staging/current && php artisan app:
 
 It asks for one password, twice, and gives it to every test account. Type the password from `deploy/TEST_ACCOUNTS.md`, the handout for the testers, which stays on your computer and is never committed. It makes five staff (admin, loan officer, accounts, viewer, and a CEO who approves employers), the HR and payroll users of "Test Employer Limited", and four borrowers waiting for the employer, waiting for Dynamik, active and rejected. It prints the list of logins, never the password. Staff and employer users set up 2FA at their first login.
 
-Borrowers get a login code by SMS on each new device, so replace each `09XXXXXXXX` with a phone a tester holds, in the order above. SMS must be working on staging for borrowers to log in. Running it again only resets the password. It refuses to run in production.
+Borrowers get a login code by SMS on each new device, so replace each `09XXXXXXXX` with a phone a tester holds, in the order above. SMS must be working on staging for these borrowers to log in on a new device, unless their account has a confirmed email address. Running it again only resets the password. It refuses to run in production.
 
 ### Sample advances for the staff reports
 

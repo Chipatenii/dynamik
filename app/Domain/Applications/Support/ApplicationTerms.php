@@ -44,6 +44,11 @@ final readonly class ApplicationTerms
             throw new ApplicationRefused(ApplicationRefused::FIELD, 'borrower.apply_account_not_active');
         }
 
+        // Everything about an advance is sent to this number (Innocent, 29 Dec 2026).
+        if ($borrower->user->phone_verified_at === null) {
+            throw new ApplicationRefused(ApplicationRefused::FIELD, 'borrower.apply_phone_unconfirmed');
+        }
+
         $employer = $borrower->employer_id === null ? null : Employer::query()->find($borrower->employer_id);
 
         // The borrower is never told why (SYSTEM_DESIGN.md section 6.7).

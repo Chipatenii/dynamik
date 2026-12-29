@@ -14,6 +14,7 @@ use App\Domain\Identity\Support\BorrowerAccounts;
 use App\Domain\Identity\Support\EmailCodes;
 use App\Domain\Identity\Support\TrustedDevices;
 use App\Domain\Identity\Support\ZambianMobile;
+use App\Domain\Notifications\Support\SmsHealth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Borrower\LoginRequest;
 use App\Http\Requests\Borrower\VerifyCodeRequest;
@@ -67,10 +68,17 @@ final class LoginController extends Controller
             return $this->restart();
         }
 
+        $user = BorrowerAccounts::find($flow->userId);
+        $email = $user?->emailForCodes();
+        $byPhone = $user?->phoneForSms() !== null;
+
         return Inertia::render('borrower/verify-device', [
-            'phone' => ZambianMobile::format($flow->phone),
+            'phone' => $byPhone ? ZambianMobile::format($flow->phone) : null,
             // Said without showing the address, as the number typed may be all they know.
-            'emailed' => BorrowerAccounts::find($flow->userId)?->emailForCodes() !== null,
+            'emailed' => $email !== null,
+            // With an unconfirmed number, the address is what they typed to log in.
+            'onlyEmail' => $byPhone ? null : $email,
+            'smsPaused' => $byPhone && $email !== null && SmsHealth::paused(),
             'localCode' => OtpMessages::localCode($flow->phone),
         ]);
     }

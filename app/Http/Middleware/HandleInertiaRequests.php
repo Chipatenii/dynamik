@@ -45,6 +45,8 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             // A one-off confirmation such as "We sent a new code." Never personal data.
             'status' => fn (): ?string => is_string($status = $request->session()->get('status')) ? $status : null,
+            // How long until a new code can be asked for, so the message can count down.
+            'codeWait' => fn (): ?array => is_array($wait = $request->session()->get('code_wait')) ? $wait : null,
             // The logged-in staff member's name and permissions, for the staff menu. Pages
             // and actions still check permissions on the server.
             'staff' => function () use ($request): ?array {

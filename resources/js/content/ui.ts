@@ -83,3 +83,12 @@ export const passwordFieldText = {
     show: 'Show password',
     hide: 'Hide password',
 };
+
+// The same sentences as code_too_soon and code_too_many in lang/en/borrower.php, so the wait
+// can count down on the page. tests/Unit/SiteContentTest.php checks that they match.
+export const codeWaitText = {
+    second: 'You can ask for a new code in {count} second.',
+    seconds: 'You can ask for a new code in {count} seconds.',
+    minute: 'Too many codes were sent. Try again in {count} minute.',
+    minutes: 'Too many codes were sent. Try again in {count} minutes.',
+};

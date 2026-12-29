@@ -14,6 +14,7 @@ use App\Http\Controllers\Borrower\OfferController;
 use App\Http\Controllers\Borrower\PasswordResetController;
 use App\Http\Controllers\Borrower\PayoutAccountController;
 use App\Http\Controllers\Borrower\PayoutController as BorrowerPayoutController;
+use App\Http\Controllers\Borrower\PhoneController;
 use App\Http\Controllers\Borrower\RegistrationController;
 use App\Http\Controllers\Borrower\RepaymentController as BorrowerRepaymentController;
 use App\Http\Controllers\Employer as EmployerPortal;
@@ -48,7 +49,7 @@ Route::prefix('app')->name('borrower.')->group(function (): void {
         Route::post('register', [RegistrationController::class, 'store'])->middleware('throttle:borrower-register')->name('register.store');
         Route::get('register/verify', [RegistrationController::class, 'verification'])->name('register.verify');
         Route::post('register/verify', [RegistrationController::class, 'verify'])->middleware('throttle:otp-verify')->name('register.verify.store');
-        // The email address is confirmed after the mobile number (PHASES.md P1-R5).
+        // With email codes on, the email address comes first (PHASES.md P1-R5).
         Route::get('register/email', [RegistrationController::class, 'emailVerification'])->name('register.email');
         Route::post('register/email', [RegistrationController::class, 'verifyEmail'])->middleware('throttle:otp-verify')->name('register.email.store');
         Route::post('register/resend', [RegistrationController::class, 'resend'])->name('register.resend');
@@ -75,6 +76,15 @@ Route::prefix('app')->name('borrower.')->group(function (): void {
         Route::get('email/verify', [EmailController::class, 'verification'])->name('email.verify');
         Route::post('email/verify', [EmailController::class, 'verify'])->middleware('throttle:otp-verify')->name('email.verify.store');
         Route::post('email/resend', [EmailController::class, 'resend'])->name('email.resend');
+    });
+
+    Route::middleware(['auth:borrower', 'active:borrower', 'borrower.email'])->group(function (): void {
+        // The number's own code, straight after sign-up or later (PHASES.md P1-R5).
+        Route::get('phone', [PhoneController::class, 'edit'])->name('phone.edit');
+        Route::post('phone', [PhoneController::class, 'store'])->middleware('throttle:otp-verify')->name('phone.store');
+        Route::get('phone/verify', [PhoneController::class, 'verification'])->name('phone.verify');
+        Route::post('phone/verify', [PhoneController::class, 'verify'])->middleware('throttle:otp-verify')->name('phone.verify.store');
+        Route::post('phone/resend', [PhoneController::class, 'resend'])->name('phone.resend');
     });
 
     Route::middleware(['auth:borrower', 'active:borrower', 'borrower.email'])->group(function (): void {

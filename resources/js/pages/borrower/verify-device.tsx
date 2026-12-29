@@ -4,21 +4,26 @@ import { verifyText } from '@/content/borrower';
 import PublicLayout from '@/layouts/public-layout';
 
 type Props = {
-    phone: string;
+    // Null when the number is not confirmed, so the code went to onlyEmail.
+    phone: string | null;
     emailed: boolean;
+    onlyEmail: string | null;
+    smsPaused: boolean;
     localCode: string | null;
 };
 
 // Login from a device we do not know yet (SYSTEM_DESIGN.md section 8).
-export default function VerifyDevice({ phone, emailed, localCode }: Props) {
+export default function VerifyDevice({ phone, emailed, onlyEmail, smsPaused, localCode }: Props) {
     return (
         <PublicLayout title={verifyText.deviceHeading}>
             <AuthCard heading={verifyText.deviceHeading}>
                 <p className="text-body text-ink">{verifyText.newDevice}</p>
-                {emailed && <p className="text-body text-ink">{verifyText.alsoEmailed}</p>}
+                {emailed && phone !== null && !smsPaused && (
+                    <p className="text-body text-ink">{verifyText.alsoEmailed}</p>
+                )}
                 <CodeEntry
-                    sentTo={verifyText.sentTo}
-                    recipient={phone}
+                    sentTo={smsPaused ? verifyText.smsPausedEmailed : verifyText.sentTo}
+                    recipient={smsPaused ? null : (phone ?? onlyEmail)}
                     localCode={localCode}
                     submitUrl={route('borrower.login.verify.store')}
                     resendUrl={route('borrower.login.resend')}

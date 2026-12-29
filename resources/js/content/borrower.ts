@@ -41,6 +41,14 @@ export const verifyText = {
     confirmEmailButton: 'Confirm email address',
     alsoEmailed: 'We sent the same code to your email address. You can use either one.',
     resendButton: 'Send a new code',
+    // Approved by Innocent on 29 December 2026.
+    bothSent: 'We sent one code to your email address and another to your mobile number.',
+    laterButton: 'Confirm later',
+    smsPausedLater: 'We cannot send SMS right now. You can confirm your mobile number later.',
+    smsPausedEmailed: 'We cannot send SMS right now. We sent your code to your email address.',
+    beforeApplying: 'Confirm your mobile number before you apply for an advance.',
+    // Already approved for the payout number, on 8 December 2026.
+    changeNumber: 'Use a different number',
     // Shown only with APP_ENV=local and SMS_DRIVER=local-screen.
     localNotice: 'Local development. No SMS was sent. The code is',
 };
@@ -78,6 +86,9 @@ export const resetText = {
     // P1-R5. Waiting for Innocent's approval.
     sentToAccount:
         'If this account is registered, we sent a 6-digit code to its mobile number and confirmed email address. You entered',
+    // The same sentence while SMS is not working. Approved by Innocent on 29 December 2026.
+    smsPaused:
+        'We cannot send SMS right now. If this account is registered, we sent a 6-digit code to its confirmed email address. You entered',
     codeLabel: 'Code',
     passwordLabel: 'New password',
     confirmLabel: 'Confirm new password',

@@ -11,6 +11,7 @@ use App\Domain\Notifications\Data\PreparedSms;
 use App\Domain\Notifications\Enums\NotificationChannel;
 use App\Domain\Notifications\Enums\NotificationStatus;
 use App\Domain\Notifications\Models\NotificationLog;
+use App\Domain\Notifications\Support\SmsHealth;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
@@ -43,11 +44,13 @@ final class SendSms implements ShouldQueue
         try {
             $reference = $gateway->send($sms->recipient, $sms->body);
         } catch (Throwable $exception) {
+            SmsHealth::failed();
             $this->record($sms, NotificationStatus::Failed, null);
 
             throw $exception;
         }
 
+        SmsHealth::sent();
         $this->message->markSent();
         $log = $this->record($sms, NotificationStatus::Sent, $reference);
 

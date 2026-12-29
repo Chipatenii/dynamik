@@ -12,11 +12,17 @@ use App\Domain\Notifications\Gateways\LocalScreenSmsGateway;
 use App\Support\Text;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Session;
 
 final class OtpMessages
 {
+    /**
+     * The wait also goes to the page on its own, so it can count down (HandleInertiaRequests).
+     */
     public static function throttled(OtpThrottled $exception): string
     {
+        Session::flash('code_wait', ['seconds' => max(1, $exception->retryAfterSeconds), 'tooMany' => ! $exception->tooSoon]);
+
         if ($exception->tooSoon) {
             $seconds = max(1, $exception->retryAfterSeconds);
 

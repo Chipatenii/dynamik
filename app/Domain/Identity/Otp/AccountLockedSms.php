@@ -21,13 +21,14 @@ final class AccountLockedSms implements SmsMessage
     public function prepare(): ?PreparedSms
     {
         $user = BorrowerAccounts::find($this->userId);
+        $phone = $user?->phoneForSms();
 
-        if ($user === null || $user->phone === null) {
+        if ($user === null || $phone === null) {
             return null;
         }
 
         return new PreparedSms(
-            recipient: $user->phone,
+            recipient: $phone,
             body: Text::get('borrower.sms_login_locked', [
                 'attempts' => Config::integer('identity.lockout.max_failures'),
                 'minutes' => Config::integer('identity.lockout.minutes'),

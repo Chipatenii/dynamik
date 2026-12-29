@@ -7,8 +7,8 @@ namespace App\Domain\Identity\Support;
 use App\Domain\Identity\Models\User;
 
 /**
- * What a borrower types to log in or reset a password: a mobile number, or an email address
- * they have confirmed (Innocent, 24 Dec 2026).
+ * What a borrower types to log in or reset a password: a mobile number or an email address,
+ * once they have confirmed it (Innocent, 24 and 29 Dec 2026).
  */
 final class LoginName
 {
@@ -26,7 +26,8 @@ final class LoginName
     }
 
     /**
-     * Finds borrower accounts only. An address nobody has confirmed finds no account.
+     * Finds borrower accounts only. A number or address nobody has confirmed finds no
+     * account, as it may belong to somebody else.
      */
     public static function find(string $loginName): ?User
     {
@@ -38,7 +39,7 @@ final class LoginName
 
         $user = BorrowerAccounts::provider()->retrieveByCredentials($phone === null ? ['email' => $loginName] : ['phone' => $phone]);
 
-        if (! $user instanceof User || ($phone === null && $user->email_verified_at === null)) {
+        if (! $user instanceof User || ($phone === null ? $user->email_verified_at : $user->phone_verified_at) === null) {
             return null;
         }
 

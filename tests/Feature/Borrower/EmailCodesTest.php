@@ -3,14 +3,21 @@
 declare(strict_types=1);
 
 use App\Domain\Applications\Enums\AdvanceStatus;
+use App\Domain\Applications\Exceptions\ApplicationRefused;
+use App\Domain\Applications\Support\ApplicationTerms;
 use App\Domain\Decisioning\Actions\RunAdvanceRules;
+use App\Domain\Identity\Actions\ConfirmBorrowerPhone;
 use App\Domain\Identity\Actions\RequestOtp;
 use App\Domain\Identity\Enums\OtpPurpose;
+use App\Domain\Identity\Exceptions\InvalidOtp;
 use App\Domain\Identity\Mail\OtpCodeMail;
 use App\Domain\Identity\Models\Borrower;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Notifications\AccountStatusSms;
+use App\Domain\Identity\Otp\AccountLockedSms;
 use App\Domain\Identity\Otp\OtpChallengeStore;
 use App\Domain\Identity\Otp\OtpEmail;
+use App\Domain\Identity\Otp\OtpSms;
 use App\Domain\Identity\Support\EmailCodes;
 use App\Domain\Identity\Support\TrustedDevices;
 use App\Domain\Notifications\Enums\NotificationChannel;
@@ -19,6 +26,7 @@ use App\Domain\Notifications\Gateways\FakeSmsGateway;
 use App\Domain\Notifications\Jobs\SendEmail;
 use App\Domain\Notifications\Jobs\SendSms;
 use App\Domain\Notifications\Models\NotificationLog;
+use App\Domain\Notifications\Support\SmsHealth;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -83,53 +91,237 @@ beforeEach(function (): void {
     Mail::fake();
 });
 
-it('creates the account only after the phone and the email are each confirmed with their own code', function (): void {
-    $this->post('/app/register', emailSignUp(['email' => ' Test.Borrower@Example.com ']))->assertRedirect('/app/register/verify');
-    Mail::assertNothingSent();
+function startSmsOutage(): void
+{
+    foreach (range(1, 3) as $failure) {
+        SmsHealth::failed();
+    }
+}
 
-    $this->post('/app/register/verify', ['code' => smsCode()])->assertRedirect('/app/register/email')->assertSessionHasNoErrors();
-    expect(User::query()->where('phone', MAIL_PHONE)->exists())->toBeFalse()
-        ->and(app(FakeSmsGateway::class)->sent)->toHaveCount(1);
+it('sends the phone and the email their own codes at once, and creates the account with the email code', function (): void {
+    $this->post('/app/register', emailSignUp(['email' => ' Test.Borrower@Example.com ']))->assertRedirect('/app/register/email');
+    expect(app(FakeSmsGateway::class)->sent)->toHaveCount(1);
+    Mail::assertSentCount(1);
 
-    // The phone step is done and cannot be used again.
     $this->get('/app/register/verify')->assertRedirect('/app/register/email');
     $this->get('/app/register/email')->assertInertia(fn (AssertableInertia $page) => $page
-        ->component('borrower/verify-email')->where('email', MAIL_ADDRESS)->where('signingUp', true)->where('localCode', null));
+        ->component('borrower/verify-email')->where('email', MAIL_ADDRESS)->where('signingUp', true)
+        ->where('phoneCodeSent', true)->where('smsPaused', false)->where('localCode', null));
 
     $this->post('/app/register/email', ['code' => otherCode(emailedCode())])->assertSessionHasErrors('code');
-    $this->post('/app/register/email', ['code' => emailedCode()])->assertRedirect('/app/documents')->assertCookie(TrustedDevices::COOKIE);
+    expect(User::query()->where('phone', MAIL_PHONE)->exists())->toBeFalse();
+    $this->post('/app/register/email', ['code' => emailedCode()])->assertRedirect('/app/phone/verify')->assertCookie(TrustedDevices::COOKIE);
 
     $user = User::query()->where('phone', MAIL_PHONE)->sole();
     expect($user->email)->toBe(MAIL_ADDRESS)
         ->and($user->email_verified_at)->not->toBeNull()
-        ->and($user->phone_verified_at)->not->toBeNull();
+        ->and($user->phone_verified_at)->toBeNull();
+
+    // The code sent at sign-up still works for the number.
+    $this->get('/app/phone/verify')->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('borrower/verify-phone')->where('phone', '+260 970 000 555')->where('laterUrl', route('borrower.documents.index')));
+    $this->post('/app/phone/verify', ['code' => smsCode()])->assertRedirect('/app/documents')->assertSessionHas('status', 'Your mobile number is confirmed.');
+    expect($user->refresh()->phone_verified_at)->not->toBeNull();
+
+    // A confirmed number cannot be changed here.
+    $this->get('/app/phone')->assertRedirect('/app');
+    $this->post('/app/phone', ['phone' => '0970000556'])->assertRedirect('/app');
+    expect($user->refresh()->phone)->toBe(MAIL_PHONE);
 });
 
-it('does not open the email step before the phone is confirmed', function (): void {
-    $this->post('/app/register', emailSignUp());
+it('gives the phone and the email different codes, and neither works for the other', function (): void {
+    // Codes come from a random ID, so ask again in the rare case both are equal.
+    do {
+        $this->travel(16)->minutes();
+        $this->post('/app/register', emailSignUp())->assertRedirect('/app/register/email');
+    } while (smsCode() === emailedCode());
 
-    $this->get('/app/register/email')->assertRedirect('/app/register');
-    $this->post('/app/register/email', ['code' => '123456'])->assertRedirect('/app/register');
-    Mail::assertNothingSent();
+    $this->post('/app/register/email', ['code' => smsCode()])->assertSessionHasErrors('code');
+    expect(User::query()->where('phone', MAIL_PHONE)->exists())->toBeFalse();
+
+    $this->post('/app/register/email', ['code' => emailedCode()])->assertRedirect('/app/phone/verify');
+    $this->post('/app/phone/verify', ['code' => emailedCode()])->assertSessionHasErrors('code');
+    expect(User::query()->where('phone', MAIL_PHONE)->sole()->phone_verified_at)->toBeNull();
 });
 
-it('keeps the sign-up going when the email code has to wait', function (): void {
-    $this->post('/app/register', emailSignUp());
+it('lets a sign-up finish by email alone while SMS is not working, and confirms the number later', function (): void {
+    startSmsOutage();
+    $this->post('/app/register', emailSignUp())->assertRedirect('/app/register/email');
+    expect(app(FakeSmsGateway::class)->sent)->toBe([]);
 
-    foreach (range(1, 2) as $resend) {
+    $this->get('/app/register/email')->assertInertia(fn (AssertableInertia $page) => $page->where('smsPaused', true)->where('phoneCodeSent', false));
+    $this->post('/app/register/email', ['code' => emailedCode()])->assertRedirect('/app/documents')
+        ->assertSessionHas('status', 'We cannot send SMS right now. You can confirm your mobile number later.');
+
+    $this->get('/app')->assertInertia(fn (AssertableInertia $page) => $page->where('account.phoneConfirmed', false)->where('canApply', false));
+    $this->post('/app/phone', ['phone' => MAIL_PHONE])
+        ->assertSessionHasErrors(['phone' => 'We cannot send SMS right now. You can confirm your mobile number later.']);
+
+    // SMS is tried again after the pause.
+    $this->travel(11)->minutes();
+    $this->post('/app/phone', ['phone' => MAIL_PHONE])->assertRedirect('/app/phone/verify');
+    $this->post('/app/phone/verify', ['code' => smsCode()])->assertSessionHasNoErrors();
+    expect(User::query()->where('phone', MAIL_PHONE)->sole()->phone_verified_at)->not->toBeNull()
+        ->and(SmsHealth::paused())->toBeFalse();
+});
+
+it('keeps the sign-up going when the number has had its codes', function (): void {
+    foreach (range(1, 3) as $code) {
+        app(RequestOtp::class)->confirmPhone(MAIL_PHONE, null, '127.0.0.9');
         $this->travel(61)->seconds();
-        $this->post('/app/register/resend')->assertSessionHasNoErrors();
     }
 
-    // Three codes already went to this number, and SMS and email count together.
-    $this->post('/app/register/verify', ['code' => smsCode()])->assertRedirect('/app/register/email')->assertSessionHasErrors('code');
+    // The number has had three codes, and SMS and email count together.
+    $this->post('/app/register', emailSignUp())->assertSessionHasErrors('email');
     Mail::assertNothingSent();
-    $this->get('/app/register/email')->assertOk();
-    $this->post('/app/register/verify', ['code' => '123456'])->assertRedirect('/app/register/email');
 
     $this->travel(15)->minutes();
+    $this->post('/app/register', emailSignUp())->assertRedirect('/app/register/email');
+    $this->travel(61)->seconds();
     $this->post('/app/register/resend')->assertSessionHasNoErrors();
-    $this->post('/app/register/email', ['code' => emailedCode()])->assertRedirect('/app/documents');
+    $this->post('/app/register/email', ['code' => emailedCode()])->assertRedirect('/app/phone/verify');
+});
+
+it('corrects a mistyped number only once the new one is proven', function (): void {
+    $user = borrowerWithEmail(['phone_verified_at' => null]);
+    User::factory()->create(['phone' => '+260970000777']);
+    $this->actingAs($user, 'borrower');
+
+    $this->get('/app/phone/verify')->assertRedirect('/app/phone');
+    $this->post('/app/phone', ['phone' => '0970000777'])->assertSessionHasErrors(['phone' => 'This mobile number is already registered. Log in or reset your password.']);
+    $this->post('/app/phone', ['phone' => '0212000000'])->assertSessionHasErrors('phone');
+    $this->post('/app/phone', ['phone' => '0970000556'])->assertRedirect('/app/phone/verify');
+    expect($user->refresh()->phone)->toBe(MAIL_PHONE);
+
+    $code = (string) app(FakeSmsGateway::class)->lastMessageTo('+260970000556');
+    $this->post('/app/phone/verify', ['code' => otherCode($code)])->assertSessionHasErrors('code');
+    $this->post('/app/phone/verify', ['code' => $code])->assertSessionHasNoErrors();
+    expect($user->refresh()->phone)->toBe('+260970000556')->and($user->phone_verified_at)->not->toBeNull();
+});
+
+it('refuses a number another account took while its code was on the way', function (): void {
+    $user = borrowerWithEmail(['phone_verified_at' => null]);
+    $this->actingAs($user, 'borrower')->post('/app/phone', ['phone' => '0970000556']);
+    User::factory()->create(['phone' => '+260970000556']);
+
+    $this->post('/app/phone/verify', ['code' => (string) app(FakeSmsGateway::class)->lastMessageTo('+260970000556')])
+        ->assertRedirect('/app/phone')->assertSessionHasErrors('phone');
+    expect($user->refresh()->phone)->toBe(MAIL_PHONE)->and($user->phone_verified_at)->toBeNull();
+});
+
+it('refuses a code that was sent for another borrower or another purpose', function (OtpPurpose $purpose, bool $ownCode): void {
+    $user = borrowerWithEmail(['phone_verified_at' => null]);
+    $other = borrowerWithEmail(['phone' => '+260970000556', 'email' => 'other@example.com']);
+    $challenge = app(OtpChallengeStore::class)->create($purpose, MAIL_PHONE, $ownCode ? $user->id : $other->id, true);
+
+    expect(fn () => app(ConfirmBorrowerPhone::class)->handle($user, $challenge))->toThrow(InvalidOtp::class)
+        ->and($user->refresh()->phone_verified_at)->toBeNull();
+})->with([
+    'another borrower' => [OtpPurpose::PhoneConfirmation, false],
+    'another purpose' => [OtpPurpose::NewDevice, true],
+]);
+
+it('keeps guests out of the phone pages', function (): void {
+    $this->get('/app/phone')->assertRedirect('/app/login');
+    $this->post('/app/phone', ['phone' => MAIL_PHONE])->assertRedirect('/app/login');
+    $this->post('/app/phone/verify', ['code' => '123456'])->assertRedirect('/app/login');
+    $this->post('/app/phone/resend')->assertRedirect('/app/login');
+});
+
+it('never uses an unconfirmed number to log in, to reset a password or for an SMS', function (): void {
+    $user = borrowerWithEmail(['phone_verified_at' => null]);
+
+    $this->post('/app/login', ['phone' => '0970000555', 'password' => MAIL_PASSWORD])
+        ->assertSessionHasErrors(['phone' => 'These login details are not right. Check them and try again.']);
+    $this->post('/app/forgot-password', ['phone' => '0970000555'])->assertRedirect('/app/reset-password')->assertSessionHasNoErrors();
+    Mail::assertNothingSent();
+
+    // By email address the login works, and its code goes to the email only.
+    $this->travel(61)->seconds();
+    $this->post('/app/login', ['phone' => MAIL_ADDRESS, 'password' => MAIL_PASSWORD])->assertRedirect('/app/login/verify');
+    $this->get('/app/login/verify')->assertInertia(fn (AssertableInertia $page) => $page->where('phone', null)->where('onlyEmail', MAIL_ADDRESS)->where('smsPaused', false));
+
+    (new SendSms(new AccountStatusSms($user->id, 'borrower.sms_account_active')))->handle(app(FakeSmsGateway::class));
+    (new SendSms(new AccountLockedSms($user->id)))->handle(app(FakeSmsGateway::class));
+    expect(app(FakeSmsGateway::class)->sent)->toBe([]);
+
+    $this->post('/app/login/verify', ['code' => emailedCode()])->assertRedirect('/app');
+    $this->assertAuthenticatedAs($user, 'borrower');
+});
+
+it('needs a confirmed number before an application', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-12-10 09:00', 'Africa/Lusaka'));
+    $borrower = readyBorrower();
+    $user = $borrower->user;
+    $user->forceFill(['email' => MAIL_ADDRESS, 'email_verified_at' => now()])->save();
+    $this->actingAs($user, 'borrower')->get('/app/advances/apply')->assertOk();
+
+    $user->forceFill(['phone_verified_at' => null])->save();
+    $this->get('/app/advances/apply')->assertRedirect('/app');
+    expect(fn () => app(ApplicationTerms::class)->employer($borrower->refresh(), CarbonImmutable::parse('2026-12-10')))
+        ->toThrow(fn (ApplicationRefused $refused) => expect($refused->messageKey)->toBe('borrower.apply_phone_unconfirmed'));
+});
+
+it('sends codes by email only while SMS is not working, except to an account with no address', function (): void {
+    $user = borrowerWithEmail();
+    startSmsOutage();
+
+    $this->post('/app/login', ['phone' => '0970000555', 'password' => MAIL_PASSWORD])->assertRedirect('/app/login/verify');
+    $this->get('/app/login/verify')->assertInertia(fn (AssertableInertia $page) => $page->where('smsPaused', true)->missing('email'));
+    expect(app(FakeSmsGateway::class)->sent)->toBe([]);
+    $this->post('/app/login/verify', ['code' => emailedCode()])->assertRedirect('/app');
+
+    $user->forceFill(['email' => null, 'email_verified_at' => null])->save();
+    $this->travel(61)->seconds();
+    app(RequestOtp::class)->handle(OtpPurpose::NewDevice, MAIL_PHONE, $user->id, '127.0.0.1');
+    expect(app(FakeSmsGateway::class)->sent)->toHaveCount(1);
+});
+
+it('says the same on the reset page for every visitor while SMS is not working', function (string $typed): void {
+    borrowerWithEmail();
+    startSmsOutage();
+    $this->post('/app/forgot-password', ['phone' => $typed])->assertRedirect('/app/reset-password');
+    $this->get('/app/reset-password')->assertInertia(fn (AssertableInertia $page) => $page->where('smsPaused', true)->where('loginName', $typed));
+})->with([MAIL_ADDRESS, 'nobody@example.com']);
+
+it('pauses SMS codes after three failed sends in a row, and again if SMS still fails after the pause', function (): void {
+    $gateway = app(FakeSmsGateway::class);
+    $send = function (bool $works) use ($gateway): void {
+        $gateway->failNext = ! $works;
+        $challenge = app(OtpChallengeStore::class)->create(OtpPurpose::NewDevice, MAIL_PHONE, null, true);
+
+        try {
+            (new SendSms(new OtpSms($challenge->id)))->handle($gateway);
+        } catch (RuntimeException) {
+            // The queue would retry it.
+        }
+    };
+
+    foreach ([false, false, true, false, false] as $works) {
+        $send($works);
+    }
+
+    expect(SmsHealth::paused())->toBeFalse();
+    $send(false);
+    expect(SmsHealth::paused())->toBeTrue();
+
+    $this->travel(11)->minutes();
+    expect(SmsHealth::paused())->toBeFalse();
+    $send(false);
+    expect(SmsHealth::paused())->toBeTrue();
+
+    // Any SMS that goes through ends the pause.
+    $send(true);
+    expect(SmsHealth::paused())->toBeFalse();
+});
+
+it('gives the page the seconds left before a new code, so the message can count down', function (): void {
+    $this->post('/app/register', emailSignUp());
+    $this->travel(14)->seconds();
+
+    $this->from('/app/register/email')->post('/app/register/resend')->assertSessionHasErrors(['code' => 'You can ask for a new code in 46 seconds.']);
+    $this->get('/app/register/email')->assertInertia(fn (AssertableInertia $page) => $page->where('codeWait', ['seconds' => 46, 'tooMany' => false]));
+    $this->get('/app/register/email')->assertInertia(fn (AssertableInertia $page) => $page->where('codeWait', null));
 });
 
 it('needs a usable email address nobody else has', function (string $email, string $message): void {
@@ -146,7 +338,6 @@ it('needs a usable email address nobody else has', function (string $email, stri
 
 it('refuses the sign-up when the address was taken while its code was on the way', function (): void {
     $this->post('/app/register', emailSignUp());
-    $this->post('/app/register/verify', ['code' => smsCode()]);
     User::factory()->staff()->create(['email' => MAIL_ADDRESS]);
 
     $this->post('/app/register/email', ['code' => emailedCode()])->assertRedirect('/app/register')->assertSessionHasErrors('phone');

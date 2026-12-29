@@ -172,6 +172,14 @@ it('uses only the listed wording on the borrower screens', function (): void {
         // Approved by Innocent on 29 December 2026.
         'Login ID',
         'Email address or mobile number',
+        'We sent one code to your email address and another to your mobile number.',
+        'Confirm later',
+        'We cannot send SMS right now. You can confirm your mobile number later.',
+        'We cannot send SMS right now. We sent your code to your email address.',
+        'Confirm your mobile number before you apply for an advance.',
+        // Already approved for the payout number.
+        'Use a different number',
+        'We cannot send SMS right now. If this account is registered, we sent a 6-digit code to its confirmed email address. You entered',
         // "Are you sure?" sentence, PHASES.md P1-R2. Approved by Innocent on 18 December 2026.
         'reject this offer',
         // PHASES.md P2-04, P2-05 and P2-18. Approved by Innocent on 24 December 2026.
