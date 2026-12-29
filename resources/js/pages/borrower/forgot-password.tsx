@@ -27,7 +27,8 @@ export default function ForgotPassword({ emailLogin }: { emailLogin: boolean }) 
                         id="phone"
                         name="phone"
                         type={emailLogin ? 'text' : 'tel'}
-                        label={emailLogin ? loginText.phoneOrEmailLabel : loginText.phoneLabel}
+                        label={emailLogin ? loginText.loginIdLabel : loginText.phoneLabel}
+                        placeholder={emailLogin ? loginText.loginIdPlaceholder : undefined}
                         value={form.data.phone}
                         onChange={(value) => {
                             form.setData('phone', value);

@@ -105,6 +105,11 @@
 }
 
 @layer base {
+    /* Edge adds its own reveal button to password fields. Ours replaces it. */
+    input::-ms-reveal {
+        display: none;
+    }
+
     body {
         font-size: 1rem;
         line-height: 1.5;

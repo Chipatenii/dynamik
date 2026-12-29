@@ -56,8 +56,9 @@ export const addEmailText = {
 export const loginText = {
     heading: 'Log in',
     phoneLabel: 'Mobile number',
-    // P1-R5. Waiting for Innocent's approval.
-    phoneOrEmailLabel: 'Mobile number or email address',
+    // P1-R5, shown once email codes are switched on. Approved by Innocent on 29 December 2026.
+    loginIdLabel: 'Login ID',
+    loginIdPlaceholder: 'Email address or mobile number',
     passwordLabel: 'Password',
     button: 'Log in',
     forgotLink: 'Reset your password',

@@ -86,6 +86,9 @@ it('shows all of CONTENT.md sections 1 to 10', function (): void {
 
 it('uses only the listed interface wording in ui.ts', function (): void {
     expect(typescriptStrings('resources/js/content/ui.ts'))->toEqualCanonicalizing([
+        // Password field button, approved by Innocent on 29 December 2026.
+        'Show password',
+        'Hide password',
         // Loan estimator wording approved by Innocent on 24 November 2026.
         'Loan estimator',
         'Amount',

@@ -77,3 +77,9 @@ export const idleText = {
     signOut: 'Sign out',
     signedOut: 'You were signed out after {minutes} minutes without activity. Sign in again to continue.',
 };
+
+// The button inside every password field. Approved by Innocent on 29 December 2026.
+export const passwordFieldText = {
+    show: 'Show password',
+    hide: 'Hide password',
+};

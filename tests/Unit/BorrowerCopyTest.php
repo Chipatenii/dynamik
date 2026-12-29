@@ -166,10 +166,12 @@ it('uses only the listed wording on the borrower screens', function (): void {
         'Add your email address',
         'We now send your codes by SMS and by email. Add an email address to continue. You can also use it to log in.',
         'Send code',
-        'Mobile number or email address',
         'Enter your mobile number or email address and we will send you a code.',
         'If this account is registered, we sent a 6-digit code to its mobile number and confirmed email address. You entered',
         'Email address',
+        // Approved by Innocent on 29 December 2026.
+        'Login ID',
+        'Email address or mobile number',
         // "Are you sure?" sentence, PHASES.md P1-R2. Approved by Innocent on 18 December 2026.
         'reject this offer',
         // PHASES.md P2-04, P2-05 and P2-18. Approved by Innocent on 24 December 2026.
