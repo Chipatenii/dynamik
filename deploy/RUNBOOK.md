@@ -88,6 +88,14 @@ It asks for one password, twice, and gives it to every test account. Type the pa
 
 Borrowers get a login code by SMS on each new device, so replace each `09XXXXXXXX` with a phone a tester holds, in the order above. SMS must be working on staging for borrowers to log in. Running it again only resets the password. It refuses to run in production.
 
+### Sample advances for the staff reports
+
+```bash
+sudo -iu deploy bash -c 'cd /var/www/dynamik-staging/current && php artisan app:create-report-samples'
+```
+
+Run `app:create-test-accounts` first. This adds 3 fake employers, 12 fake borrowers and up to 20 fake advances over the last four months, so the staff reports have data. The samples cannot log in and are never sent an SMS or email. Running it again changes nothing. They stay until the staging database is rebuilt, because ledger rows are never deleted. It refuses to run in production.
+
 ## 8. Open staging in the browser
 
 The browser password for staging is in a file only root can read:
@@ -156,7 +164,7 @@ Test-ServicePrincipalAuthorization -Identity "Dynamik web app" -Resource info@dy
 
 This check does not see permissions left in Entra, so look there as well. Changes can take from 30 minutes to 2 hours to reach the app.
 
-Client secret expiry date: **26 December 2028** (24 months from 26 December 2026). Replace the secret before then, or all app emails stop.
+Client secret expiry date: **25 December 2028** (as shown in Entra, created 26 December 2026). Replace the secret before then, or all app emails stop.
 
 ## Where things are
 
