@@ -12,4 +12,13 @@ return [
     'reminder_subject' => 'Your next repayment',
     'account_button' => 'Open your account',
 
+    // Account updates (PHASES.md P1-R5). Approved by Innocent on 29 December 2026.
+    'account_pending_lender_subject' => 'Your employer confirmed you',
+    'account_active_subject' => 'Your account is active',
+    'account_rejected_subject' => 'We could not open your account',
+    'account_suspended_subject' => 'Your account is paused',
+    'account_left_subject' => 'Your account has changed',
+    // Added to the text for an active account when the borrower can apply.
+    'account_active_apply' => 'You can log in and apply for a salary advance.',
+
 ];

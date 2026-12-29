@@ -10,13 +10,15 @@ use App\Domain\Identity\Enums\StaffPermission;
 use App\Domain\Identity\Enums\UserType;
 use App\Domain\Identity\Models\Borrower;
 use App\Domain\Identity\Models\User;
+use App\Domain\Notifications\Jobs\SendEmail;
 use App\Domain\Notifications\Jobs\SendSms;
 use Illuminate\Support\Facades\Mail;
 
 /**
  * Tells everyone SYSTEM_DESIGN.md section 6.1 lists when an account moves. Staff are told
  * by email (Innocent, 2 December 2026): every active staff member who can review KYC.
- * Everything is queued after the database change is saved.
+ * Borrowers are told by SMS and by email (Innocent, 29 December 2026). Everything is queued
+ * after the database change is saved.
  */
 final class AccountNotifier
 {
@@ -31,21 +33,21 @@ final class AccountNotifier
         switch ($to) {
             case AccountStatus::PendingLender:
                 $this->staff($borrower, 'employer_confirmed');
-                $this->borrower($borrower, 'sms_account_pending_lender');
+                $this->borrower($borrower, $to);
                 break;
             case AccountStatus::Active:
-                $this->borrower($borrower, 'sms_account_active');
+                $this->borrower($borrower, $to);
                 $this->employerUsers($borrower, 'activated', withSms: false);
                 break;
             case AccountStatus::Rejected:
-                $this->borrower($borrower, 'sms_account_rejected');
+                $this->borrower($borrower, $to);
                 $this->staff($borrower, $byEmployer ? 'employer_rejected' : 'lender_rejected');
                 break;
             case AccountStatus::Suspended:
-                $this->borrower($borrower, 'sms_account_suspended');
+                $this->borrower($borrower, $to);
                 break;
             case AccountStatus::Left:
-                $this->borrower($borrower, 'sms_account_left');
+                $this->borrower($borrower, $to);
                 $this->staff($borrower, 'left');
                 $this->employerUsers($borrower, 'left', withSms: false);
                 break;
@@ -54,9 +56,11 @@ final class AccountNotifier
         }
     }
 
-    private function borrower(Borrower $borrower, string $template): void
+    // Two jobs, so a failed SMS never holds back the email.
+    private function borrower(Borrower $borrower, AccountStatus $to): void
     {
-        SendSms::dispatch(new AccountStatusSms($borrower->user_id, 'borrower.'.$template))->afterCommit();
+        SendSms::dispatch(new AccountStatusSms($borrower->user_id, "borrower.sms_account_{$to->value}"))->afterCommit();
+        SendEmail::dispatch(new AccountStatusEmail($borrower->user_id, $to))->afterCommit();
     }
 
     private function employerUsers(Borrower $borrower, string $event, bool $withSms): void

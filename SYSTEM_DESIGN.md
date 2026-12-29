@@ -387,7 +387,8 @@ stateDiagram-v2
 | Suspended | Admin | Borrower |
 | Left | Employer user or Dynamik staff, with a reason, when the employee leaves | Borrower, Dynamik staff, employer |
 
-- Dynamik staff are told by email: every active staff member who can review KYC (Innocent, 2 December 2026). Employer users are told by email, and by SMS when their mobile number is on file. Borrowers are told by SMS and on their dashboard.
+- Dynamik staff are told by email: every active staff member who can review KYC (Innocent, 2 December 2026). Employer users are told by email, and by SMS when their mobile number is on file. Borrowers are told by SMS, by email and on their dashboard.
+- **Account emails to borrowers (Innocent, 29 Dec 2026, P1-R5):** every account message in the table above that goes to the borrower by SMS also goes to their confirmed email address, even while their mobile number is not confirmed. The email has the text of the SMS. For an Active account it adds the next step: apply for a salary advance, or confirm the mobile number first. The line about applying is left out while the employer cannot take new advances. If the account has moved again before an email is sent, that email is dropped.
 - Loan officers review documents only once the employer has confirmed the employee. Approving the documents is what moves the account to Active.
 - Each move checks the status it starts from, so a loan officer cannot reject an account still waiting for its employer, and an employer cannot reject someone they already confirmed.
 - Borrowers choose their employer from the list of active MOU employers at sign-up (Innocent, 2 December 2026).
@@ -641,7 +642,7 @@ OTP codes go out on a separate high-priority queue so a batch of reminders never
   - It needs `symfony/microsoft-graph-mailer` and `symfony/http-client` (7.4, both from Symfony, like the mailer Laravel already uses; approved by Innocent on 26 Dec 2026). Settings: `MAIL_MAILER=microsoft-graph` and `MICROSOFT_GRAPH_TENANT_ID`, `MICROSOFT_GRAPH_CLIENT_ID` and `MICROSOFT_GRAPH_CLIENT_SECRET`.
 - **Login by phone or email (Innocent, 24 Dec 2026, part of P1-R5):** the login and password reset pages take a mobile number or an email address in one field. Only a confirmed number or address finds an account. Failed logins count per account, whichever was typed, so an email address gives no extra tries. The reset page shows only what was typed, never the account's other details. Each email address belongs to one account across all three portals, so an employer user who borrows needs a different address for the borrower account. The field is labelled "Login ID" once email codes are on (Innocent, 29 Dec 2026).
 - **Unconfirmed mobile numbers (Innocent, 29 Dec 2026, part of P1-R5):** a sign-up never waits for an SMS. After the email code, the borrower enters the phone's code or chooses "Confirm later", with a reminder on their dashboard. `users.phone_verified_at` stays empty until then. Until it is set:
-  - the number cannot log in or reset a password, and gets no SMS, because a mistyped number may be somebody else's. Codes go to the email only
+  - the number cannot log in or reset a password, and gets no SMS, because a mistyped number may be somebody else's. Codes and account messages go to the email only
   - the borrower can correct the number. The new one is saved only once its own code is right
   - the borrower cannot apply for an advance. They can upload documents and have the account approved
   - the number is held by the account, so nobody else can register with it. The borrower can release it by confirming a different one
