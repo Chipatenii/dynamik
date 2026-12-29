@@ -6,11 +6,11 @@ namespace App\Http\Controllers\Employer;
 
 use App\Domain\Applications\Actions\ApproveAsEmployer;
 use App\Domain\Applications\Actions\DeclineAsEmployer;
-use App\Domain\Applications\Enums\AdvanceDocument;
 use App\Domain\Applications\Enums\AdvanceStatus;
 use App\Domain\Applications\Exceptions\AdvanceTransitionRefused;
 use App\Domain\Applications\Exceptions\UndertakingNotApproved;
 use App\Domain\Applications\Models\Advance;
+use App\Domain\Applications\Models\AdvanceDocument;
 use App\Domain\Applications\Support\AdvanceDocuments;
 use App\Domain\Applications\Support\EmployerUndertaking;
 use App\Domain\Identity\Models\User;
@@ -23,9 +23,7 @@ use App\Support\Text;
 use Brick\Money\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
 use LogicException;
@@ -102,9 +100,9 @@ final class AdvanceController extends Controller
 
     public function document(Advance $advance, AdvanceDocument $document): StreamedResponse
     {
-        Gate::authorize('viewDocument', [$advance, $document]);
+        Gate::authorize('viewDocument', [$advance, $document->type]);
 
-        return AdvanceDocuments::download($advance, $document);
+        return AdvanceDocuments::download($document);
     }
 
     /**
@@ -128,31 +126,19 @@ final class AdvanceController extends Controller
     }
 
     /**
-     * What the employer checks before deciding. Each link is signed and lasts a few minutes
-     * (CLAUDE.md section 6, rule 14).
+     * What the employer checks before deciding.
      *
      * @return array<string, mixed>
      */
     private function review(Advance $advance, User $user): array
     {
         $assessment = $advance->affordability ?? throw new LogicException('Every application has an affordability assessment.');
-        $expires = now()->addMinutes(Config::integer('kyc.link_minutes'));
-        $documents = [];
-
-        foreach (AdvanceDocument::cases() as $document) {
-            if ($assessment->documentPath($document) !== null && $user->can('viewDocument', [$advance, $document])) {
-                $documents[] = [
-                    'type' => $document->value,
-                    'url' => URL::temporarySignedRoute('employer.advances.documents.show', $expires, ['advance' => $advance->id, 'document' => $document->value]),
-                ];
-            }
-        }
 
         return [
             'declaredNetPay' => AdvanceView::money($assessment->declared_net_pay_ngwee),
             // As typed in the net pay field, such as 10000.50.
             'netPay' => (string) Money::ofMinor($assessment->declared_net_pay_ngwee, 'ZMW')->getAmount(),
-            'documents' => $documents,
+            'documents' => AdvanceView::documents($advance, $user, 'employer.advances.documents.show'),
             'earliestContractEnd' => LusakaTime::today()->addDay()->toDateString(),
             'undertaking' => EmployerUndertaking::paragraphs($advance),
             'undertakingVersion' => EmployerUndertaking::version(),

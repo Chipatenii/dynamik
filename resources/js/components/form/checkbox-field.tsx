@@ -24,7 +24,7 @@ export function CheckboxField({ id, name, label, checked, onChange, helper, erro
                     }}
                     aria-invalid={error !== undefined}
                     aria-describedby={error === undefined ? `${id}-helper` : `${id}-helper ${id}-error`}
-                    className="size-5 accent-emerald focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
+                    className="size-5 shrink-0 accent-emerald focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
                 />
                 {label}
             </label>

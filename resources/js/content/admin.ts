@@ -232,12 +232,26 @@ export const employersText = {
     // Portal user limit (DYN-CR-002, PHASES.md P1-D5). Approved by Innocent on 14 December 2026.
     maxPortalUsersLabel: 'Most active portal users',
     maxPortalUsersHelper: 'From 2 to 10',
-    // PHASES.md P2-18. The label is from SYSTEM_DESIGN.md section 6.8. The rest was approved by
-    // Innocent on 24 December 2026.
-    preApprovalLabel: 'Pre-approval form required',
-    preApprovalHelper: 'Employees upload a signed pre-approval form with every application',
-    yes: 'Yes',
-    no: 'No',
+    // The document ticks (PHASES.md P2-19), by the name of their field. Approved by Innocent on
+    // 29 December 2026.
+    documentsHeading: 'Documents for each application',
+    documentsIntro:
+        'Tick what employees of this employer must upload each time they apply. Documents you leave unticked are not shown to them.',
+    documents: {
+        payslips_required: {
+            label: 'Payslips',
+            helper: 'For the last 2 months, one file for each month',
+        },
+        bank_statements_required: {
+            label: 'Bank statements',
+            helper: 'For the last 2 months, in 1 or 2 files',
+        },
+        pre_approval_form_required: {
+            label: 'Employment confirmation letter or pre-approval form',
+            helper: 'One signed document from the employer',
+        },
+    },
+    documentsNone: 'None',
     statusLabel: 'Status',
     saveButton: 'Save employer',
     createButton: 'Add employer',
@@ -362,7 +376,12 @@ export const advancesText = {
     applicationHeading: 'Application',
     declaredNetPay: 'Declared net pay',
     declaredOtherLoans: 'Declared other loan repayments',
-    documents: { payslip: 'Download payslip', pre_approval_form: 'Download pre-approval form' },
+    // PHASES.md P2-19. Approved by Innocent on 29 December 2026.
+    documents: {
+        payslip: 'Download payslip',
+        bank_statement: 'Download bank statement',
+        pre_approval_form: 'Download letter or form',
+    },
     rulesHeading: 'Automatic checks',
     rulesEmpty: 'The checks have not run yet.',
     passed: 'Passed',

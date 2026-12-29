@@ -6,8 +6,21 @@ return [
     // Confirmed by the client (CLAUDE.md section 7, offer expiry). Read by MakeOffer.
     'offer_expiry_hours' => 24,
 
-    // Payslips and pre-approval forms, on the private disk (SYSTEM_DESIGN.md section 8).
+    // Files uploaded with an application, on the private disk (SYSTEM_DESIGN.md section 8).
     'documents_directory' => 'advance-documents',
+
+    // How many files each document takes, when it is ticked for the employer (client,
+    // 21 December 2026, SYSTEM_DESIGN.md section 6.8): payslips for the last 2 months, one
+    // file a month, bank statements for the last 2 months, and one letter or form.
+    'documents' => [
+        'payslip' => ['min' => 2, 'max' => 2],
+        'bank_statement' => ['min' => 1, 'max' => 2],
+        'pre_approval_form' => ['min' => 1, 'max' => 1],
+    ],
+
+    // Files never submitted with an application are deleted after this many hours (Innocent,
+    // 29 December 2026). The application page says so. Read by DeleteUnsentDocuments.
+    'unsent_documents_hours' => 24,
 
     // May the final repayment fall on the contract end date itself? No, it falls before it
     // (client, 24 December 2026). Read by ContractEnd.

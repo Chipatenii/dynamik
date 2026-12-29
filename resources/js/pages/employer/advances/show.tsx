@@ -1,8 +1,9 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, Download } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { type ReactNode, type SubmitEvent, useEffect, useRef } from 'react';
 import { ReasonForm } from '@/components/admin/reason-form';
 import { useConfirm } from '@/components/confirm-dialog';
+import { type DocumentLink, DocumentLinks } from '@/components/documents/document-links';
 import { FigureList } from '@/components/figure-list';
 import { CheckboxField } from '@/components/form/checkbox-field';
 import { SelectField } from '@/components/form/select-field';
@@ -18,7 +19,7 @@ import { type AdvanceRequest, outcomeTone, repaymentPeriod } from '@/types/advan
 type Review = {
     declaredNetPay: string;
     netPay: string;
-    documents: { type: keyof typeof advanceRequestsText.documents; url: string }[];
+    documents: DocumentLink<keyof typeof advanceRequestsText.documents>[];
     earliestContractEnd: string;
     undertaking: string[];
     undertakingVersion: string;
@@ -228,16 +229,7 @@ export default function AdvanceRequestShow({ advance, review }: Props) {
                             {review.documents.length === 0 ? (
                                 <p className="text-body text-ink">{advanceRequestsText.documentsEmpty}</p>
                             ) : (
-                                <ul className="flex flex-wrap gap-x-6">
-                                    {review.documents.map((document) => (
-                                        <li key={document.type}>
-                                            <a href={document.url} className={linkStyle}>
-                                                <Download aria-hidden="true" className="size-4 shrink-0" />
-                                                {advanceRequestsText.documents[document.type]}
-                                            </a>
-                                        </li>
-                                    ))}
-                                </ul>
+                                <DocumentLinks documents={review.documents} labels={advanceRequestsText.documents} />
                             )}
                         </Panel>
 

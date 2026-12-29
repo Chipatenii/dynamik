@@ -49,6 +49,7 @@ beforeEach(function (): void {
 function requestFor(Employer $employer, array $overrides = []): Advance
 {
     $borrower = readyBorrower($employer, 'Test Applicant');
+    uploadApplicationFiles($borrower);
 
     test()->actingAs($borrower->user, 'borrower')->post('/app/advances', array_merge([
         'amount' => '1000',
@@ -56,7 +57,6 @@ function requestFor(Employer $employer, array $overrides = []): Advance
         'other_loans' => '321.09',
         'tenure_months' => '2',
         'application_key' => (string) Str::uuid(),
-        'payslip' => employerPdf('payslip'),
     ], $overrides))->assertSessionHasNoErrors();
 
     return Advance::query()->withoutGlobalScopes()->where('borrower_id', $borrower->id)->sole();
@@ -125,7 +125,7 @@ it('lists requests with the same number of queries however many there are', func
 
 it('shows what the employer needs and never the other loans, NRC or phone', function (): void {
     $employer = Employer::factory()->create(['pre_approval_form_required' => true]);
-    $advance = requestFor($employer, ['pre_approval_form' => employerPdf('form')]);
+    $advance = requestFor($employer);
 
     $response = $this->actingAs(employerPortalUser($employer), 'employer')->get("/employer/advances/{$advance->id}")->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -133,7 +133,7 @@ it('shows what the employer needs and never the other loans, NRC or phone', func
             ->where('advance.name', 'Test Applicant')
             ->where('review.declaredNetPay', 'ZMW 10,000.00')
             ->where('review.netPay', '10000.00')
-            ->has('review.documents', 2)
+            ->has('review.documents', 3)
             ->has('review.undertaking', 2)
             ->where('review.earliestContractEnd', '2026-12-11')
             ->where('review.canApprove', true));
@@ -299,7 +299,7 @@ it('refuses both decisions from every other status', function (AdvanceStatus $st
 it('keeps another employer away from the request and its files', function (): void {
     $advance = requestFor(Employer::factory()->create());
     $stranger = employerPortalUser();
-    $link = URL::temporarySignedRoute('employer.advances.documents.show', now()->addMinutes(5), ['advance' => $advance->id, 'document' => 'payslip']);
+    $link = URL::temporarySignedRoute('employer.advances.documents.show', now()->addMinutes(5), ['advance' => $advance->id, 'document' => $advance->documents()->orderBy('id')->firstOrFail()->id]);
 
     $this->actingAs($stranger, 'employer');
     $this->get("/employer/advances/{$advance->id}")->assertNotFound();
@@ -328,12 +328,13 @@ it('refuses a disabled or unlinked employer user', function (): void {
 it('opens documents only through a signed link while the request is waiting', function (): void {
     $employer = Employer::factory()->create();
     $advance = requestFor($employer);
-    $link = URL::temporarySignedRoute('employer.advances.documents.show', now()->addMinutes(5), ['advance' => $advance->id, 'document' => 'payslip']);
+    $payslip = $advance->documents()->orderBy('id')->firstOrFail()->id;
+    $link = URL::temporarySignedRoute('employer.advances.documents.show', now()->addMinutes(5), ['advance' => $advance->id, 'document' => $payslip]);
 
     $this->actingAs(employerPortalUser($employer), 'employer');
-    $this->get("/employer/advances/{$advance->id}/documents/payslip")->assertForbidden();
+    $this->get("/employer/advances/{$advance->id}/documents/{$payslip}")->assertForbidden();
 
-    $response = $this->get($link)->assertOk()->assertDownload("payslip-{$advance->id}.pdf");
+    $response = $this->get($link)->assertOk()->assertDownload("payslip-{$advance->id}-1.pdf");
     expect($response->headers->get('Cache-Control'))->toContain('no-store')
         ->and($response->headers->get('X-Content-Type-Options'))->toBe('nosniff');
 

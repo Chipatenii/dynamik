@@ -1,10 +1,11 @@
 import { ResponsiveTable } from '@/components/responsive-table';
 import { Link, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, Download } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { type AdvanceRepayments, RepaymentsPanel } from '@/components/admin/repayments-panel';
 import { ReasonForm } from '@/components/admin/reason-form';
 import { useConfirm } from '@/components/confirm-dialog';
+import { type DocumentLink, DocumentLinks } from '@/components/documents/document-links';
 import { FigureList } from '@/components/figure-list';
 import { StatusMessage } from '@/components/form/status-message';
 import { FormActions } from '@/components/form/form-actions';
@@ -32,7 +33,7 @@ type Props = {
     application: {
         netPay: string | null;
         otherLoans: string | null;
-        documents: { type: keyof typeof advancesText.documents; url: string }[];
+        documents: DocumentLink<keyof typeof advancesText.documents>[];
     } | null;
     rules: {
         id: number;
@@ -249,19 +250,7 @@ export default function AdvanceShow({
                             ]}
                         />
                         {application.documents.length > 0 && (
-                            <ul className="flex flex-wrap gap-x-6">
-                                {application.documents.map((document) => (
-                                    <li key={document.type}>
-                                        <a
-                                            href={document.url}
-                                            className="inline-flex min-h-11 items-center gap-2 text-body text-emerald-dark underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald"
-                                        >
-                                            <Download aria-hidden="true" className="size-4 shrink-0" />
-                                            {advancesText.documents[document.type]}
-                                        </a>
-                                    </li>
-                                ))}
-                            </ul>
+                            <DocumentLinks documents={application.documents} labels={advancesText.documents} />
                         )}
                     </Panel>
                 )}

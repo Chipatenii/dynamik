@@ -311,9 +311,9 @@ export const advanceText = {
     closureLetter: 'Download closure letter',
 };
 
-// The application form (PHASES.md P2-04, P2-05 and P2-18). The button and the payslip label
-// are from CONTENT.md section 11, the employer message from SYSTEM_DESIGN.md section 6.7. The
-// rest was approved by Innocent on 24 December 2026.
+// The application form (PHASES.md P2-04, P2-05 and P2-18). The button is from CONTENT.md
+// section 11, the employer message from SYSTEM_DESIGN.md section 6.7. The rest was approved by
+// Innocent on 24 December 2026.
 export const applyText = {
     heading: 'Apply for a salary advance',
     unavailable: 'New applications are not available at the moment. Please contact your HR.',
@@ -337,8 +337,25 @@ export const applyText = {
     months: 'months',
     dateLabel: 'Repayment date',
     documentsHeading: 'Your documents',
-    payslipLabel: 'Upload your latest payslip',
-    preApprovalLabel: 'Upload your signed pre-approval form',
+    // PHASES.md P2-19. Approved by Innocent on 29 December 2026.
+    documentsIntro: 'Upload every file below. If you do not submit your application within 24 hours, we delete them.',
+    documents: {
+        payslip: {
+            heading: 'Payslips',
+            helper: 'Your payslips for the last 2 months, one file for each month.',
+            button: 'Upload payslip',
+        },
+        bank_statement: {
+            heading: 'Bank statements',
+            helper: 'Your bank statements for the last 2 months, in 1 or 2 files.',
+            button: 'Upload bank statement',
+        },
+        pre_approval_form: {
+            heading: 'Employment confirmation letter or pre-approval form',
+            helper: 'The signed letter or form from your employer, as one file.',
+            button: 'Upload letter or form',
+        },
+    },
     calculate: 'Calculate charges',
     chargesHeading: 'Your charges',
     chargesNote: 'These figures are for a payout today. Your offer will show the charges you accept.',

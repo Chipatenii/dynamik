@@ -156,10 +156,11 @@ export const advanceRequestsText = {
     reasonLabel: 'Reason given',
     requestHeading: 'Request',
     documentsHeading: 'Documents',
-    documentsEmpty: 'No documents were uploaded.',
+    // PHASES.md P2-19. Approved by Innocent on 29 December 2026.
+    documentsEmpty: 'There are no documents for you to check.',
     documents: {
         payslip: 'Download payslip',
-        pre_approval_form: 'Download pre-approval form',
+        pre_approval_form: 'Download letter or form',
     },
     declaredNetPayLabel: 'Net pay the employee declared',
     answersHeading: 'Confirm the details',

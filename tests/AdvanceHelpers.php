@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 use App\Domain\Affordability\Enums\EmploymentType;
 use App\Domain\Affordability\Models\AffordabilityAssessment;
+use App\Domain\Applications\Actions\UploadAdvanceDocument;
 use App\Domain\Applications\Enums\AdvanceStatus;
 use App\Domain\Applications\Models\Advance;
 use App\Domain\Applications\Support\AdvanceTransitions;
+use App\Domain\Applications\Support\ApplicationDocuments;
 use App\Domain\Collections\Actions\BuildDeductionSchedule;
 use App\Domain\Collections\Models\DeductionConfirmation;
 use App\Domain\Collections\Models\DeductionSchedule;
@@ -57,6 +59,17 @@ function checkedPayoutAccount(Borrower $borrower, ?string $registeredName): Payo
     }
 
     return $account;
+}
+
+// Every file ticked for the borrower's employer, waiting as it would be after the borrower
+// uploads it on the application form (PHASES.md P2-19).
+function uploadApplicationFiles(Borrower $borrower): void
+{
+    foreach (ApplicationDocuments::requiredBy(Employer::query()->findOrFail($borrower->employer_id)) as $type) {
+        foreach (range(1, ApplicationDocuments::min($type)) as $number) {
+            app(UploadAdvanceDocument::class)->handle($borrower, $type, employerPdf("{$type->value} {$number}"));
+        }
+    }
 }
 
 // An advance waiting for its automatic rules. Applying and the employer's approval come

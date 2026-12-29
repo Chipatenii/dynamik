@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Domain\Applications\Models\Advance;
+use App\Domain\Applications\Models\AdvanceDocument;
+use App\Domain\Applications\Policies\AdvanceDocumentPolicy;
 use App\Domain\Applications\Policies\AdvancePolicy;
 use App\Domain\Employers\Models\EmployerApplication;
 use App\Domain\Employers\Models\EmployerDocument;
@@ -118,6 +120,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Borrower::class, BorrowerPolicy::class);
         Gate::policy(KycDocument::class, KycDocumentPolicy::class);
         Gate::policy(Advance::class, AdvancePolicy::class);
+        Gate::policy(AdvanceDocument::class, AdvanceDocumentPolicy::class);
         Gate::policy(EmployerApplication::class, EmployerApplicationPolicy::class);
         Gate::policy(EmployerDocument::class, EmployerDocumentPolicy::class);
 

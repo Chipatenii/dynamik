@@ -141,8 +141,10 @@ return [
     'apply_tenure_range' => 'Choose a repayment period from the list.',
     'apply_over_limit_payroll' => 'The monthly repayment is more than you can take on. Enter a smaller amount or choose a longer repayment period.',
     'apply_over_limit_direct' => 'The repayment is more than you can take on. Enter a smaller amount.',
-    'apply_payslip_required' => 'Upload your latest payslip.',
-    'apply_pre_approval_form_required' => 'Upload your signed pre-approval form.',
+    // The documents ticked for the employer (PHASES.md P2-19). Approved by Innocent on 29 December 2026.
+    'apply_payslip_required' => 'Upload your payslips for the last 2 months.',
+    'apply_bank_statement_required' => 'Upload your bank statements for the last 2 months.',
+    'apply_pre_approval_form_required' => 'Upload your signed employment confirmation letter or pre-approval form.',
     'apply_reload' => 'We could not submit this form. Open the application page again and apply from there.',
     'apply_submitted' => 'Your application was sent. Your employer will review it first.',
     'payout_provider_required' => 'Choose MTN, Airtel or Zamtel.',

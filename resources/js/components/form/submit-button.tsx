@@ -6,6 +6,8 @@ type Props = {
     variant?: 'primary' | 'secondary' | 'danger';
     // For an action that is not available yet, such as approving before every file is reviewed.
     disabled?: boolean;
+    // The id of the form it sends, when the button sits outside that form.
+    form?: string | undefined;
     children: ReactNode;
 };
 
@@ -17,10 +19,11 @@ const variants = {
 
 // BRAND_UI.md section 5, Buttons: an async button shows a spinner, keeps its width and is
 // disabled while working. The label stays readable to screen readers while hidden.
-export function SubmitButton({ processing, variant = 'primary', disabled = false, children }: Props) {
+export function SubmitButton({ processing, variant = 'primary', disabled = false, form, children }: Props) {
     return (
         <button
             type="submit"
+            form={form}
             disabled={processing || disabled}
             aria-busy={processing}
             className={`relative inline-flex min-h-11 w-full items-center justify-center rounded-md border px-6 py-2 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald disabled:cursor-not-allowed disabled:border-border disabled:bg-border disabled:text-ink-muted sm:w-auto ${variants[variant]}`}

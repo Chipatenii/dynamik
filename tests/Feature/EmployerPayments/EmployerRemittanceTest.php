@@ -381,7 +381,8 @@ it('does not let the employer form start or end a hold', function (): void {
     $admin = staffMember();
     $fields = [
         'name' => $this->employer->name, 'mou_reference' => $this->employer->mou_reference, 'mou_start_date' => $this->employer->mou_start_date->toDateString(),
-        'payday_day' => 25, 'repayment_method' => 'payroll_deduction', 'max_tenure_months' => 3, 'payroll_cutoff_days' => 7, 'max_portal_users' => 2, 'pre_approval_form_required' => 0,
+        'payday_day' => 25, 'repayment_method' => 'payroll_deduction', 'max_tenure_months' => 3, 'payroll_cutoff_days' => 7, 'max_portal_users' => 2,
+        'payslips_required' => 1, 'bank_statements_required' => 0, 'pre_approval_form_required' => 0,
     ];
     $update = route('admin.employers.update', $this->employer);
     $this->actingAs($admin, 'staff')->put($update, [...$fields, 'status' => 'on_hold'])->assertSessionHasErrors('status');

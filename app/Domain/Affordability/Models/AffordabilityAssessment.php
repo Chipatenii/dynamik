@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domain\Affordability\Models;
 
 use App\Domain\Affordability\Enums\EmploymentType;
-use App\Domain\Applications\Enums\AdvanceDocument;
 use Brick\Money\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
@@ -28,8 +27,6 @@ use Illuminate\Database\Eloquent\Model;
  * @property EmploymentType|null $employment_type
  * @property CarbonImmutable|null $contract_end_date
  * @property string|null $undertaking_version The wording the employer accepted when approving.
- * @property string|null $payslip_path On the private disk, never public.
- * @property string|null $pre_approval_form_path On the private disk, never public.
  */
 final class AffordabilityAssessment extends Model
 {
@@ -61,14 +58,6 @@ final class AffordabilityAssessment extends Model
     public function confirmedNetPay(): ?Money
     {
         return $this->confirmed_net_pay_ngwee === null ? null : Money::ofMinor($this->confirmed_net_pay_ngwee, 'ZMW');
-    }
-
-    public function documentPath(AdvanceDocument $document): ?string
-    {
-        return match ($document) {
-            AdvanceDocument::Payslip => $this->payslip_path,
-            AdvanceDocument::PreApprovalForm => $this->pre_approval_form_path,
-        };
     }
 
     public function otherLoanRepayments(): Money

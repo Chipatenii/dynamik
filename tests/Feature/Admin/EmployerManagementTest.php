@@ -43,6 +43,8 @@ function employerDetails(array $overrides = []): array
         'payroll_cutoff_days' => '7',
         'status' => 'active',
         'max_portal_users' => '2',
+        'payslips_required' => true,
+        'bank_statements_required' => false,
         'pre_approval_form_required' => false,
     ], $overrides);
 }

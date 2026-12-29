@@ -27,6 +27,8 @@ type Employer = {
     payrollCutoffDays: number;
     status: keyof typeof employersText.statuses;
     maxPortalUsers: number;
+    payslipsRequired: boolean;
+    bankStatementsRequired: boolean;
     preApprovalFormRequired: boolean;
 };
 
@@ -266,6 +268,11 @@ export default function EmployerShow({
 }: Props) {
     const { errors, staff } = usePage().props;
     const payroll = employer.repaymentMethod === 'payroll_deduction';
+    const documents = [
+        employer.payslipsRequired ? employersText.documents.payslips_required.label : null,
+        employer.bankStatementsRequired ? employersText.documents.bank_statements_required.label : null,
+        employer.preApprovalFormRequired ? employersText.documents.pre_approval_form_required.label : null,
+    ].filter((label) => label !== null);
 
     return (
         <AdminLayout title={employer.name}>
@@ -312,10 +319,14 @@ export default function EmployerShow({
                             <Detail label={employersText.cutoffLabel} value={String(employer.payrollCutoffDays)} />
                         )}
                         <Detail label={employersText.maxPortalUsersLabel} value={String(employer.maxPortalUsers)} />
-                        <Detail
-                            label={employersText.preApprovalLabel}
-                            value={employer.preApprovalFormRequired ? employersText.yes : employersText.no}
-                        />
+                        <div className="md:col-span-2">
+                            <dt className="text-caption text-ink-muted">{employersText.documentsHeading}</dt>
+                            {(documents.length === 0 ? [employersText.documentsNone] : documents).map((label) => (
+                                <dd key={label} className="text-body text-ink">
+                                    {label}
+                                </dd>
+                            ))}
+                        </div>
                     </dl>
                     <FormActions>
                         <ButtonLink href={route('admin.employers.edit', employer.id)} variant="secondary">

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Applications\Jobs\DeleteUnsentDocuments;
 use App\Domain\Collections\Jobs\BuildDeductionSchedules;
 use App\Domain\Collections\Jobs\MarkOverdueAdvances;
 use App\Domain\Collections\Jobs\SendRepaymentReminders;
@@ -28,6 +29,7 @@ Schedule::command('app:backup --check-restore')->weeklyOn(0, '02:30')->timezone(
 
 // SYSTEM_DESIGN.md section 7. Lusaka time. They only find the work and queue it.
 Schedule::job(new ExpireOffers)->everyFifteenMinutes()->name('ExpireOffers')->withoutOverlapping();
+Schedule::job(new DeleteUnsentDocuments)->hourly()->name('DeleteUnsentDocuments')->withoutOverlapping();
 Schedule::job(new MarkOverdueAdvances)->dailyAt('00:15')->timezone('Africa/Lusaka')->name('MarkOverdueAdvances')->withoutOverlapping();
 Schedule::command('app:reconcile-ledger')->dailyAt('02:00')->timezone('Africa/Lusaka')->name('ReconcileLedger')->withoutOverlapping();
 Schedule::job(new BuildDeductionSchedules)->dailyAt('00:30')->timezone('Africa/Lusaka')->name('BuildDeductionSchedules')->withoutOverlapping();

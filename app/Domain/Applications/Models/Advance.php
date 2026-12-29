@@ -190,6 +190,16 @@ final class Advance extends Model
     }
 
     /**
+     * The files uploaded with the application (SYSTEM_DESIGN.md section 6.8).
+     *
+     * @return HasMany<AdvanceDocument, $this>
+     */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(AdvanceDocument::class);
+    }
+
+    /**
      * @return HasMany<Payout, $this>
      */
     public function payouts(): HasMany

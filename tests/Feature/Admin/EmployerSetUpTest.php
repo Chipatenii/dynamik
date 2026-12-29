@@ -57,6 +57,8 @@ function setUpForm(array $overrides = []): array
         'max_tenure_months' => '6',
         'payroll_cutoff_days' => '7',
         'max_portal_users' => '2',
+        'payslips_required' => '1',
+        'bank_statements_required' => '0',
         'pre_approval_form_required' => '0',
         'contact_name' => 'Test Payroll',
         'contact_email' => 'payroll@example.com',
@@ -72,6 +74,16 @@ function storedEmployerFiles(): array
 {
     return Storage::disk('local')->files('employer-documents');
 }
+
+it('saves the documents ticked for the new employer', function (): void {
+    $application = approvedApplication();
+    $ticks = ['payslips_required' => false, 'bank_statements_required' => true, 'pre_approval_form_required' => true];
+
+    $this->actingAs(staffMember(), 'staff')->post("/admin/employer-applications/{$application->id}/set-up", setUpForm(array_map(static fn (bool $tick): string => $tick ? '1' : '0', $ticks)))
+        ->assertSessionHasNoErrors();
+
+    expect(Employer::query()->sole()->only(array_keys($ticks)))->toBe($ticks);
+});
 
 it('sets up an approved employer as active, with the signed MOU and both contacts as portal users', function (): void {
     $application = approvedApplication();

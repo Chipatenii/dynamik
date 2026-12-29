@@ -38,7 +38,9 @@ trait EmployerSettings
             'payroll_cutoff_days' => ['required', 'integer', 'between:1,30'],
             // 2 by default, 2 to 10 (Innocent, 14 Dec 2026).
             'max_portal_users' => ['required', 'integer', 'between:2,10'],
-            // Always sent, so leaving it out never turns it off by accident (PHASES.md P2-18).
+            // Always sent, so leaving one out never turns it off by accident (PHASES.md P2-19).
+            'payslips_required' => ['required', 'boolean'],
+            'bank_statements_required' => ['required', 'boolean'],
             'pre_approval_form_required' => ['required', 'boolean'],
         ];
     }
@@ -63,7 +65,9 @@ trait EmployerSettings
             'max_tenure_months.*' => Text::get('admin.max_tenure_range'),
             'payroll_cutoff_days.*' => Text::get('admin.cutoff_range'),
             'max_portal_users.*' => Text::get('admin.max_portal_users_range'),
-            'pre_approval_form_required.*' => Text::get('admin.pre_approval_form_choice'),
+            'payslips_required.*' => Text::get('admin.documents_choice'),
+            'bank_statements_required.*' => Text::get('admin.documents_choice'),
+            'pre_approval_form_required.*' => Text::get('admin.documents_choice'),
         ];
     }
 
@@ -82,6 +86,8 @@ trait EmployerSettings
             payrollCutoffDays: $this->integer('payroll_cutoff_days'),
             status: $status,
             maxPortalUsers: $this->integer('max_portal_users'),
+            payslipsRequired: $this->boolean('payslips_required'),
+            bankStatementsRequired: $this->boolean('bank_statements_required'),
             preApprovalFormRequired: $this->boolean('pre_approval_form_required'),
         );
     }

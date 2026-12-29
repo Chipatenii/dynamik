@@ -36,7 +36,9 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property int $hold_after_days Days after payday until an unpaid balance puts it on hold (P2-E4).
  * @property string|null $hold_reason Only while on hold.
  * @property int $max_portal_users Most active portal users, 2 to 10 (PHASES.md P1-D5).
- * @property bool $pre_approval_form_required A signed form with every application (PHASES.md P2-18).
+ * @property bool $payslips_required With every application, like the two below (PHASES.md P2-19).
+ * @property bool $bank_statements_required
+ * @property bool $pre_approval_form_required A signed form or an employment confirmation letter (P2-18 and P2-19).
  * @property string|null $signed_mou_path On the private disk, never public.
  * @property string|null $signed_mou_mime_type
  * @property int|null $signed_mou_size_bytes
@@ -67,6 +69,8 @@ final class Employer extends Model
         'payroll_cutoff_days',
         'status',
         'max_portal_users',
+        'payslips_required',
+        'bank_statements_required',
         'pre_approval_form_required',
     ];
 
@@ -81,6 +85,8 @@ final class Employer extends Model
         'remittance_due_days' => 3,
         'hold_after_days' => 10,
         'max_portal_users' => 2,
+        'payslips_required' => true,
+        'bank_statements_required' => false,
         'pre_approval_form_required' => false,
     ];
 
@@ -101,6 +107,8 @@ final class Employer extends Model
             'remittance_due_days' => 'integer',
             'hold_after_days' => 'integer',
             'max_portal_users' => 'integer',
+            'payslips_required' => 'boolean',
+            'bank_statements_required' => 'boolean',
             'pre_approval_form_required' => 'boolean',
             'signed_mou_size_bytes' => 'integer',
             'signed_mou_uploaded_by' => 'integer',

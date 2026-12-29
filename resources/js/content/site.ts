@@ -177,7 +177,10 @@ export const howToApply = {
             title: 'Employer confirmation.',
             text: 'Your employer confirms you are an employee, then Dynamik confirms your account.',
         },
-        { title: 'Apply.', text: 'Choose the amount and repayment period, and upload your latest payslip.' },
+        {
+            title: 'Apply.',
+            text: 'Choose the amount and repayment period, and upload the documents we ask for.',
+        },
         {
             title: 'Approval and offer.',
             text: 'Your employer approves the advance and you receive an offer showing every charge. Accept it with the code sent to your phone.',

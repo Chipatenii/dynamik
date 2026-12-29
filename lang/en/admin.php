@@ -118,7 +118,8 @@ return [
     // PHASES.md P2-X1. Approved by Innocent on 24 December 2026.
     'mail_advance_employer_approved_subject' => 'An employer approved an advance',
     'mail_advance_employer_approved_text' => ':employer approved the advance for :name. Dynamik\'s checks ran straight after.',
-    'pre_approval_form_choice' => 'Choose whether this employer needs a pre-approval form.',
+    // PHASES.md P2-19. Approved by Innocent on 29 December 2026.
+    'documents_choice' => 'Choose which documents employees must upload.',
     'mail_advance_officer_review_subject' => 'An advance needs a loan officer',
     'mail_advance_officer_review_text' => 'The advance for :name, an employee of :employer, failed these checks, :rules. A loan officer needs to approve or decline it.',
     'mail_advance_offered_subject' => 'An offer went to a borrower',

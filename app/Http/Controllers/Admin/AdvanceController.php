@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Domain\Applications\Enums\AdvanceDocument;
 use App\Domain\Applications\Enums\AdvanceStatus;
 use App\Domain\Applications\Exceptions\AdvanceTransitionRefused;
 use App\Domain\Applications\Models\Advance;
@@ -33,9 +32,7 @@ use App\Support\MoneyFormatter;
 use App\Support\Text;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
 use InvalidArgumentException;
@@ -217,10 +214,10 @@ final class AdvanceController extends Controller
     }
 
     /**
-     * What the borrower declared and uploaded. Salary figures and the payslip go to loan
-     * officers only. Each link is signed and lasts a few minutes (CLAUDE.md section 6, rule 14).
+     * What the borrower declared and uploaded. Salary figures, payslips and bank statements go
+     * to loan officers only.
      *
-     * @return array{netPay: string|null, otherLoans: string|null, documents: list<array{type: string, url: string}>}|null
+     * @return array{netPay: string|null, otherLoans: string|null, documents: list<array{id: int, type: string, number: int|null, url: string}>}|null
      */
     private static function application(Advance $advance, User $staff): ?array
     {
@@ -231,22 +228,11 @@ final class AdvanceController extends Controller
         }
 
         $seesSalary = $staff->can(StaffPermission::ReviewAdvances->value);
-        $expires = now()->addMinutes(Config::integer('kyc.link_minutes'));
-        $documents = [];
-
-        foreach (AdvanceDocument::cases() as $document) {
-            if ($assessment->documentPath($document) !== null && $staff->can('viewDocument', [$advance, $document])) {
-                $documents[] = [
-                    'type' => $document->value,
-                    'url' => URL::temporarySignedRoute('admin.advances.documents.show', $expires, ['advance' => $advance->id, 'document' => $document->value]),
-                ];
-            }
-        }
 
         return [
             'netPay' => $seesSalary ? AdvanceView::money($assessment->declared_net_pay_ngwee) : null,
             'otherLoans' => $seesSalary ? AdvanceView::money($assessment->other_loan_repayments_ngwee) : null,
-            'documents' => $documents,
+            'documents' => AdvanceView::documents($advance, $staff, 'admin.advances.documents.show'),
         ];
     }
 

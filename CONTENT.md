@@ -161,7 +161,7 @@ Salary advances for employees of organisations that have an MOU with Dynamik.
 
 1. **Register once.** Register online with your NRC and Know Your Customer (KYC) documents.
 2. **Employer confirmation.** Your employer confirms you are an employee, then Dynamik confirms your account.
-3. **Apply.** Choose the amount and repayment period, and upload your latest payslip.
+3. **Apply.** Choose the amount and repayment period, and upload the documents we ask for.
 4. **Approval and offer.** Your employer approves the advance and you receive an offer showing every charge. Accept it with the code sent to your phone.
 5. **Get paid.** Receive your money by mobile money, and repay on payday through payroll deduction or direct settlement.
 
@@ -240,7 +240,7 @@ Use these as the pattern for in-app wording. All follow `BRAND_UI.md`.
 | Primary action | Repay loan |
 | Empty state | You have no active advances. |
 | Empty state action | Apply for a salary advance |
-| Application step title | Upload your latest payslip |
+| Application step title | Your documents |
 | Charges summary labels | Amount you applied for, Application fee, You receive, Service fee and interest, Monthly repayment, Total repayment, First repayment date (payroll deduction), Repayment date (direct settlement, PHASES.md P1-R1, approved by Innocent on 18 December 2026) |
 | Offer message | Your offer is ready. You will receive ZMW 1,900.00 and repay ZMW 1,225.00 per month for 2 months. Accept by 14:30 tomorrow. |
 | Offer note | Figures are final on the day you are paid. If you are paid on a later day, your charges are updated and we will send you the new amounts. |

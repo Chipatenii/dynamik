@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Borrower\AdvanceController as BorrowerAdvanceController;
 use App\Http\Controllers\Borrower\ApplicationController;
+use App\Http\Controllers\Borrower\ApplicationDocumentController;
 use App\Http\Controllers\Borrower\DashboardController;
 use App\Http\Controllers\Borrower\DocumentController as BorrowerDocumentController;
 use App\Http\Controllers\Borrower\EmailController;
@@ -101,6 +102,9 @@ Route::prefix('app')->name('borrower.')->group(function (): void {
         Route::get('advances/apply', [ApplicationController::class, 'create'])->name('advances.apply');
         Route::post('advances/quote', [ApplicationController::class, 'quote'])->middleware('throttle:application-quote')->name('advances.quote');
         Route::post('advances', [ApplicationController::class, 'store'])->middleware('throttle:application-submit')->name('advances.store');
+        // Its files, uploaded one at a time before it is submitted (PHASES.md P2-19).
+        Route::post('advances/documents', [ApplicationDocumentController::class, 'store'])->middleware('throttle:uploads')->name('advances.documents.store');
+        Route::delete('advances/documents/{document}', [ApplicationDocumentController::class, 'destroy'])->whereNumber('document')->name('advances.documents.destroy');
 
         // Offers, "Get paid" and the payout number (PHASES.md P1-C6).
         Route::get('advances/{advance}', [BorrowerAdvanceController::class, 'show'])->name('advances.show');
@@ -224,8 +228,8 @@ Route::prefix('admin')->name('admin.')->middleware(NoIndex::class)->group(functi
         Route::middleware(PermissionMiddleware::using('view advances', 'staff'))->group(function (): void {
             Route::get('advances', [Admin\AdvanceController::class, 'index'])->name('advances.index');
             Route::get('advances/{advance}', [Admin\AdvanceController::class, 'show'])->name('advances.show');
-            // The payslip needs review advances as well (AdvancePolicy::viewDocument).
-            Route::get('advances/{advance}/documents/{document}', Admin\AdvanceDocumentController::class)->middleware('signed')->name('advances.documents.show');
+            // Payslips and bank statements need review advances as well (AdvancePolicy::viewDocument).
+            Route::get('advances/{advance}/documents/{document}', Admin\AdvanceDocumentController::class)->middleware('signed')->whereNumber('document')->scopeBindings()->name('advances.documents.show');
             Route::get('deductions', [Admin\DeductionScheduleController::class, 'index'])->name('deductions.index');
             Route::get('deductions/{schedule}', [Admin\DeductionScheduleController::class, 'show'])->name('deductions.show');
         });
@@ -314,7 +318,7 @@ Route::prefix('employer')->name('employer.')->middleware(NoIndex::class)->group(
         Route::get('advances/{advance}', [EmployerPortal\AdvanceController::class, 'show'])->name('advances.show');
         Route::post('advances/{advance}/approve', [EmployerPortal\AdvanceController::class, 'approve'])->name('advances.approve');
         Route::post('advances/{advance}/decline', [EmployerPortal\AdvanceController::class, 'decline'])->name('advances.decline');
-        Route::get('advances/{advance}/documents/{document}', [EmployerPortal\AdvanceController::class, 'document'])->middleware('signed')->name('advances.documents.show');
+        Route::get('advances/{advance}/documents/{document}', [EmployerPortal\AdvanceController::class, 'document'])->middleware('signed')->whereNumber('document')->scopeBindings()->name('advances.documents.show');
         Route::get('deductions', [EmployerPortal\DeductionController::class, 'index'])->name('deductions.index');
         // Who was deducted on a payday (PHASES.md P2-E1).
         Route::post('deductions/{schedule}/confirm-remaining', [EmployerPortal\DeductionController::class, 'confirmRemaining'])->name('deductions.confirm-remaining');

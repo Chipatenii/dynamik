@@ -44,7 +44,7 @@ flowchart LR
             DM["Domain modules + LoanCalculator"]
         end
         PG[("PostgreSQL<br/>advances, money ledger")]
-        FD[("Private file disk<br/>KYC files, payslips")]
+        FD[("Private file disk<br/>KYC files, application documents")]
         W["Workers<br/>queues, scheduler"]
     end
 
@@ -83,7 +83,7 @@ Code lives in `app/Domain/<Module>`, each with its own models, actions and event
 | Employer portal | Two users per employer, access only to their own staff, confirming new employees at registration, advance schedules | 1 (extra) |
 | Public site | Marketing pages and loan estimator, using the same Pricing code as the real engine | 1 |
 | Affordability | Declared net pay, other loan commitments, officer-confirmed figures, available limit across all active advances | 2 |
-| Applications | Advance request, payslip upload, pre-approval form upload where the employer requires it, repayment-date choice, staff review queue | 2 |
+| Applications | Advance request, uploads of the documents ticked for the employer (section 6.8), repayment-date choice, staff review queue | 2 |
 | Employer verification | Employer approval of every advance: employment confirmation, net pay amendment, undertaking acceptance, approve or decline | 2 (extra) |
 | Decisioning | `RunAdvanceRules` automatic checks, officer review queue for failures | 2 |
 | Offers | Offer with exact charges, borrower acceptance by OTP, expiry | 2 |
@@ -109,7 +109,7 @@ The advance row describes the agreement; the ledger records what actually happen
 | `borrowers` | Borrower profile | `nrc` (encrypted), `nrc_hash` (unique lookup), phone, employer_id, employee number (unique per employer), account status, account status reason (shown to the borrower when rejected or suspended), KYC status, employer_confirmed_by/at, lender_confirmed_by/at |
 | `payout_accounts` | Where advances are paid | borrower_id, provider (MTN, Airtel or Zamtel), number (encrypted), registered name from the provider, name-match result, verified_at |
 | `kyc_documents` | Uploaded identity files | type, private path, SHA-256 hash, review status, rejection reason shown to the borrower, reviewed_by, reviewed_at |
-| `employers` | MOU partners | MOU reference and dates, signed MOU file, payday day-of-month, repayment method, `max_tenure_months`, `payroll_cutoff_days` (default 7), `remittance_due_days` (default 3), `hold_after_days` (default 10), `max_portal_users` (default 2), `pre_approval_form_required` (default false, section 6.8), status (Active, On hold, Inactive), hold reason |
+| `employers` | MOU partners | MOU reference and dates, signed MOU file, payday day-of-month, repayment method, `max_tenure_months`, `payroll_cutoff_days` (default 7), `remittance_due_days` (default 3), `hold_after_days` (default 10), `max_portal_users` (default 2), the documents each application needs (section 6.8): `payslips_required` (default true), `bank_statements_required` (default false) and `pre_approval_form_required` (default false), status (Active, On hold, Inactive), hold reason |
 | `employer_users` | Portal logins | employer_id, user_id, role (HR or payroll), at most `max_portal_users` active per employer (default 2) |
 | `employer_applications` | Self-registration (DYN-CR-002) | the fields in section 6.6, status (Draft, Submitted, Changes requested, Approved, Rejected), reviewer, decision reason, employer_id (set once, when the employer is set up) |
 | `employer_documents` | KYB files | employer_application_id, type, private path, SHA-256 hash, review status |
@@ -117,7 +117,8 @@ The advance row describes the agreement; the ledger records what actually happen
 | `employer_remittances` | Combined payments from an employer | employer_id, payday, proof of payment (private file), who uploaded it and when, amount, reference, received_on, recorded_by, and who reversed it, when and why. Several per payday when one is short. One proof at a time waits for Accounts |
 | `employer_balance_entries` | Append-only record of what each employer owes | employer_id, entry type (deduction_confirmed, remittance_received, reversal), amount, payday, deduction_confirmation_id or employer_remittance_id, created_by, reverses_entry_id. The database refuses changes and deletes |
 | `pricing_plans` | Rates, default or per employer | employer_id (null = default), `application_fee_bps`, `service_fee_monthly_bps`, `interest_monthly_bps`, `limit_share_bps`, `min_amount_ngwee`, effective_from, effective_to |
-| `affordability_assessments` | Net pay check behind each application | declared net pay, other commitments, confirmed net pay, confirmed_by, payslip document and pre-approval form document (only when the employer requires it, section 6.8), each with its private path, type, size and SHA-256 hash, and the employer's answers from reviewing the advance: past probation (yes or no), employment type (permanent or fixed-term), contract end date (fixed-term only) and the version of the undertaking accepted |
+| `affordability_assessments` | Net pay check behind each application | declared net pay, other commitments, confirmed net pay, confirmed_by, and the employer's answers from reviewing the advance: past probation (yes or no), employment type (permanent or fixed-term), contract end date (fixed-term only) and the version of the undertaking accepted |
+| `advance_documents` | Files uploaded with an application (section 6.8) | borrower_id, advance_id (empty until the application is submitted), type (payslip, bank statement, or pre-approval form, which also covers the employment confirmation letter), private path, MIME type, size, SHA-256 hash. The payslip and pre-approval form columns on `affordability_assessments` were copied here on 29 Dec 2026 and are no longer used. They stay for one release so the previous version can still run, then a new migration drops them |
 | `advances` | One row per advance | principal, application fee, rate snapshot, repayment method, tenure months, payout date, first deduction date, first period days, total repayment, status, payout reference (the one fixed key every payout attempt carries, section 6.5), application key (one per application form, unique per borrower) |
 | `instalments` | Repayment schedule | advance_id, number, due date, amount, amount paid, status (due, paid, or settled when the advance was settled early) |
 | `advance_events` | Every status change | from, to, actor, reason, timestamp |
@@ -399,7 +400,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
-    [*] --> EmployerReview: borrower applies with payslip
+    [*] --> EmployerReview: borrower applies with the documents
     EmployerReview --> AutoCheck: employer approves
     EmployerReview --> Declined: employer declines
     AutoCheck --> Offered: all rules pass
@@ -453,7 +454,7 @@ An interest-only payment (section 5.9) keeps the advance Active with a new due d
 - The contract end date is not known when applying, so the Contract rule checks it after the employer's review.
 - The charges are shown before the application can be submitted. They are for a payout that day and nothing is stored.
 - Each form carries a key made by the server. Sending the same form twice gives back the first advance.
-- Payslips and pre-approval forms follow the upload rules in section 8, under `advance-documents/`. Among Dynamik staff, only those who review advances see the declared pay and open the payslip.
+- The documents each application needs, and who opens them, are in section 6.8. Among Dynamik staff, only those who review advances see the declared pay.
 
 **Employer review (P2-X1, Innocent, 24 Dec 2026)**
 
@@ -563,14 +564,24 @@ Lines marked not deducted stay owed by the borrower, whose advance becomes Overd
 - `LiftEmployerHold` needs the approve employers permission, meant for the CEO and the COO, and a reason. Paydays that reached day 10 before the hold is lifted cannot cause another. A later unpaid one can. Paying does not lift a hold by itself, and the employer form can neither start nor end one.
 - `ReconcileLedger` also checks that every payment that counts matches its balance entry.
 
-### 6.8 Pre-approval form (client, 16 and 19 Dec 2026, no charge)
+### 6.8 Documents for each application (client, 16, 19 and 21 Dec 2026, no charge)
 
-Some employers, such as the civil service, ZAF, ZNS and the Zambia Army, give their staff a signed pre-approval form instead of approving in the portal themselves. The agreed process does not change; this only adds an upload.
+Dynamik staff tick, for each employer, the documents its employees upload every time they apply. The borrower sees only the ticked ones and cannot submit without them. This changes only the uploads: the approval process, the automatic rules and the money stay as agreed.
 
-- **Setting:** `employers.pre_approval_form_required`, a "Pre-approval form required" tick that staff who manage employers set at set-up (section 6.6) or later on the employer's page. Off by default. Any employer, private or government, can have it. Changes are logged.
-- **Applying:** when it is on, the advance application shows a pre-approval form upload and cannot be submitted without one, on every application. When it is off, the upload is not shown.
-- **File rules:** the same as the payslip (section 8): PDF, JPEG or PNG, size limit, images re-encoded, private disk under a random name, served only through a short-lived signed link to the people allowed to see the advance.
-- **Who sees it:** the employer users reviewing the advance and Dynamik staff. The approval steps, automatic rules, employer deductions and remittances, the MOU and portal users all stay as agreed.
+| Tick on the employer | At the start | Files needed |
+| --- | --- | --- |
+| Payslips (`payslips_required`) | On | 2, one for each of the last 2 months |
+| Bank statements (`bank_statements_required`) | Off | 1 or 2, for the last 2 months |
+| Employment confirmation letter or pre-approval form (`pre_approval_form_required`) | Off | 1, either document |
+
+The numbers of files are in `advances.documents`. The third tick covers either document because the employer gives one or the other. Some employers, such as the civil service, ZAF, ZNS and the Zambia Army, give their staff a signed pre-approval form instead of approving in the portal themselves.
+
+- **Setting:** staff who manage employers set the ticks at set-up (section 6.6) or later on the employer's page. Any employer, private or government, can have any of them, or none, and then no documents section is shown. Changes are logged.
+- **Uploading:** one file at a time, as for KYC, because the server takes 12 MB in one request and a file may be 10 MB. What the borrower typed stays on the page. A file can be removed until the application is submitted. The same file cannot be used twice in one application, and every application needs its own files.
+- **Submitting:** `ApplyForAdvance` checks the ticks again, as they may have changed after the form was opened, and attaches the files to the advance in the same transaction.
+- **Files never submitted** are deleted after 24 hours (`advances.unsent_documents_hours`) by `DeleteUnsentDocuments` (section 7). Files sent with an application are never deleted by it.
+- **File rules:** the same as KYC (section 8): PDF, JPEG or PNG, size limit, images re-encoded, private disk under a random name in `advance-documents/`, served only through a short-lived signed link to the people allowed to see the advance.
+- **Who opens them:** the employer's portal users open payslips and the letter or form, only while the request waits for them. Bank statements are for Dynamik only, because they show other loans, which the employer never sees (section 6.2). Among Dynamik staff, payslips and bank statements are for those who review advances, and the letter or form is for everyone who sees the advance.
 - **When Dynamik acts for the employer:** for an employer that does not approve in the portal itself, Dynamik staff use the employer portal on its behalf. Each such staff member gets their own named employer user (within `max_portal_users`), never a shared login, so the activity log shows who confirmed or approved and each login keeps its own 2FA.
 
 ### 6.9 Statements and closure letters (P2-12 and P2-16)
@@ -618,6 +629,7 @@ Scheduled jobs only find the work and queue it; queued jobs do the work one adva
 | `RecordHeartbeat` | Every minute, in the scheduler | Records that the scheduler is alive and sends a `QueueHeartbeat` through each queue, so `/health` can tell if the scheduler or a queue stopped |
 | `CheckDiskUsage` | Hourly | Emails the alert address when the disk is 80% full, at most once a day while it stays full |
 | `ExpireOffers` | Every 15 minutes | Expires offers not accepted in time and notifies the borrower |
+| `DeleteUnsentDocuments` | Hourly | Deletes files uploaded for an application that was not submitted within 24 hours (section 6.8). Never touches a file sent with an application |
 | `ProcessPayout` | Queued on "Get paid" | Sends the payout through the `PayoutGateway`; manual adapter places it in the accounts queue |
 | `ReconcilePayouts` | Daily, 03:00 | Matches payouts against Lenco's transaction records (once the integration is live) and flags mismatches |
 | `SendSms` / `SendEmail` | Queued on demand | Talks to the provider, retries with back-off, logs to `notifications` |
@@ -658,7 +670,7 @@ OTP codes go out on a separate high-priority queue so a batch of reminders never
 **Sensitive data**
 
 - NRC numbers, bank account and mobile money numbers use Laravel's `encrypted` cast. A separate keyed hash of the NRC allows duplicate checks without decrypting.
-- KYC files and payslips sit on a private disk outside the web root, named by random ID, and are served only through an authorised controller with short-lived signed links.
+- KYC files and application documents sit on a private disk outside the web root, named by random ID, and are served only through an authorised controller with short-lived signed links.
 - The app key and database password live only in the server's `.env`, never in Git.
 
 **Audit**
@@ -751,6 +763,7 @@ Approved by Innocent on 24 December 2026.
 | 2 | Employer undertaking: approve the draft wording in `lang/en/undertaking.php`. Production refuses employer approvals until then | P2-X1 |
 | 3 | Payroll advances: whether late penalties apply when an instalment is missed. None are charged until the client answers | P2-10, DYN-CR-003 |
 | 4 | Late penalties after a part payment: on the original amount borrowed or on what is still borrowed? Taken as the original amount (section 5.8) until the client answers | P2-10 |
+| 5 | Bank statements: should a loan officer always read them before the offer goes out? Today the offer goes out when every automatic rule passes (section 6.3), so nobody has to open them first | P2-19 |
 
 ### Resolved
 
@@ -782,6 +795,7 @@ Approved by Innocent on 24 December 2026.
 | Interest-only fee | Each interest-only payment also pays, upfront, a new 5% application fee on the amount carried forward (K1,000: K150 + K50 now, K1,150 next due) | 16 and 19 Dec 2026 |
 | Company wording | "Dynamik Credit Solutions Limited is a Digital Financial Services Provider." No licence or registration number shown; "money lender" and "lender" are not used in text users see | 16 and 19 Dec 2026 |
 | Pre-approval form | Per-employer setting. When on, a signed pre-approval form is required with every advance application. The approval process does not change. No charge (section 6.8) | 16 and 19 Dec 2026 |
+| Documents for each application | Ticks for each employer: payslips for 2 months, bank statements for 2 months, and an employment confirmation letter or pre-approval form. Borrowers see only the ticked ones. Bank statements are for Dynamik only, and files never submitted are deleted after 24 hours. No charge (section 6.8) | 21 and 29 Dec 2026 |
 | Email login codes | Added to Phase 1 at no charge (P1-R5). Email required at sign-up; every borrower code goes by SMS and email at the same time. Replaces the 18 Dec 2026 decision to leave it out | 22 Dec 2026 |
 | Email sending and hosting | App emails go through Dynamik's Microsoft 365 account by Microsoft Graph, not SMTP. It is hosted outside Zambia; the client approved this for the app's emails (confirmed by Innocent) | 26 Dec 2026 |
 | Contract expiry | The final repayment must fall before the contract end date the employer gives when reviewing each advance | 10 Dec 2026 |

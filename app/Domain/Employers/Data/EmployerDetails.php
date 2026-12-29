@@ -24,6 +24,8 @@ final readonly class EmployerDetails
         public int $payrollCutoffDays,
         public EmployerStatus $status,
         public int $maxPortalUsers,
+        public bool $payslipsRequired = true,
+        public bool $bankStatementsRequired = false,
         public bool $preApprovalFormRequired = false,
     ) {}
 
@@ -44,6 +46,8 @@ final readonly class EmployerDetails
             'payroll_cutoff_days' => $this->payrollCutoffDays,
             'status' => $this->status,
             'max_portal_users' => $this->maxPortalUsers,
+            'payslips_required' => $this->payslipsRequired,
+            'bank_statements_required' => $this->bankStatementsRequired,
             'pre_approval_form_required' => $this->preApprovalFormRequired,
         ];
     }

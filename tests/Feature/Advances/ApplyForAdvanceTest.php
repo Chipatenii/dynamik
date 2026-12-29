@@ -5,9 +5,11 @@ declare(strict_types=1);
 use App\Domain\Affordability\Models\AffordabilityAssessment;
 use App\Domain\Applications\Actions\ApplyForAdvance;
 use App\Domain\Applications\Data\AdvanceRequest;
+use App\Domain\Applications\Enums\AdvanceDocumentType;
 use App\Domain\Applications\Enums\AdvanceStatus;
-use App\Domain\Applications\Exceptions\ApplicationRefused;
+use App\Domain\Applications\Exceptions\DocumentsMissing;
 use App\Domain\Applications\Models\Advance;
+use App\Domain\Applications\Models\AdvanceDocument;
 use App\Domain\Applications\Models\AdvanceEvent;
 use App\Domain\Applications\Notifications\AdvanceUpdateMail;
 use App\Domain\Decisioning\Actions\RunAdvanceRules;
@@ -21,6 +23,7 @@ use Brick\Money\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -31,7 +34,8 @@ use Spatie\Activitylog\Models\Activity;
 
 uses(RefreshDatabase::class);
 
-// PHASES.md P2-01 to P2-06 and P2-18. Fake data only (CLAUDE.md section 3, rule 8).
+// PHASES.md P2-01 to P2-06, P2-18 and P2-19. Fake data only (CLAUDE.md section 3, rule 8). The
+// uploads themselves are in ApplicationDocumentsTest.php.
 
 beforeEach(function (): void {
     $this->withoutVite();
@@ -54,7 +58,6 @@ function application(array $overrides = []): array
         'other_loans' => '0',
         'tenure_months' => '2',
         'application_key' => (string) Str::uuid(),
-        'payslip' => employerPdf('payslip'),
     ], $overrides);
 }
 
@@ -76,6 +79,7 @@ function storedAdvanceFiles(): array
 
 function applyThroughPortal(Borrower $borrower, array $overrides = []): Advance
 {
+    uploadApplicationFiles($borrower);
     test()->actingAs($borrower->user, 'borrower')->post('/app/advances', application($overrides))->assertSessionHasNoErrors();
 
     return Advance::query()->where('borrower_id', $borrower->id)->latest('id')->firstOrFail();
@@ -89,7 +93,8 @@ it('shows the form with the employer, payday and repayment method locked', funct
 
     $this->get('/app/advances/apply')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
         ->component('borrower/apply')
-        ->where('employer', ['name' => 'Test Mining Limited', 'payroll' => true, 'paydayDay' => 25, 'maxTenureMonths' => 6, 'preApprovalFormRequired' => false])
+        ->where('employer', ['name' => 'Test Mining Limited', 'payroll' => true, 'paydayDay' => 25, 'maxTenureMonths' => 6])
+        ->where('documents', [['type' => 'payslip', 'complete' => false, 'canUpload' => true, 'files' => []]])
         ->where('earliestDate', '2026-12-11')
         ->where('latestDate', '2027-01-10')
         ->has('applicationKey'));
@@ -99,7 +104,7 @@ it('works out the charges on the server and stores nothing', function (): void {
     $borrower = readyBorrower();
     $this->actingAs($borrower->user, 'borrower');
 
-    $this->postJson('/app/advances/quote', application(['payslip' => null]))->assertOk()->assertJson([
+    $this->postJson('/app/advances/quote', application())->assertOk()->assertJson([
         'amount' => 'ZMW 1,000.00',
         'applicationFee' => 'ZMW 50.00',
         'youReceive' => 'ZMW 950.00',
@@ -116,17 +121,18 @@ it('works out the charges on the server and stores nothing', function (): void {
 it('works out a direct settlement advance by the day', function (): void {
     $borrower = readyBorrower(Employer::factory()->directSettlement()->create());
 
-    $this->actingAs($borrower->user, 'borrower')->postJson('/app/advances/quote', directApplication('2026-12-30', ['payslip' => null]))
+    $this->actingAs($borrower->user, 'borrower')->postJson('/app/advances/quote', directApplication('2026-12-30'))
         ->assertOk()
         ->assertJson(['charges' => 'ZMW 100.00', 'totalRepayment' => 'ZMW 1,100.00', 'firstRepaymentDate' => '30 December 2026', 'payroll' => false]);
 });
 
-it('sends an application to the employer with its declared pay and payslip', function (): void {
+it('sends an application to the employer with its declared pay and payslips', function (): void {
     $employer = Employer::factory()->create();
     $hr = employerPortalUser($employer);
     $otherHr = employerPortalUser();
     $officer = staffMember(StaffRole::LoanOfficer);
     $borrower = readyBorrower($employer);
+    uploadApplicationFiles($borrower);
 
     $response = $this->actingAs($borrower->user, 'borrower')->post('/app/advances', application(['net_pay' => '10000.50', 'other_loans' => '250.25']));
     $advance = Advance::query()->sole();
@@ -147,10 +153,13 @@ it('sends an application to the employer with its declared pay and payslip', fun
     expect($assessment->declared_net_pay_ngwee)->toBe(1000050)
         ->and($assessment->other_loan_repayments_ngwee)->toBe(25025)
         // Only the employer confirms it.
-        ->and($assessment->confirmed_net_pay_ngwee)->toBeNull()
-        ->and($assessment->payslip_path)->toMatch('#^advance-documents/[0-9a-f]{40}\.pdf$#')
-        ->and($assessment->pre_approval_form_path)->toBeNull()
-        ->and(storedAdvanceFiles())->toBe([$assessment->payslip_path]);
+        ->and($assessment->confirmed_net_pay_ngwee)->toBeNull();
+
+    $documents = $advance->documents()->orderBy('id')->get();
+    expect($documents->map(fn (AdvanceDocument $document): array => [$document->type, $document->borrower_id])->all())
+        ->toBe([[AdvanceDocumentType::Payslip, $borrower->id], [AdvanceDocumentType::Payslip, $borrower->id]])
+        ->and($documents->pluck('path')->all())->each->toMatch('#^advance-documents/[0-9a-f]{40}\.pdf$#')
+        ->and(storedAdvanceFiles())->toEqualCanonicalizing($documents->pluck('path')->all());
 
     $event = AdvanceEvent::query()->sole();
     expect($event->from_status)->toBeNull()
@@ -188,12 +197,12 @@ it('makes one advance when the same form is sent twice', function (): void {
     $key = (string) Str::uuid();
     $first = applyThroughPortal($borrower, ['application_key' => $key]);
 
-    $this->post('/app/advances', application(['application_key' => $key, 'payslip' => employerPdf('payslip')]))
+    $this->post('/app/advances', application(['application_key' => $key]))
         ->assertRedirect("/app/advances/{$first->id}");
 
     expect(Advance::query()->count())->toBe(1)
         ->and(AdvanceEvent::query()->count())->toBe(1)
-        ->and(storedAdvanceFiles())->toHaveCount(1);
+        ->and(storedAdvanceFiles())->toHaveCount(2);
     Mail::assertNotQueued(AdvanceUpdateMail::class, 2);
 });
 
@@ -220,7 +229,7 @@ it('checks every answer', function (array $overrides, string $field, string $mes
     'no other loans answer' => [['other_loans' => ''], 'other_loans', 'Enter what you repay each month on other loans. Enter 0 if you have none.'],
     'no months' => [['tenure_months' => '0'], 'tenure_months', 'Choose a repayment period from the list.'],
     'past the employer maximum' => [['tenure_months' => '4'], 'tenure_months', 'Choose a repayment period from the list.'],
-    'no payslip' => [['payslip' => null], 'payslip', 'Upload your latest payslip.'],
+    'no payslips' => [[], 'payslip', 'Upload your payslips for the last 2 months.'],
     'no key' => [['application_key' => 'x'], 'application_key', 'We could not submit this form. Open the application page again and apply from there.'],
 ]);
 
@@ -230,6 +239,7 @@ it('accepts the minimum exactly', function (): void {
 
 it('applies the 40% limit to the ngwee on declared pay', function (string $netPay, string $otherLoans, bool $allowed): void {
     $borrower = readyBorrower();
+    uploadApplicationFiles($borrower);
     $response = $this->actingAs($borrower->user, 'borrower')->post('/app/advances', application(['net_pay' => $netPay, 'other_loans' => $otherLoans]));
 
     $allowed
@@ -250,6 +260,7 @@ it('counts advances already offered towards the limit', function (): void {
     $borrower = readyBorrower();
     // K612.50 a month is held from the offer.
     app(RunAdvanceRules::class)->handle(advanceInAutoCheck($borrower));
+    uploadApplicationFiles($borrower);
     $this->actingAs($borrower->user, 'borrower');
 
     // Two at K612.50 need K3,062.50 of net pay.
@@ -262,6 +273,7 @@ it('counts advances already offered towards the limit', function (): void {
 it('offers repayment dates from tomorrow to the end of the window', function (string $today, string $date, bool $allowed): void {
     $this->travelTo(CarbonImmutable::parse("{$today} 09:00", 'Africa/Lusaka'));
     $borrower = readyBorrower(Employer::factory()->directSettlement()->create());
+    uploadApplicationFiles($borrower);
     $response = $this->actingAs($borrower->user, 'borrower')->post('/app/advances', directApplication($date));
 
     $allowed ? $response->assertSessionHasNoErrors() : $response->assertSessionHasErrors('repayment_date');
@@ -281,6 +293,7 @@ it('uses the day in Lusaka just after midnight', function (): void {
     // 00:30 on the 21st in Lusaka is still the 20th in UTC.
     $this->travelTo(CarbonImmutable::parse('2026-12-21 00:30', 'Africa/Lusaka'));
     $borrower = readyBorrower(Employer::factory()->directSettlement()->create());
+    uploadApplicationFiles($borrower);
 
     $this->actingAs($borrower->user, 'borrower')->post('/app/advances', directApplication('2027-01-31'))->assertSessionHasNoErrors();
 
@@ -308,7 +321,7 @@ it('refuses a borrower whose account is not active', function (AccountStatus $st
 
     $this->get('/app')->assertInertia(fn (AssertableInertia $page) => $page->where('canApply', false));
     $this->get('/app/advances/apply')->assertRedirect('/app');
-    $this->postJson('/app/advances/quote', application(['payslip' => null]))->assertJsonValidationErrors(['application' => 'You can apply once your account is active.']);
+    $this->postJson('/app/advances/quote', application())->assertJsonValidationErrors(['application' => 'You can apply once your account is active.']);
     $this->post('/app/advances', application())->assertSessionHasErrors('application');
 
     expect(Advance::query()->count())->toBe(0)->and(storedAdvanceFiles())->toBe([]);
@@ -346,37 +359,41 @@ it('requires the pre-approval form only when the employer asks for it', function
     $borrower = readyBorrower(Employer::factory()->create(['pre_approval_form_required' => true]));
     $this->actingAs($borrower->user, 'borrower');
 
-    $this->get('/app/advances/apply')->assertInertia(fn (AssertableInertia $page) => $page->where('employer.preApprovalFormRequired', true));
-    $this->post('/app/advances', application())->assertSessionHasErrors(['pre_approval_form' => 'Upload your signed pre-approval form.']);
+    $this->get('/app/advances/apply')->assertInertia(fn (AssertableInertia $page) => $page->has('documents', 2)->where('documents.1.type', 'pre_approval_form'));
+    $this->post('/app/advances', application())->assertSessionHasErrors(['pre_approval_form' => 'Upload your signed employment confirmation letter or pre-approval form.']);
 
-    $advance = applyThroughPortal($borrower, ['pre_approval_form' => employerPdf('form')]);
-    expect($advance->affordability?->pre_approval_form_path)->toStartWith('advance-documents/')
-        ->and(storedAdvanceFiles())->toHaveCount(2);
+    $advance = applyThroughPortal($borrower);
+    expect($advance->documents()->where('type', AdvanceDocumentType::PreApprovalForm)->count())->toBe(1)
+        ->and(storedAdvanceFiles())->toHaveCount(3);
 
     // On every application, not only the first.
     $this->post('/app/advances', application())->assertSessionHasErrors('pre_approval_form');
 });
 
 it('does not keep a pre-approval form the employer did not ask for', function (): void {
-    $advance = applyThroughPortal(readyBorrower(), ['pre_approval_form' => employerPdf('form')]);
+    $this->actingAs(readyBorrower()->user, 'borrower')->post('/app/advances/documents', ['type' => 'pre_approval_form', 'file' => employerPdf('form')])
+        ->assertSessionHasErrors(['file' => 'We could not submit this form. Open the application page again and apply from there.']);
 
-    expect($advance->affordability?->pre_approval_form_path)->toBeNull()->and(storedAdvanceFiles())->toHaveCount(1);
+    expect(AdvanceDocument::query()->count())->toBe(0)->and(storedAdvanceFiles())->toBe([]);
 });
 
 it('refuses an application without the form when the setting was turned on after the page opened', function (): void {
-    $borrower = readyBorrower(Employer::factory()->create(['pre_approval_form_required' => true]));
+    $employer = Employer::factory()->create();
+    $borrower = readyBorrower($employer);
+    uploadApplicationFiles($borrower);
+    $employer->update(['pre_approval_form_required' => true]);
     $request = new AdvanceRequest(Money::of(1000, 'ZMW'), Money::of(10000, 'ZMW'), Money::zero('ZMW'), 2, null);
 
-    expect(fn () => app(ApplyForAdvance::class)->handle($borrower, $request, (string) Str::uuid(), employerPdf(), null))
-        ->toThrow(ApplicationRefused::class);
-    expect(storedAdvanceFiles())->toBe([]);
+    expect(fn () => app(ApplyForAdvance::class)->handle($borrower, $request, (string) Str::uuid()))->toThrow(DocumentsMissing::class);
+    // The payslips stay for the next try.
+    expect(Advance::query()->count())->toBe(0)->and(storedAdvanceFiles())->toHaveCount(2);
 });
 
 it('refuses files that are not a real PDF, JPEG or PNG, or are too large', function (Closure $file, string $message): void {
-    $this->actingAs(readyBorrower()->user, 'borrower')->post('/app/advances', application(['payslip' => $file()]))
-        ->assertSessionHasErrors(['payslip' => $message]);
+    $this->actingAs(readyBorrower()->user, 'borrower')->post('/app/advances/documents', ['type' => 'payslip', 'file' => $file()])
+        ->assertSessionHasErrors(['file' => $message]);
 
-    expect(Advance::query()->count())->toBe(0)->and(storedAdvanceFiles())->toBe([]);
+    expect(AdvanceDocument::query()->count())->toBe(0)->and(storedAdvanceFiles())->toBe([]);
 })->with([
     'a script named as a PDF' => [function (): UploadedFile {
         $path = (string) tempnam(sys_get_temp_dir(), 'payslip-test-');
@@ -388,37 +405,42 @@ it('refuses files that are not a real PDF, JPEG or PNG, or are too large', funct
 ]);
 
 it('writes images out again under a random name', function (): void {
-    $advance = applyThroughPortal(readyBorrower(), ['payslip' => UploadedFile::fake()->image('my-payslip.jpg', 60, 60)]);
+    $this->actingAs(readyBorrower()->user, 'borrower')->post('/app/advances/documents', ['type' => 'payslip', 'file' => UploadedFile::fake()->image('my-payslip.jpg', 60, 60)])
+        ->assertSessionHasNoErrors();
 
-    expect($advance->affordability?->payslip_path)->toMatch('#^advance-documents/[0-9a-f]{40}\.jpg$#');
+    expect(AdvanceDocument::query()->sole()->path)->toMatch('#^advance-documents/[0-9a-f]{40}\.jpg$#');
 });
 
 it('opens the payslip for loan officers only, through a signed link', function (): void {
     $borrower = readyBorrower(Employer::factory()->create(['pre_approval_form_required' => true]));
-    $advance = applyThroughPortal($borrower, ['pre_approval_form' => employerPdf('form')]);
-    $link = fn (string $document): string => URL::temporarySignedRoute('admin.advances.documents.show', now()->addMinutes(5), ['advance' => $advance->id, 'document' => $document]);
+    $advance = applyThroughPortal($borrower);
+    $payslip = $advance->documents()->where('type', AdvanceDocumentType::Payslip)->orderBy('id')->firstOrFail()->id;
+    $link = fn (int $document): string => URL::temporarySignedRoute('admin.advances.documents.show', now()->addMinutes(5), ['advance' => $advance->id, 'document' => $document]);
 
     // Not signed in as staff.
-    $this->get($link('payslip'))->assertRedirect('/admin/login');
+    $this->get($link($payslip))->assertRedirect('/admin/login');
 
     $this->actingAs(staffMember(StaffRole::LoanOfficer), 'staff');
     $this->get("/admin/advances/{$advance->id}")->assertInertia(fn (AssertableInertia $page) => $page
         ->where('application.netPay', 'ZMW 10,000.00')
         ->where('application.otherLoans', 'ZMW 0.00')
-        ->has('application.documents', 2));
-    $this->get($link('payslip'))->assertOk()->assertDownload("payslip-{$advance->id}.pdf")->assertHeader('X-Content-Type-Options', 'nosniff');
-    $this->get("/admin/advances/{$advance->id}/documents/payslip")->assertForbidden();
-    $this->get($link('nrc'))->assertNotFound();
+        ->has('application.documents', 3));
+    $this->get($link($payslip))->assertOk()->assertDownload("payslip-{$advance->id}-1.pdf")->assertHeader('X-Content-Type-Options', 'nosniff');
+    $this->get("/admin/advances/{$advance->id}/documents/{$payslip}")->assertForbidden();
+    $this->get($link($payslip + 1000))->assertNotFound();
 
-    $expired = $link('payslip');
+    $expired = $link($payslip);
     $this->travel(6)->minutes();
     $this->get($expired)->assertForbidden();
 });
 
 it('hides salary figures and the payslip from other staff', function (StaffRole $role): void {
     $borrower = readyBorrower(Employer::factory()->create(['pre_approval_form_required' => true]));
-    $advance = applyThroughPortal($borrower, ['pre_approval_form' => employerPdf('form')]);
-    $link = fn (string $document): string => URL::temporarySignedRoute('admin.advances.documents.show', now()->addMinutes(5), ['advance' => $advance->id, 'document' => $document]);
+    $advance = applyThroughPortal($borrower);
+    $link = fn (AdvanceDocumentType $type): string => URL::temporarySignedRoute('admin.advances.documents.show', now()->addMinutes(5), [
+        'advance' => $advance->id,
+        'document' => $advance->documents()->where('type', $type)->orderBy('id')->firstOrFail()->id,
+    ]);
     $this->actingAs(staffMember($role), 'staff');
 
     $this->get("/admin/advances/{$advance->id}")->assertInertia(fn (AssertableInertia $page) => $page
@@ -426,8 +448,8 @@ it('hides salary figures and the payslip from other staff', function (StaffRole 
         ->where('application.otherLoans', null)
         ->has('application.documents', 1)
         ->where('application.documents.0.type', 'pre_approval_form'));
-    $this->get($link('payslip'))->assertForbidden();
-    $this->get($link('pre_approval_form'))->assertOk();
+    $this->get($link(AdvanceDocumentType::Payslip))->assertForbidden();
+    $this->get($link(AdvanceDocumentType::PreApprovalForm))->assertOk();
 })->with([StaffRole::Admin, StaffRole::Accounts]);
 
 it('keeps applications private to the borrower', function (): void {
@@ -451,19 +473,28 @@ it('allows 5 applications an hour for each borrower', function (): void {
     }
 
     $this->post('/app/advances', application())->assertTooManyRequests();
-    $this->actingAs(readyBorrower(name: 'Other Borrower')->user, 'borrower')->post('/app/advances', application())->assertSessionHasNoErrors();
+    applyThroughPortal(readyBorrower(name: 'Other Borrower'));
 });
 
-it('turns the pre-approval form setting on and logs the change', function (): void {
+it('saves the document ticks and logs the change', function (): void {
     $employer = Employer::factory()->create();
     $details = ['name' => $employer->name, 'mou_reference' => $employer->mou_reference, 'mou_start_date' => '2026-01-01', 'mou_end_date' => '', 'payday_day' => '25', 'repayment_method' => 'payroll_deduction', 'max_tenure_months' => '6', 'payroll_cutoff_days' => '7', 'status' => 'active', 'max_portal_users' => '2'];
     $this->actingAs(staffMember(), 'staff');
 
-    $this->put("/admin/employers/{$employer->id}", $details)->assertSessionHasErrors(['pre_approval_form_required' => 'Choose whether this employer needs a pre-approval form.']);
-    $this->put("/admin/employers/{$employer->id}", [...$details, 'pre_approval_form_required' => true])->assertSessionHasNoErrors();
+    // Payslips start ticked for every employer, and nothing else does.
+    $ticks = ['payslips_required' => false, 'bank_statements_required' => true, 'pre_approval_form_required' => true];
+    expect($employer->refresh()->only(array_keys($ticks)))->toBe(array_map(static fn (bool $tick): bool => ! $tick, $ticks));
 
-    expect($employer->refresh()->pre_approval_form_required)->toBeTrue()
+    foreach (array_keys($ticks) as $tick) {
+        $this->put("/admin/employers/{$employer->id}", [...$details, ...Arr::except($ticks, $tick)])->assertSessionHasErrors([$tick => 'Choose which documents employees must upload.']);
+    }
+    $this->put("/admin/employers/{$employer->id}", [...$details, ...$ticks])->assertSessionHasNoErrors();
+
+    expect($employer->refresh()->only(array_keys($ticks)))->toBe($ticks)
         ->and(Activity::query()->where('subject_type', $employer->getMorphClass())->where('subject_id', $employer->id)->latest('id')->firstOrFail()->properties['attributes'])
-        ->toMatchArray(['pre_approval_form_required' => true]);
-    $this->get("/admin/employers/{$employer->id}")->assertInertia(fn (AssertableInertia $page) => $page->where('employer.preApprovalFormRequired', true));
+        ->toMatchArray($ticks);
+    $this->get("/admin/employers/{$employer->id}")->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('employer.payslipsRequired', false)
+        ->where('employer.bankStatementsRequired', true)
+        ->where('employer.preApprovalFormRequired', true));
 });

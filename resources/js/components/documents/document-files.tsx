@@ -18,24 +18,27 @@ export type UploadedDocument = {
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald';
 
-// Uploading one file of a document type, shared by borrower KYC (P1-06) and employer
-// applications (P1-D3). The server checks the type, size and contents again.
+// Uploading one file of a document type, shared by borrower KYC (P1-06), employer applications
+// (P1-D3) and advance applications (P2-19). The server checks the type, size and contents again.
 export function UploadForm({
     type,
     uploadUrl,
     buttonLabel,
     maxFileMegabytes,
+    missing,
 }: {
     type: string;
     uploadUrl: string;
     buttonLabel: string;
     maxFileMegabytes: number;
+    // Set when something was refused because this document is not here yet.
+    missing?: string | undefined;
 }) {
     const id = useId();
     // A new key empties the file input after an upload.
     const [inputKey, setInputKey] = useState(0);
     const form = useForm<{ type: string; file: File | null }>({ type, file: null });
-    const error = form.errors.file ?? form.errors.type;
+    const error = form.errors.file ?? form.errors.type ?? missing;
 
     function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -122,6 +125,31 @@ function RemoveButton({ removeUrl }: { removeUrl: string }) {
             </button>
             {error !== undefined && <p className="mt-2 text-caption text-danger">{error}</p>}
         </div>
+    );
+}
+
+// A file waiting to go in with an application (P2-19). Nobody reviews it on its own, so it has
+// no badge. The borrower keeps it or removes it.
+export function WaitingFileRow({
+    number,
+    uploadedOn,
+    removeUrl,
+}: {
+    number: number;
+    uploadedOn: string | null;
+    removeUrl: string;
+}) {
+    return (
+        <li className="space-y-3 rounded-md border border-border p-4">
+            <p className="flex items-center gap-2 text-body text-ink">
+                <FileText aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />
+                {`${documentsText.fileNumber} ${String(number)}`}
+            </p>
+            {uploadedOn !== null && (
+                <p className="text-caption text-ink-muted">{`${documentsText.uploadedOn} ${uploadedOn}`}</p>
+            )}
+            <RemoveButton removeUrl={removeUrl} />
+        </li>
     );
 }
 

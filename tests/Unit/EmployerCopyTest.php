@@ -97,9 +97,10 @@ it('uses only the listed wording', function (): void {
         'Reason given',
         'Request',
         'Documents',
-        'No documents were uploaded.',
+        // PHASES.md P2-19. Approved by Innocent on 29 December 2026.
+        'There are no documents for you to check.',
         'Download payslip',
-        'Download pre-approval form',
+        'Download letter or form',
         'Net pay the employee declared',
         'Confirm the details',
         'Dynamik uses your answers to check the request, so compare them with your payroll records.',

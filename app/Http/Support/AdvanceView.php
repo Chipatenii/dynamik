@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Support;
 
+use App\Domain\Applications\Enums\AdvanceDocumentType;
 use App\Domain\Applications\Models\Advance;
+use App\Domain\Applications\Models\AdvanceDocument;
+use App\Domain\Applications\Support\AdvanceDocuments;
 use App\Domain\Collections\Models\Instalment;
 use App\Domain\Collections\Models\Repayment;
+use App\Domain\Identity\Models\User;
 use App\Domain\LoanEngine\LoanCalculator;
 use App\Domain\Offers\Models\Offer;
 use App\Support\LusakaTime;
@@ -14,6 +18,8 @@ use App\Support\MoneyFormatter;
 use Brick\Money\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\URL;
 
 /**
  * An advance as the portals show it: amounts through the one money formatter, dates in
@@ -95,6 +101,30 @@ final class AdvanceView
         }
 
         return $rows;
+    }
+
+    /**
+     * The application's files this person may open (SYSTEM_DESIGN.md section 6.8). Each link is
+     * signed and lasts a few minutes (CLAUDE.md section 6, rule 14).
+     *
+     * @return list<array{id: int, type: string, number: int|null, url: string}>
+     */
+    public static function documents(Advance $advance, User $viewer, string $route): array
+    {
+        $documents = $advance->documents()->orderBy('id')->get(['id', 'type']);
+        $numbers = AdvanceDocuments::numbers($documents);
+        $expires = now()->addMinutes(Config::integer('kyc.link_minutes'));
+
+        return array_values($documents
+            ->filter(static fn (AdvanceDocument $document): bool => $viewer->can('viewDocument', [$advance, $document->type]))
+            ->sortBy(static fn (AdvanceDocument $document): int|false => array_search($document->type, AdvanceDocumentType::cases(), true))
+            ->map(static fn (AdvanceDocument $document): array => [
+                'id' => $document->id,
+                'type' => $document->type->value,
+                'number' => $numbers[$document->id],
+                'url' => URL::temporarySignedRoute($route, $expires, ['advance' => $advance->id, 'document' => $document->id]),
+            ])
+            ->all());
     }
 
     /**

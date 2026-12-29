@@ -4,18 +4,17 @@ declare(strict_types=1);
 
 namespace App\Domain\Applications\Support;
 
-use App\Domain\Affordability\Models\AffordabilityAssessment;
-use App\Domain\Applications\Enums\AdvanceDocument;
-use App\Domain\Applications\Models\Advance;
+use App\Domain\Applications\Models\AdvanceDocument;
 use App\Domain\Kyc\Data\SanitizedDocument;
 use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Where payslips and pre-approval forms are kept (SYSTEM_DESIGN.md sections 6.8 and 8): on
- * the private disk under a random name, and only ever served through a signed link.
+ * Where application files are kept (SYSTEM_DESIGN.md sections 6.8 and 8): on the private disk
+ * under a random name, and only ever served through a signed link.
  */
 final class AdvanceDocuments
 {
@@ -33,33 +32,38 @@ final class AdvanceDocuments
      * Sends the file as a download, never shown inline (SECURITY.md item 6). The controller
      * checks who is asking first.
      */
-    public static function download(Advance $advance, AdvanceDocument $document): StreamedResponse
+    public static function download(AdvanceDocument $document): StreamedResponse
     {
-        $assessment = AffordabilityAssessment::query()->where('advance_id', $advance->id)->firstOrFail();
-        $path = $assessment->documentPath($document);
         $disk = Storage::disk(Config::string('kyc.disk'));
 
-        abort_if($path === null || ! $disk->exists($path), 404);
+        abort_unless($disk->exists($document->path), 404);
 
-        return $disk->download($path, str_replace('_', '-', $document->value)."-{$advance->id}.".pathinfo($path, PATHINFO_EXTENSION), [
-            'Content-Type' => (string) $assessment->getAttribute("{$document->value}_mime_type"),
+        $number = self::numbers(AdvanceDocument::query()->where('advance_id', $document->advance_id)->orderBy('id')->get(['id', 'type']))[$document->id] ?? null;
+        $name = implode('-', array_filter([$document->type->fileName(), $document->advance_id, $number]));
+
+        return $disk->download($document->path, "{$name}.".pathinfo($document->path, PATHINFO_EXTENSION), [
+            'Content-Type' => $document->mime_type,
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
     /**
-     * The columns that record a stored file.
+     * Payslip 1, payslip 2. A type with one file needs no number.
      *
-     * @return array<string, string|int>
+     * @param  Collection<int, AdvanceDocument>  $documents  One application's files, oldest first.
+     * @return array<int, int|null> By document id.
      */
-    public static function columns(AdvanceDocument $type, SanitizedDocument $document, string $path): array
+    public static function numbers(Collection $documents): array
     {
-        return [
-            "{$type->value}_path" => $path,
-            "{$type->value}_mime_type" => $document->mimeType,
-            "{$type->value}_size_bytes" => strlen($document->bytes),
-            "{$type->value}_sha256" => hash('sha256', $document->bytes),
-        ];
+        $numbers = [];
+
+        foreach ($documents->groupBy(static fn (AdvanceDocument $document): string => $document->type->value) as $ofType) {
+            foreach ($ofType->values() as $index => $document) {
+                $numbers[$document->id] = $ofType->count() === 1 ? null : $index + 1;
+            }
+        }
+
+        return $numbers;
     }
 }
