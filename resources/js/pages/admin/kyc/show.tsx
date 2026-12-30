@@ -5,6 +5,7 @@ import { type Confirmation, useConfirm } from '@/components/confirm-dialog';
 import { StatusMessage } from '@/components/form/status-message';
 import { FormActions } from '@/components/form/form-actions';
 import { SubmitButton } from '@/components/form/submit-button';
+import { ListMessage } from '@/components/page-heading';
 import { StatusBadge } from '@/components/status-badge';
 import { ReasonForm } from '@/components/admin/reason-form';
 import { accountsText, adminConfirmText, advancesText, kycReviewText } from '@/content/admin';
@@ -41,6 +42,7 @@ type Props = {
         employeeNumber: string | null;
     };
     canReview: boolean;
+    waitsForLoanOfficer: boolean;
     canApprove: boolean;
     canReturn: boolean;
     canRejectAccount: boolean;
@@ -292,6 +294,7 @@ function ReinstateButton({ borrowerId, name }: { borrowerId: number; name: strin
 export default function KycReview({
     borrower,
     canReview,
+    waitsForLoanOfficer,
     canApprove,
     canReturn,
     canRejectAccount,
@@ -319,6 +322,7 @@ export default function KycReview({
                         {errors.review}
                     </p>
                 )}
+                {waitsForLoanOfficer && <ListMessage>{kycReviewText.viewOnly}</ListMessage>}
 
                 <dl className="grid gap-4 rounded-lg border border-border bg-white p-4 md:grid-cols-3 md:p-6">
                     <div>

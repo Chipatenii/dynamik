@@ -92,6 +92,8 @@ final class KycReviewController extends Controller
                 'employeeNumber' => $borrower->employee_number,
             ],
             'canReview' => $canReview,
+            // Tells staff who cannot review, such as an admin, why the page has no buttons.
+            'waitsForLoanOfficer' => ! $canReview && KycReview::isOpen($borrower),
             // A loan officer can reject the account once the employer confirmed it.
             'canRejectAccount' => $staff->can(StaffPermission::ReviewKyc->value) && $borrower->account_status->canMoveTo(AccountStatus::Rejected) && $borrower->account_status === AccountStatus::PendingLender,
             'canSuspend' => $canSuspend && $borrower->account_status->canMoveTo(AccountStatus::Suspended),

@@ -121,6 +121,23 @@ it('shows a loan officer the NRC to compare with the copy, and hides it from oth
         ->assertInertia(fn (AssertableInertia $page) => $page->where('borrower.nrc', null)->where('canReview', false));
 });
 
+it('tells staff who cannot review that the borrower waits for a loan officer', function (): void {
+    [$borrower] = submittedBorrower();
+    $waits = fn (StaffRole $role, bool $expected) => $this->actingAs(staffMember($role), 'staff')
+        ->get("/admin/kyc/{$borrower->id}")
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('waitsForLoanOfficer', $expected));
+
+    $waits(StaffRole::Admin, true);
+    $waits(StaffRole::LoanOfficer, false);
+
+    // Nothing waits for a loan officer before the employer confirms, or once the account is active.
+    foreach ([AccountStatus::PendingEmployer, AccountStatus::Active] as $status) {
+        $borrower->account_status = $status;
+        $borrower->save();
+        $waits(StaffRole::Admin, false);
+    }
+});
+
 it('approves the documents once every file is accepted', function (): void {
     [$borrower, $documents] = submittedBorrower();
     $officer = staffMember(StaffRole::LoanOfficer);

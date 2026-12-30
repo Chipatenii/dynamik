@@ -54,6 +54,8 @@ it('uses only the listed wording in the staff portal', function (): void {
         'KYC review',
         'Borrowers whose documents are waiting for review, oldest first.',
         'No documents are waiting for review.',
+        // Approved by Innocent on 30 December 2026.
+        'Only a loan officer can accept files and approve this borrower.',
         'Name',
         'Mobile number',
         'Waiting since',

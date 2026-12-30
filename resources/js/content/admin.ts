@@ -79,6 +79,7 @@ export const kycReviewText = {
     finishIntro:
         'When every file is reviewed, approve the documents or send them back so the borrower can replace the files not accepted.',
     noFiles: 'No files uploaded.',
+    viewOnly: 'Only a loan officer can accept files and approve this borrower.',
     backToQueue: 'Back to KYC review',
 };
 
