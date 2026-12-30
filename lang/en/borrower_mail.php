@@ -10,6 +10,8 @@ return [
     'offer_subject' => 'Your offer is ready',
     'paid_subject' => 'You have been paid',
     'reminder_subject' => 'Your next repayment',
+    // The messages that went by SMS only until 30 December 2026. Approved by Innocent that day.
+    'update_subject' => 'Update on your salary advance',
     'account_button' => 'Open your account',
 
     // Account updates (PHASES.md P1-R5). Approved by Innocent on 29 December 2026.

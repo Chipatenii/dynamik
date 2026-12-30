@@ -38,7 +38,7 @@ final class ReminderSms implements SmsMessage
 
         $user = $advance->borrower->user;
 
-        if ($user->phone === null || ! $user->is_active) {
+        if (! $user->is_active) {
             return null;
         }
 
@@ -47,7 +47,7 @@ final class ReminderSms implements SmsMessage
         $template = ($deducted ? 'payroll' : 'direct').($instalment->due_date->toDateString() === $today ? '_today' : '');
 
         return new PreparedSms(
-            recipient: $user->phone,
+            recipient: $user->phoneForSms(),
             body: Text::get("borrower.sms_reminder_{$template}", [
                 'amount' => MoneyFormatter::format(app(NextRepayments::class)->left($advance, $instalment)),
                 'date' => LusakaTime::formatForText($instalment->due_date),

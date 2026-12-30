@@ -43,7 +43,7 @@ function acceptAndAskToBePaid(Advance $advance, Borrower $borrower): void
     test()->actingAs($borrower->user, 'borrower')->post("/app/advances/{$advance->id}/offer/code")->assertSessionHas('status', 'We sent a 6-digit code to your mobile number.');
     $code = (string) app(FakeSmsGateway::class)->lastMessageTo((string) $borrower->user->phone);
     test()->post("/app/advances/{$advance->id}/offer/accept", ['code' => $code])->assertRedirect("/app/advances/{$advance->id}");
-    test()->post("/app/advances/{$advance->id}/payout")->assertSessionHas('status', 'We are sending your money. We will send you an SMS when it is paid.');
+    test()->post("/app/advances/{$advance->id}/payout")->assertSessionHas('status', 'We are sending your money. We will send you a message when it is paid.');
 }
 
 it('takes a borrower from the offer to being paid through the portal', function (): void {
@@ -69,7 +69,7 @@ it('takes a borrower from the offer to being paid through the portal', function 
     expect($advance->refresh()->status)->toBe(AdvanceStatus::PayingOut);
 
     // A second tap shows the same message and pays nothing more.
-    $this->post("/app/advances/{$advance->id}/payout")->assertSessionHas('status', 'We are sending your money. We will send you an SMS when it is paid.');
+    $this->post("/app/advances/{$advance->id}/payout")->assertSessionHas('status', 'We are sending your money. We will send you a message when it is paid.');
     expect(DB::table('payouts')->where('advance_id', $advance->id)->count())->toBe(1);
 });
 

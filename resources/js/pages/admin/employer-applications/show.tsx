@@ -32,6 +32,7 @@ type Props = {
         id: number;
         status: Exclude<ApplicationStatus, 'draft'>;
         applicantRole: ApplicantRole;
+        phoneConfirmed: boolean;
         submittedOn: string | null;
         decidedOn: string | null;
         reviewer: string | null;
@@ -468,6 +469,12 @@ export default function EmployerApplicationReview({
                                     <dt className="text-caption text-ink-muted">{applicationText.fields[field]}</dt>
                                     <dd className="text-body wrap-anywhere text-ink">
                                         {shown(field, application.answers[field])}
+                                        {!application.phoneConfirmed &&
+                                            field === `${application.applicantRole}_phone` && (
+                                                <span className="ml-2 inline-block">
+                                                    <StatusBadge tone="neutral">{text.phoneNotConfirmed}</StatusBadge>
+                                                </span>
+                                            )}
                                     </dd>
                                 </div>
                             ))}

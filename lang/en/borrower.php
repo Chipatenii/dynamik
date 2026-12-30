@@ -128,7 +128,7 @@ return [
     'offer_rejected' => 'You turned down the offer.',
     'offer_expired' => 'This offer has expired.',
     'advance_move_refused' => 'This advance cannot make that change from its current status.',
-    'payout_requested' => 'We are sending your money. We will send you an SMS when it is paid.',
+    'payout_requested' => 'We are sending your money. We will send you a message when it is paid.',
     'payout_account_not_ready' => 'Dynamik must check that your mobile money number is registered in your own name before we can pay you.',
     'payout_account_locked' => 'You cannot change your number while a payout is on its way.',
     'payout_account_saved' => 'Your number was saved. Dynamik will check that it is registered in your name.',

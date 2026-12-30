@@ -44,8 +44,9 @@ final readonly class ApplicationTerms
             throw new ApplicationRefused(ApplicationRefused::FIELD, 'borrower.apply_account_not_active');
         }
 
-        // Everything about an advance is sent to this number (Innocent, 29 Dec 2026).
-        if ($borrower->user->phone_verified_at === null) {
+        // Messages about the advance need one confirmed contact, the mobile number or the email
+        // address (Innocent, 30 Dec 2026).
+        if ($borrower->user->phone_verified_at === null && $borrower->user->emailForCodes() === null) {
             throw new ApplicationRefused(ApplicationRefused::FIELD, 'borrower.apply_phone_unconfirmed');
         }
 

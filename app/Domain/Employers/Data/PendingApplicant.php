@@ -7,7 +7,8 @@ namespace App\Domain\Employers\Data;
 use App\Domain\Employers\Enums\ApplicantRole;
 
 /**
- * Who is signing up to apply, kept in the session until their mobile number is confirmed.
+ * Who is signing up to apply, kept in the session until a code confirms their
+ * mobile number or email address.
  */
 final readonly class PendingApplicant
 {

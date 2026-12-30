@@ -16,20 +16,22 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
- * Creates an applicant's login and their draft application once their mobile number is
- * confirmed (DYN-CR-002, P1-D1). The login has no employer, so it reaches only its own
+ * Creates an applicant's login and their draft application once a code confirms
+ * their mobile number or email address (DYN-CR-002, P1-D1). The login has no employer, so it reaches only its own
  * application until Dynamik approves it. The applicant sets their password from an
  * emailed link, which also confirms the email address.
  */
 final class RegisterEmployerApplicant
 {
     /**
+     * @param  bool  $phoneConfirmed  False when the emailed code was used. Staff then see that the number is not confirmed.
+     *
      * @throws RegistrationConflict
      */
-    public function handle(PendingApplicant $applicant): User
+    public function handle(PendingApplicant $applicant, bool $phoneConfirmed): User
     {
         try {
-            return DB::transaction(function () use ($applicant): User {
+            return DB::transaction(function () use ($applicant, $phoneConfirmed): User {
                 $exists = User::query()->where('email', $applicant->email)->orWhere('phone', $applicant->phone)->exists();
 
                 if ($exists) {
@@ -41,7 +43,7 @@ final class RegisterEmployerApplicant
                 $user->name = $applicant->name;
                 $user->email = $applicant->email;
                 $user->phone = $applicant->phone;
-                $user->phone_verified_at = now()->toImmutable();
+                $user->phone_verified_at = $phoneConfirmed ? now()->toImmutable() : null;
                 // Unusable until they set their own password from the emailed link.
                 $user->password = Hash::make(Str::random(64));
                 $user->is_active = true;

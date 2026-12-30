@@ -32,12 +32,12 @@ final class RepaymentSms implements SmsMessage
         $advance = $repayment === null ? null : Advance::query()->withoutGlobalScopes()->with('borrower.user')->find($repayment->advance_id);
         $user = $advance?->borrower->user;
 
-        if ($repayment === null || $advance === null || $user === null || $user->phone === null || ! $user->is_active) {
+        if ($repayment === null || $advance === null || $user === null || ! $user->is_active) {
             return null;
         }
 
         return new PreparedSms(
-            recipient: $user->phone,
+            recipient: $user->phoneForSms(),
             body: Text::get("borrower.sms_repayment_{$this->template}", [
                 'amount' => MoneyFormatter::format(Money::ofMinor($repayment->amount_ngwee, 'ZMW')),
                 'balance' => MoneyFormatter::format(Ledger::balance($advance->id)),

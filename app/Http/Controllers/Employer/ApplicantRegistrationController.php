@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Employer;
 
 use App\Domain\Employers\Actions\RegisterEmployerApplicant;
+use App\Domain\Employers\Data\PendingApplicant;
 use App\Domain\Employers\Mail\ApplicantPasswordLink;
 use App\Domain\Identity\Actions\RequestOtp;
 use App\Domain\Identity\Actions\SendPasswordLink;
@@ -14,6 +15,8 @@ use App\Domain\Identity\Enums\Portal;
 use App\Domain\Identity\Exceptions\InvalidOtp;
 use App\Domain\Identity\Exceptions\OtpThrottled;
 use App\Domain\Identity\Exceptions\RegistrationConflict;
+use App\Domain\Identity\Otp\OtpChallenge;
+use App\Domain\Identity\Support\EmailCodes;
 use App\Domain\Identity\Support\ZambianMobile;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Borrower\VerifyCodeRequest;
@@ -31,8 +34,9 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * Employer self-registration, first step (DYN-CR-002, PHASES.md P1-D1). The HR or payroll
- * contact confirms their mobile number with an SMS code; only then is the account and the
- * draft application created, and the password link emailed, which also confirms the email.
+ * contact enters the code sent by SMS or the one sent by email (Innocent, 30 Dec 2026); only
+ * then is the account and the draft application created, and the password link emailed, which
+ * also confirms the email.
  */
 final class ApplicantRegistrationController extends Controller
 {
@@ -46,12 +50,10 @@ final class ApplicantRegistrationController extends Controller
         $applicant = $request->applicant();
 
         try {
-            $challenge = $requestOtp->handle(OtpPurpose::EmployerRegistration, $applicant->phone, null, (string) $request->ip());
+            $this->sendCodes($request, $requestOtp, $applicant);
         } catch (OtpThrottled $exception) {
             return back()->withErrors(['phone' => OtpMessages::throttled($exception)]);
         }
-
-        FlowState::put($request->session(), EmployerRegistrationFlow::KEY, new EmployerRegistrationFlow($applicant, $challenge->id));
 
         return redirect()->route('employer.register.verify');
     }
@@ -66,7 +68,10 @@ final class ApplicantRegistrationController extends Controller
 
         return Inertia::render('employer/register-verify', [
             'phone' => ZambianMobile::format($flow->applicant->phone),
-            'localCode' => OtpMessages::localCode($flow->applicant->phone),
+            'emailSent' => $flow->emailSent,
+            'smsSent' => $flow->smsSent,
+            // The first code sent, which is the emailed one when there is one.
+            'localCode' => OtpMessages::localEmailCode($flow->challengeIds[0]),
         ]);
     }
 
@@ -79,7 +84,7 @@ final class ApplicantRegistrationController extends Controller
         }
 
         try {
-            $verifyOtp->handle($flow->challengeId, OtpPurpose::EmployerRegistration, $request->code());
+            $challenge = $verifyOtp->either($flow->challengeIds, OtpPurpose::EmployerRegistration, $request->code());
         } catch (InvalidOtp $exception) {
             return back()->withErrors(['code' => OtpMessages::invalid($exception)]);
         }
@@ -87,7 +92,7 @@ final class ApplicantRegistrationController extends Controller
         FlowState::forget($request->session(), EmployerRegistrationFlow::KEY);
 
         try {
-            $user = $register->handle($flow->applicant);
+            $user = $register->handle($flow->applicant, phoneConfirmed: $challenge->phone !== null);
         } catch (RegistrationConflict) {
             return redirect()->route('employer.register')->withErrors(['email' => Text::get('employer.registration_conflict')]);
         }
@@ -112,12 +117,10 @@ final class ApplicantRegistrationController extends Controller
         }
 
         try {
-            $challenge = $requestOtp->handle(OtpPurpose::EmployerRegistration, $flow->applicant->phone, null, (string) $request->ip());
+            $this->sendCodes($request, $requestOtp, $flow->applicant);
         } catch (OtpThrottled $exception) {
             return back()->withErrors(['code' => OtpMessages::throttled($exception)]);
         }
-
-        FlowState::put($request->session(), EmployerRegistrationFlow::KEY, new EmployerRegistrationFlow($flow->applicant, $challenge->id));
 
         return back()->with('status', Text::get('borrower.code_sent'));
     }
@@ -125,6 +128,26 @@ final class ApplicantRegistrationController extends Controller
     public function sent(): Response
     {
         return Inertia::render('employer/register-sent');
+    }
+
+    /**
+     * By SMS and email once borrower email codes are on, and by SMS only before that.
+     *
+     * @throws OtpThrottled
+     */
+    private function sendCodes(Request $request, RequestOtp $requestOtp, PendingApplicant $applicant): void
+    {
+        $visitor = (string) $request->ip();
+        $challenges = EmailCodes::enabled()
+            ? $requestOtp->employerSignUp($applicant->phone, $applicant->email, $visitor)
+            : [$requestOtp->handle(OtpPurpose::EmployerRegistration, $applicant->phone, null, $visitor)];
+
+        FlowState::put($request->session(), EmployerRegistrationFlow::KEY, new EmployerRegistrationFlow(
+            applicant: $applicant,
+            challengeIds: array_map(static fn (OtpChallenge $challenge): string => $challenge->id, $challenges),
+            smsSent: array_filter($challenges, static fn (OtpChallenge $challenge): bool => $challenge->phone !== null) !== [],
+            emailSent: EmailCodes::enabled(),
+        ));
     }
 
     private function flow(Request $request): ?EmployerRegistrationFlow

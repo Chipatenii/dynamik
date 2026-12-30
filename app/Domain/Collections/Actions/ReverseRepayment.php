@@ -17,9 +17,9 @@ use App\Domain\Collections\Support\AdvanceAccount;
 use App\Domain\Collections\Support\ScheduleRestart;
 use App\Domain\Identity\Enums\StaffPermission;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Notifications\BorrowerMessage;
 use App\Domain\Ledger\Models\LedgerEntry;
 use App\Domain\Ledger\Support\Ledger;
-use App\Domain\Notifications\Jobs\SendSms;
 use App\Support\LusakaTime;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -98,7 +98,7 @@ final readonly class ReverseRepayment
             return $locked;
         });
 
-        SendSms::dispatch(new RepaymentSms($reversed->id, 'reversed'))->afterCommit();
+        BorrowerMessage::send($reversed->borrower_id, new RepaymentSms($reversed->id, 'reversed'));
 
         return $reversed;
     }

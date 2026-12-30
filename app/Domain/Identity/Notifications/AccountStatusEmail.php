@@ -56,10 +56,6 @@ final class AccountStatusEmail implements EmailMessage
             return $text;
         }
 
-        if ($user->phone_verified_at === null) {
-            return $text.' '.Text::get('borrower.apply_phone_unconfirmed');
-        }
-
         // An employer on hold cannot take new advances, and the borrower is never told why
         // (SYSTEM_DESIGN.md section 6.7), so the email does not invite them to apply.
         return $borrower->employer?->acceptsAdvances(LusakaTime::today()) === true

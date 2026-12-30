@@ -26,7 +26,7 @@ export default function ConfirmPhone({ phone, laterUrl }: Props) {
         <BorrowerLayout title={verifyText.phoneHeading}>
             <AuthCard heading={verifyText.phoneHeading}>
                 <StatusMessage />
-                <p className="text-body text-ink">{verifyText.beforeApplying}</p>
+                <p className="text-body text-ink">{verifyText.whyConfirmPhone}</p>
                 <form onSubmit={submit} noValidate className="space-y-6">
                     <TextField
                         id="phone"

@@ -36,6 +36,8 @@ it('uses only the listed wording', function (): void {
         'The payroll contact',
         'The staff numbers do not add up to the total number of employees.',
         'Not given',
+        // Approved by Innocent on 30 December 2026.
+        'Not confirmed',
         'No files uploaded.',
         'Reason the applicant will see',
         'Say what is wrong and what to upload instead.',

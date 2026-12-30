@@ -93,6 +93,33 @@ final class RequestOtp
     }
 
     /**
+     * Two codes at once for an employer sign-up, one by SMS and one by email, so it can finish
+     * while either service is down (Innocent, 30 Dec 2026). They differ, so the one typed shows
+     * which contact is proven. While SMS is failing only the email goes out.
+     *
+     * @return non-empty-list<OtpChallenge>
+     *
+     * @throws OtpThrottled
+     */
+    public function employerSignUp(string $phone, string $email, string $visitor): array
+    {
+        $this->limit([$phone, $email], $phone, $visitor);
+        $queue = Config::string('sms.otp_queue');
+
+        $byEmail = $this->challenges->create(OtpPurpose::EmployerRegistration, null, null, true, $email);
+        SendEmail::dispatch(new OtpEmail($byEmail->id))->onQueue($queue);
+
+        if (SmsHealth::paused()) {
+            return [$byEmail];
+        }
+
+        $bySms = $this->challenges->create(OtpPurpose::EmployerRegistration, $phone, null, true);
+        SendSms::dispatch(new OtpSms($bySms->id))->onQueue($queue);
+
+        return [$byEmail, $bySms];
+    }
+
+    /**
      * @param  list<string>  $recipients  Each has its own limit on codes.
      *
      * @throws OtpThrottled

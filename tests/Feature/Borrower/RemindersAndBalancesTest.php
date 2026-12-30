@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Applications\Enums\AdvanceStatus;
 use App\Domain\Applications\Models\Advance;
+use App\Domain\Applications\Notifications\AdvanceSms;
 use App\Domain\Applications\Notifications\AdvanceUpdateMail;
 use App\Domain\Collections\Actions\RecordRepayment;
 use App\Domain\Collections\Actions\ReverseRepayment;
@@ -164,6 +165,50 @@ it('emails the offer and the payout as well', function (): void {
 
     $subjects = Mail::sent(BorrowerUpdateMail::class)->map(fn (BorrowerUpdateMail $mail): string => $mail->envelope()->subject ?? '')->all();
     expect($subjects)->toBe(['Your offer is ready', 'You have been paid']);
+});
+
+it('emails every message about an advance, and texts only a confirmed number', function (bool $confirmed): void {
+    Config::set('identity.email_codes', true);
+    $loan = directLoan();
+    $user = $loan->borrower->user;
+    $user->forceFill(['email' => 'test.borrower@example.com', 'email_verified_at' => now(), 'phone_verified_at' => $confirmed ? now() : null])->save();
+    $gateway = app(FakeSmsGateway::class);
+    $gateway->sent = [];
+
+    // Part of it, corrected, then late, then repaid in full.
+    $messages = [
+        [fn () => app(RecordRepayment::class)->handle($loan, staffMember(StaffRole::Accounts), Money::of('150', 'ZMW'), RepaymentChannel::MobileMoney, 'M1', LusakaTime::today()), 'We received your repayment of ZMW 150.00.'],
+        [fn () => app(ReverseRepayment::class)->handle(Repayment::query()->sole(), staffMember(StaffRole::Accounts), 'Test reason.'), 'We corrected a repayment of ZMW 150.00'],
+        [function (): void {
+            deductionDay('2026-12-31');
+            MarkOverdueAdvances::dispatchSync();
+        }, 'was due on 30 December 2026'],
+        [fn () => takeMoney($loan->refresh(), '1100', 'M2'), 'Your advance is fully repaid.'],
+    ];
+
+    foreach ($messages as $index => [$act, $text]) {
+        $act();
+        $mail = Mail::sent(BorrowerUpdateMail::class)->last();
+        expect(Mail::sent(BorrowerUpdateMail::class))->toHaveCount($index + 1)
+            ->and($mail?->hasTo('test.borrower@example.com'))->toBeTrue()
+            ->and($mail?->envelope()->subject)->toBe('Update on your salary advance');
+        $mail?->assertSeeInHtml($text);
+        expect($gateway->sent)->toHaveCount($confirmed ? $index + 1 : 0);
+    }
+
+    // Offers, payouts and reminders use their own subjects but the same rule for the number.
+    foreach (['offer', 'expired', 'declined', 'paid', 'paid_updated', 'payout_failed', 'overdue'] as $template) {
+        expect((new AdvanceSms($loan->id, $template))->prepare()?->recipient)->toBe($confirmed ? $user->phone : null);
+    }
+})->with(['number confirmed' => true, 'number not confirmed' => false]);
+
+it('sends no reminder SMS to a number that is not confirmed', function (): void {
+    Config::set('identity.email_codes', true);
+    $user = directLoan()->borrower->user;
+    $user->forceFill(['email' => 'test.borrower@example.com', 'email_verified_at' => now(), 'phone_verified_at' => null])->save();
+
+    expect(remindersOn(['2026-12-23']))->toBe([]);
+    Mail::assertSent(BorrowerUpdateMail::class, 1);
 });
 
 it('tells Accounts once about a payout waiting 24 hours', function (): void {

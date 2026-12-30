@@ -149,6 +149,14 @@ it('keeps drafts out of the staff portal', function (): void {
     $this->actingAs(approver(), 'staff')->get("/admin/employer-applications/{$draft->id}")->assertNotFound();
 });
 
+it('shows staff when the applicant\'s mobile number is not confirmed', function (bool $confirmed): void {
+    $application = submittedApplication();
+    $application->user->forceFill(['phone_verified_at' => $confirmed ? now() : null])->save();
+
+    $this->actingAs(approver(), 'staff')->get("/admin/employer-applications/{$application->id}")
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('application.phoneConfirmed', $confirmed));
+})->with([true, false]);
+
 it('approves once every file is accepted, with the incorporation date, and tells the applicant', function (): void {
     $approver = approver();
     $application = submittedApplication();

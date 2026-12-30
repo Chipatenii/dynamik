@@ -4,7 +4,7 @@
 
 export const applicantRegisterText = {
     heading: 'Apply to become a partner employer',
-    intro: 'Start with your own details. You must be the HR contact or the payroll contact for your company. We will send a code to your mobile number to confirm it.',
+    intro: 'Start with your own details. You must be the HR contact or the payroll contact for your company. We will send you a code to confirm your sign-up.',
     nameLabel: 'Your full name',
     emailLabel: 'Your work email address',
     emailHelper: 'You will use this email address to log in.',
@@ -21,9 +21,16 @@ export const applicantRegisterText = {
     loginLink: 'Log in to the employer portal',
 };
 
+// The code page of the sign-up. Approved by Innocent on 30 December 2026.
+export const applicantCodeText = {
+    heading: 'Confirm your sign-up',
+    bothSent: 'We sent one code to your email address and another to your mobile number. You can use either one.',
+    button: 'Confirm code',
+};
+
 export const applicantSentText = {
     heading: 'Check your email',
-    text: 'Your mobile number is confirmed. We sent a link to your email address. Use it to choose your password, then log in to complete your application.',
+    text: 'Your sign-up is confirmed. We sent a link to your email address. Use it to choose your password, then log in to complete your application.',
     noEmail: 'If the email does not arrive within a few minutes, check your spam folder or ask for a new link.',
     newLinkButton: 'Ask for a new link',
 };

@@ -306,12 +306,12 @@ export default function Dashboard(props: Props) {
                     )}
                     {!account.phoneConfirmed && (
                         <div className={`${panel} space-y-4`}>
-                            <p className="text-body text-ink">{verifyText.beforeApplying}</p>
+                            <p className="text-body text-ink">{verifyText.whyConfirmPhone}</p>
                             <ButtonLink href={route('borrower.phone.edit')}>{verifyText.confirmPhoneButton}</ButtonLink>
                         </div>
                     )}
                     {/* Otherwise an active account that cannot apply is held up on the employer's side. */}
-                    {!props.canApply && account.phoneConfirmed && account.status === 'active' && (
+                    {!props.canApply && account.status === 'active' && (
                         <p className={`${panel} text-body text-ink`}>{applyText.unavailable}</p>
                     )}
 

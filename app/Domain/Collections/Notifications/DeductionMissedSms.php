@@ -27,12 +27,12 @@ final class DeductionMissedSms implements SmsMessage
         $advance = $confirmation === null ? null : Advance::query()->withoutGlobalScopes()->with('borrower.user')->find($confirmation->instalment->advance_id);
         $user = $advance?->borrower->user;
 
-        if ($confirmation === null || $user === null || $user->phone === null || ! $user->is_active || $confirmation->corrected_at !== null) {
+        if ($confirmation === null || $user === null || ! $user->is_active || $confirmation->corrected_at !== null) {
             return null;
         }
 
         return new PreparedSms(
-            recipient: $user->phone,
+            recipient: $user->phoneForSms(),
             body: Text::get('borrower.sms_deduction_missed', [
                 'amount' => MoneyFormatter::format(Money::ofMinor($confirmation->instalment->amount_ngwee, 'ZMW')),
                 'date' => LusakaTime::formatForText($confirmation->instalment->due_date),

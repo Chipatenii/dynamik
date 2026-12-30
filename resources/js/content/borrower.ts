@@ -46,7 +46,8 @@ export const verifyText = {
     laterButton: 'Confirm later',
     smsPausedLater: 'We cannot send SMS right now. You can confirm your mobile number later.',
     smsPausedEmailed: 'We cannot send SMS right now. We sent your code to your email address.',
-    beforeApplying: 'Confirm your mobile number before you apply for an advance.',
+    // Approved by Innocent on 30 December 2026.
+    whyConfirmPhone: 'Confirm your mobile number to get SMS updates and to log in with it.',
     // Already approved for the payout number, on 8 December 2026.
     changeNumber: 'Use a different number',
     // Shown only with APP_ENV=local and SMS_DRIVER=local-screen.
@@ -295,7 +296,7 @@ export const advanceText = {
     payoutAccountNeeded:
         'Dynamik must check that your mobile money number is registered in your own name before we can pay you.',
     addNumber: 'Check your payout number',
-    payingOut: 'We are sending your money. We will send you an SMS when it is paid.',
+    payingOut: 'We are sending your money. We will send you a message when it is paid.',
     payoutFailed: 'We could not send your money. Check your payout number, then tap Get paid again.',
     declined: 'We could not approve this application. Contact us on +260 962 663 638 for more information.',
     reason: 'Reason',

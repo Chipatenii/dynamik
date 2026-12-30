@@ -13,8 +13,10 @@ use App\Domain\Employers\Mail\ApplicantPasswordLink;
 use App\Domain\Employers\Models\EmployerApplication;
 use App\Domain\Employers\Models\EmployerDocument;
 use App\Domain\Identity\Enums\UserType;
+use App\Domain\Identity\Mail\OtpCodeMail;
 use App\Domain\Identity\Models\User;
 use App\Domain\Notifications\Gateways\FakeSmsGateway;
+use App\Domain\Notifications\Support\SmsHealth;
 use App\Http\Support\PortalFlows\EmployerRegistrationFlow;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -53,6 +55,13 @@ function applicantDetails(array $overrides = []): array
 function applicantCodeSentTo(string $phone): string
 {
     return app(FakeSmsGateway::class)->lastMessageTo($phone) ?? throw new LogicException('No SMS was sent.');
+}
+
+function applicantEmailedCode(): string
+{
+    $mail = Mail::sent(OtpCodeMail::class, fn (OtpCodeMail $mail): bool => $mail->hasTo(APPLICANT_EMAIL))->last();
+
+    return $mail instanceof OtpCodeMail ? $mail->code : throw new LogicException('No code was emailed.');
 }
 
 it('links the public employers page to the sign-up and keeps the sign-up out of search engines', function (): void {
@@ -169,6 +178,76 @@ it('rejects a wrong code and starts again when the sign-up has expired', functio
     $this->get('/employer/register/verify')
         ->assertRedirect('/employer/register')
         ->assertSessionHas('status', 'Your sign-up took too long. Start again.');
+});
+
+it('finishes with either code when both are sent, and says which contact was confirmed', function (string $with): void {
+    config(['identity.email_codes' => true]);
+    $this->post('/employer/register', applicantDetails())->assertRedirect('/employer/register/verify');
+
+    $this->get('/employer/register/verify')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('emailSent', true)->where('smsSent', true)->where('localCode', null));
+
+    $emailed = applicantEmailedCode();
+    $texted = applicantCodeSentTo(APPLICANT_PHONE);
+    $this->post('/employer/register/verify', ['code' => $with === 'email' ? $emailed : $texted])->assertRedirect('/employer/register/sent');
+
+    $user = User::query()->sole();
+    expect($user->phone_verified_at === null)->toBe($with === 'email')
+        // Only the emailed link confirms the address.
+        ->and($user->email_verified_at)->toBeNull();
+    Mail::assertSent(ApplicantPasswordLink::class, 1);
+
+    // The other code is used up as well.
+    $this->post('/employer/register/verify', ['code' => $with === 'email' ? $texted : $emailed])->assertRedirect('/employer/register');
+    expect(User::query()->count())->toBe(1);
+})->with(['email', 'sms']);
+
+it('signs an employer up by email alone while SMS is not working', function (): void {
+    config(['identity.email_codes' => true]);
+    foreach (range(1, 3) as $failure) {
+        SmsHealth::failed();
+    }
+
+    $this->post('/employer/register', applicantDetails());
+    $this->get('/employer/register/verify')->assertInertia(fn (AssertableInertia $page) => $page->where('emailSent', true)->where('smsSent', false));
+    expect(app(FakeSmsGateway::class)->sent)->toBe([]);
+
+    $this->post('/employer/register/verify', ['code' => applicantEmailedCode()])->assertRedirect('/employer/register/sent');
+    expect(User::query()->sole()->phone_verified_at)->toBeNull();
+});
+
+it('gives five tries in total for the two codes, not five each', function (): void {
+    config(['identity.email_codes' => true]);
+    $this->post('/employer/register', applicantDetails());
+    $codes = [applicantEmailedCode(), applicantCodeSentTo(APPLICANT_PHONE)];
+    $wrong = array_values(array_diff(['000000', '111111', '222222'], $codes))[0];
+
+    foreach (range(1, 4) as $try) {
+        $this->post('/employer/register/verify', ['code' => $wrong])->assertSessionHasErrors('code');
+    }
+
+    $this->post('/employer/register/verify', ['code' => $wrong])
+        ->assertSessionHasErrors(['code' => 'This code was cancelled after 5 wrong tries. Ask for a new code.']);
+
+    foreach ($codes as $code) {
+        $this->post('/employer/register/verify', ['code' => $code])->assertSessionHasErrors('code');
+    }
+
+    expect(User::query()->count())->toBe(0);
+});
+
+it('sends two new codes when asked, and the old ones stop working', function (): void {
+    config(['identity.email_codes' => true]);
+    $this->post('/employer/register', applicantDetails());
+    $old = applicantEmailedCode();
+    $this->travel(61)->seconds();
+    $this->post('/employer/register/resend')->assertSessionHas('status', 'We sent a new code.');
+
+    $new = applicantEmailedCode();
+    if ($old !== $new && $old !== applicantCodeSentTo(APPLICANT_PHONE)) {
+        $this->post('/employer/register/verify', ['code' => $old])->assertSessionHasErrors('code');
+    }
+    $this->post('/employer/register/verify', ['code' => $new])->assertRedirect('/employer/register/sent');
 });
 
 it('keeps the pending sign-up encrypted in the session', function (): void {

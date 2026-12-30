@@ -116,7 +116,7 @@ const APPLICANT_EMAIL = 'hr.applicant@example.com';
 // An applicant who has set a password and 2FA, as after the emailed link and first login.
 function employerApplicant(ApplicantRole $role = ApplicantRole::Hr, string $phone = APPLICANT_PHONE, string $email = APPLICANT_EMAIL): User
 {
-    $user = app(RegisterEmployerApplicant::class)->handle(new PendingApplicant('Test Applicant', $email, $phone, $role));
+    $user = app(RegisterEmployerApplicant::class)->handle(new PendingApplicant('Test Applicant', $email, $phone, $role), phoneConfirmed: true);
     $twoFactor = app(TwoFactor::class);
     $user->password = Hash::make(STAFF_PASSWORD);
     $user->email_verified_at = now();

@@ -9,11 +9,8 @@ use App\Domain\Applications\Models\Advance;
 use App\Domain\Employers\Models\EmployerUser;
 use App\Domain\Identity\Enums\StaffPermission;
 use App\Domain\Identity\Enums\UserType;
-use App\Domain\Identity\Models\Borrower;
 use App\Domain\Identity\Models\User;
-use App\Domain\Identity\Notifications\EmailCopy;
-use App\Domain\Notifications\Jobs\SendEmail;
-use App\Domain\Notifications\Jobs\SendSms;
+use App\Domain\Identity\Notifications\BorrowerMessage;
 use App\Domain\Payouts\Models\Payout;
 use App\Domain\Payouts\Models\PayoutAccount;
 use Illuminate\Support\Facades\Mail;
@@ -162,20 +159,11 @@ final class AdvanceNotifier
 
     private function borrower(Advance $advance, string $template): void
     {
-        $sms = new AdvanceSms($advance->id, $template);
-        SendSms::dispatch($sms)->afterCommit();
-
-        // Approval and payout go by email as well (PHASES.md P2-13).
-        $subject = match ($template) {
+        BorrowerMessage::send($advance->borrower_id, new AdvanceSms($advance->id, $template), match ($template) {
             'offer' => 'offer',
             'paid', 'paid_updated' => 'paid',
-            default => null,
-        };
-
-        if ($subject !== null) {
-            $userId = Borrower::query()->withoutGlobalScopes()->whereKey($advance->borrower_id)->value('user_id');
-            SendEmail::dispatch(new EmailCopy($sms, (int) $userId, $subject))->afterCommit();
-        }
+            default => 'update',
+        });
     }
 
     private function staff(Advance $advance, string $event, string $rules = ''): void

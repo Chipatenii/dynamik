@@ -132,7 +132,7 @@ it('uses only the listed wording on the borrower screens', function (): void {
         'Number ending in',
         'Dynamik must check that your mobile money number is registered in your own name before we can pay you.',
         'Check your payout number',
-        'We are sending your money. We will send you an SMS when it is paid.',
+        'We are sending your money. We will send you a message when it is paid.',
         'We could not send your money. Check your payout number, then tap Get paid again.',
         'We could not approve this application. Contact us on +260 962 663 638 for more information.',
         'Reason',
@@ -176,7 +176,7 @@ it('uses only the listed wording on the borrower screens', function (): void {
         'Confirm later',
         'We cannot send SMS right now. You can confirm your mobile number later.',
         'We cannot send SMS right now. We sent your code to your email address.',
-        'Confirm your mobile number before you apply for an advance.',
+        'Confirm your mobile number to get SMS updates and to log in with it.',
         // Already approved for the payout number.
         'Use a different number',
         'We cannot send SMS right now. If this account is registered, we sent a 6-digit code to its confirmed email address. You entered',

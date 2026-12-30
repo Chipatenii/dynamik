@@ -33,7 +33,7 @@ final class AdvanceSms implements SmsMessage
         $advance = Advance::query()->withoutGlobalScopes()->with(['borrower.user', 'offer'])->find($this->advanceId);
         $user = $advance?->borrower->user;
 
-        if ($advance === null || $user === null || $user->phone === null || ! $user->is_active) {
+        if ($advance === null || $user === null || ! $user->is_active) {
             return null;
         }
 
@@ -44,7 +44,7 @@ final class AdvanceSms implements SmsMessage
             default => Text::get("borrower.sms_advance_{$this->template}"),
         };
 
-        return new PreparedSms(recipient: $user->phone, body: $body, template: "borrower_sms_advance_{$this->template}");
+        return new PreparedSms(recipient: $user->phoneForSms(), body: $body, template: "borrower_sms_advance_{$this->template}");
     }
 
     public function markSent(): void

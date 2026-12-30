@@ -98,6 +98,8 @@ final class EmployerApplicationController extends Controller
                 'id' => $application->id,
                 'status' => $application->status->value,
                 'applicantRole' => $application->applicant_role->value,
+                // False when they signed up with the emailed code, so staff call the number first.
+                'phoneConfirmed' => $application->user->phone_verified_at !== null,
                 'submittedOn' => $application->submitted_at === null ? null : LusakaTime::formatForTable($application->submitted_at),
                 'decidedOn' => $application->reviewed_at === null ? null : LusakaTime::formatForTable($application->reviewed_at),
                 'reviewer' => $reviewer,

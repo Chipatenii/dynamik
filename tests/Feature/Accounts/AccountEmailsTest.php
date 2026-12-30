@@ -117,7 +117,7 @@ it('says what to do next once the account is active', function (AccountStatus $f
     'marked as left by mistake' => [AccountStatus::Left, '/admin/accounts/%d/undo-left'],
 ])->with([
     'number confirmed' => [true, 'You can log in and apply for a salary advance.'],
-    'number not confirmed' => [false, 'Confirm your mobile number before you apply for an advance.'],
+    'number not confirmed' => [false, 'You can log in and apply for a salary advance.'],
 ]);
 
 it('does not invite a borrower to apply while their employer cannot take new advances', function (EmployerStatus $status, ?string $holdReason): void {

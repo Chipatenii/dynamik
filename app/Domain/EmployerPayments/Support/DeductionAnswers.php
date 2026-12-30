@@ -18,7 +18,7 @@ use App\Domain\Collections\Models\Instalment;
 use App\Domain\Collections\Notifications\DeductionMissedSms;
 use App\Domain\Collections\Notifications\RepaymentSms;
 use App\Domain\Collections\Support\RepaymentPosting;
-use App\Domain\Notifications\Jobs\SendSms;
+use App\Domain\Identity\Notifications\BorrowerMessage;
 use App\Support\LusakaTime;
 use App\Support\MoneyFormatter;
 use App\Support\Text;
@@ -84,7 +84,7 @@ final readonly class DeductionAnswers
         EmployerBalance::deducted($confirmation, $amount, $userId);
 
         $repaid = $moved->status === AdvanceStatus::Repaid;
-        SendSms::dispatch(new RepaymentSms($repayment->id, $repaid ? 'settled' : 'received'))->afterCommit();
+        BorrowerMessage::send($locked->borrower_id, new RepaymentSms($repayment->id, $repaid ? 'settled' : 'received'));
 
         if ($repaid) {
             $this->notifier->moved($moved, AdvanceStatus::Repaid);
@@ -111,7 +111,7 @@ final readonly class DeductionAnswers
         }
 
         if ($tellBorrower) {
-            SendSms::dispatch(new DeductionMissedSms($confirmation->id))->afterCommit();
+            BorrowerMessage::send($locked->borrower_id, new DeductionMissedSms($confirmation->id));
         }
 
         $this->notifier->deductionMissed($locked);

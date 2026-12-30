@@ -23,12 +23,12 @@ use App\Domain\Collections\Support\RepaymentPosting;
 use App\Domain\Collections\Support\ScheduleRestart;
 use App\Domain\Identity\Enums\StaffPermission;
 use App\Domain\Identity\Models\User;
+use App\Domain\Identity\Notifications\BorrowerMessage;
 use App\Domain\Ledger\Enums\LedgerEntryType;
 use App\Domain\Ledger\Models\LedgerEntry;
 use App\Domain\Ledger\Support\Ledger;
 use App\Domain\LoanEngine\Data\Instalment;
 use App\Domain\LoanEngine\LoanCalculator;
-use App\Domain\Notifications\Jobs\SendSms;
 use App\Support\LusakaTime;
 use App\Support\MoneyFormatter;
 use App\Support\Text;
@@ -131,12 +131,12 @@ final readonly class RecordRepayment
         });
 
         $repaid = $moved->status === AdvanceStatus::Repaid;
-        SendSms::dispatch(new RepaymentSms($repayment->id, match (true) {
+        BorrowerMessage::send($repayment->borrower_id, new RepaymentSms($repayment->id, match (true) {
             $repaid => 'settled',
             $repayment->kind === RepaymentKind::InterestOnly => 'interest_only',
             $repayment->kind->isEarlyPart() => 'rescheduled',
             default => 'received',
-        }))->afterCommit();
+        }));
 
         if ($repayment->kind === RepaymentKind::InterestOnly && $this->interestOnlyInARow($moved) >= Config::integer('advances.interest_only_alert_after')) {
             $this->notifier->interestOnlyRepeated($moved);

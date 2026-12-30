@@ -20,6 +20,7 @@ use App\Domain\EmployerPayments\Models\EmployerBalanceEntry;
 use App\Domain\EmployerPayments\Support\EmployerBalance;
 use App\Domain\Employers\Models\Employer;
 use App\Domain\Identity\Enums\StaffRole;
+use App\Domain\Identity\Mail\BorrowerUpdateMail;
 use App\Domain\Ledger\Models\LedgerEntry;
 use App\Domain\Ledger\Support\Ledger;
 use App\Domain\Ledger\Support\LedgerCheck;
@@ -107,6 +108,27 @@ it('marks the instalment paid and adds the same amount to what the employer owes
         ->and(employerOwes($this->employer))->toBe(122500)
         ->and(LedgerCheck::mismatches())->toBe([]);
 });
+
+it('emails the borrower the employer\'s answer, and never texts a number that is not confirmed', function (bool $deducted, string $text): void {
+    config(['identity.email_codes' => true]);
+    $advance = deductedAdvance($this->employer);
+    $user = $advance->borrower->user;
+    $user->forceFill(['email' => 'test.borrower@example.com', 'email_verified_at' => now(), 'phone_verified_at' => null])->save();
+    app(FakeSmsGateway::class)->sent = [];
+    listFor($this->employer);
+    deductionDay('2026-12-25');
+
+    answerLine($advance, $this->hr, $deducted);
+
+    $mail = Mail::sent(BorrowerUpdateMail::class)->sole();
+    expect($mail->envelope()->subject)->toBe('Update on your salary advance')
+        ->and($mail->hasTo('test.borrower@example.com'))->toBeTrue()
+        ->and(app(FakeSmsGateway::class)->sent)->toBe([]);
+    $mail->assertSeeInHtml($text);
+})->with([
+    'deducted' => [true, 'We received your repayment of ZMW 612.50.'],
+    'not deducted' => [false, 'was not deducted on 25 December 2026'],
+]);
 
 it('makes the borrower late when it was not deducted, with no penalty and nothing owed by the employer', function (): void {
     $advance = deductedAdvance($this->employer);

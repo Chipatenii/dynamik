@@ -37,7 +37,7 @@ final class SendSms implements ShouldQueue
     {
         $sms = $this->message->prepare();
 
-        if ($sms === null) {
+        if ($sms === null || $sms->recipient === null) {
             return;
         }
 

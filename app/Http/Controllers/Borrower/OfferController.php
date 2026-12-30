@@ -52,7 +52,12 @@ final class OfferController extends Controller
 
         $request->session()->put(self::sessionKey($advance), $challenge->id);
 
-        return back()->with('status', $challenge->phone === null ? Text::get('borrower.code_emailed_only') : EmailCodes::text('offer_code_sent'));
+        return back()->with('status', match (true) {
+            // An unconfirmed number never gets an SMS, outage or not.
+            $user->phoneForSms() === null => Text::get('borrower.code_sent'),
+            $challenge->phone === null => Text::get('borrower.code_emailed_only'),
+            default => EmailCodes::text('offer_code_sent'),
+        });
     }
 
     public function accept(VerifyCodeRequest $request, Advance $advance, VerifyOtp $verifyOtp, AcceptOffer $accept): RedirectResponse

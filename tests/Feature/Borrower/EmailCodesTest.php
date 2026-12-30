@@ -249,17 +249,48 @@ it('never uses an unconfirmed number to log in, to reset a password or for an SM
     $this->assertAuthenticatedAs($user, 'borrower');
 });
 
-it('needs a confirmed number before an application', function (): void {
+it('needs a confirmed number or email address before an application', function (bool $phone, bool $email, bool $canApply): void {
     $this->travelTo(CarbonImmutable::parse('2026-12-10 09:00', 'Africa/Lusaka'));
     $borrower = readyBorrower();
-    $user = $borrower->user;
-    $user->forceFill(['email' => MAIL_ADDRESS, 'email_verified_at' => now()])->save();
-    $this->actingAs($user, 'borrower')->get('/app/advances/apply')->assertOk();
+    $borrower->user->forceFill([
+        'phone_verified_at' => $phone ? now() : null,
+        'email' => MAIL_ADDRESS,
+        'email_verified_at' => $email ? now() : null,
+    ])->save();
+    $check = fn () => app(ApplicationTerms::class)->employer($borrower->refresh(), CarbonImmutable::parse('2026-12-10'));
 
-    $user->forceFill(['phone_verified_at' => null])->save();
-    $this->get('/app/advances/apply')->assertRedirect('/app');
-    expect(fn () => app(ApplicationTerms::class)->employer($borrower->refresh(), CarbonImmutable::parse('2026-12-10')))
-        ->toThrow(fn (ApplicationRefused $refused) => expect($refused->messageKey)->toBe('borrower.apply_phone_unconfirmed'));
+    if (! $canApply) {
+        expect($check)->toThrow(fn (ApplicationRefused $refused) => expect($refused->messageKey)->toBe('borrower.apply_phone_unconfirmed'));
+
+        return;
+    }
+
+    expect($check()->id)->toBe($borrower->employer_id);
+
+    // The page itself also asks every borrower to confirm their email address first.
+    if ($email) {
+        $this->actingAs($borrower->user, 'borrower')->get('/app/advances/apply')->assertOk();
+        $this->get('/app')->assertInertia(fn (AssertableInertia $page) => $page->where('canApply', true)->where('account.phoneConfirmed', $phone));
+    }
+})->with([
+    'both confirmed' => [true, true, true],
+    'email address only' => [false, true, true],
+    'number only' => [true, false, true],
+    'neither' => [false, false, false],
+]);
+
+it('lets a borrower accept an offer by email alone when their number is not confirmed', function (): void {
+    $borrower = readyBorrower();
+    $borrower->user->forceFill(['phone_verified_at' => null, 'email' => MAIL_ADDRESS, 'email_verified_at' => now()])->save();
+    $advance = app(RunAdvanceRules::class)->handle(advanceInAutoCheck($borrower->refresh()));
+    expect($advance->status)->toBe(AdvanceStatus::Offered);
+
+    $this->actingAs($borrower->user, 'borrower')->post("/app/advances/{$advance->id}/offer/code")->assertSessionHas('status', 'We sent a new code.');
+    $this->post("/app/advances/{$advance->id}/offer/accept", ['code' => emailedCode()])->assertSessionHasNoErrors();
+    $this->post("/app/advances/{$advance->id}/payout")->assertSessionHasNoErrors();
+
+    expect($advance->refresh()->status)->toBe(AdvanceStatus::PayingOut)
+        ->and(app(FakeSmsGateway::class)->sent)->toBe([]);
 });
 
 it('sends codes by email only while SMS is not working, except to an account with no address', function (): void {

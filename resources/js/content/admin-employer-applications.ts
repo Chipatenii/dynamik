@@ -33,6 +33,8 @@ export const employerApplicationsText = {
         hr: 'The HR contact',
         payroll: 'The payroll contact',
     },
+    // Beside the applicant's mobile number. Approved by Innocent on 30 December 2026.
+    phoneNotConfirmed: 'Not confirmed',
     staffSplitWrong: 'The staff numbers do not add up to the total number of employees.',
     notGiven: 'Not given',
     noFiles: 'No files uploaded.',

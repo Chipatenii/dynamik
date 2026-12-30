@@ -9,7 +9,7 @@ declare(strict_types=1);
 it('uses only the listed wording', function (): void {
     expect(typescriptStrings('resources/js/content/employer-application.ts'))->toEqualCanonicalizing([
         'Apply to become a partner employer',
-        'Start with your own details. You must be the HR contact or the payroll contact for your company. We will send a code to your mobile number to confirm it.',
+        'Start with your own details. You must be the HR contact or the payroll contact for your company. We will send you a code to confirm your sign-up.',
         'Your full name',
         'Your work email address',
         'You will use this email address to log in.',
@@ -22,8 +22,12 @@ it('uses only the listed wording', function (): void {
         'Continue',
         'Already applied?',
         'Log in to the employer portal',
+        // Approved by Innocent on 30 December 2026.
+        'Confirm your sign-up',
+        'We sent one code to your email address and another to your mobile number. You can use either one.',
+        'Confirm code',
         'Check your email',
-        'Your mobile number is confirmed. We sent a link to your email address. Use it to choose your password, then log in to complete your application.',
+        'Your sign-up is confirmed. We sent a link to your email address. Use it to choose your password, then log in to complete your application.',
         'If the email does not arrive within a few minutes, check your spam folder or ask for a new link.',
         'Ask for a new link',
         'Your partner employer application',
