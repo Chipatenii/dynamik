@@ -128,7 +128,7 @@ return [
     'offer_rejected' => 'You turned down the offer.',
     'offer_expired' => 'This offer has expired.',
     'advance_move_refused' => 'This advance cannot make that change from its current status.',
-    'payout_requested' => 'We are sending your money. We will send you a message when it is paid.',
+    'payout_requested' => 'Dynamik has received your payout request.',
     // The number is checked when the money is sent. Approved by Innocent on 31 December 2026.
     'payout_account_missing' => 'Add your mobile money number so we can pay you.',
     'payout_account_not_yours' => 'This number is not registered in your name. Add a number in your own name to get paid.',

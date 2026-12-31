@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Borrower;
 
+use App\Domain\Applications\Enums\AdvanceStatus;
 use App\Domain\Applications\Exceptions\ApplicationRefused;
 use App\Domain\Applications\Models\Advance;
 use App\Domain\Applications\Support\ApplicationTerms;
@@ -11,9 +12,11 @@ use App\Domain\Identity\Models\Borrower;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Support\ZambianMobile;
 use App\Domain\Kyc\Support\DocumentRequirements;
+use App\Domain\Payouts\Models\PayoutAccount;
 use App\Http\Controllers\Controller;
 use App\Http\Support\AdvanceView;
 use App\Http\Support\BorrowerLoansView;
+use App\Http\Support\PayoutAccountView;
 use App\Support\LusakaTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -37,6 +40,13 @@ final class DashboardController extends Controller
         $borrower = $user->borrower()->firstOrFail();
         Gate::authorize('view', $borrower);
 
+        // Keep actionable payouts visible even if newer, closed requests fill the history.
+        $payouts = Advance::query()->where('borrower_id', $borrower->id)
+            ->whereIn('status', [AdvanceStatus::Accepted->value, AdvanceStatus::PayoutFailed->value, AdvanceStatus::PayingOut->value])
+            ->with('offer')->orderByDesc('id')->limit(20)->get();
+        $account = $payouts->isEmpty() ? null : PayoutAccount::query()
+            ->where('borrower_id', $borrower->id)->whereNull('replaced_at')->first();
+
         // Only what the borrower needs to recognise their account. The NRC is never sent.
         return Inertia::render('borrower/dashboard', [
             'account' => [
@@ -50,6 +60,13 @@ final class DashboardController extends Controller
                 'status' => $borrower->account_status->value,
                 'reason' => $borrower->account_status_reason,
             ],
+            'payoutAccount' => $account === null ? null : PayoutAccountView::forBorrower($account),
+            'canChangeNumber' => $payouts->isNotEmpty() && ! PayoutAccountView::locked($borrower->id),
+            'payouts' => $payouts->map(fn (Advance $advance): array => [
+                'id' => $advance->id,
+                'status' => $advance->status->value,
+                'offer' => $advance->offer === null ? null : AdvanceView::offer($advance->offer, $advance),
+            ])->all(),
             'kycStatus' => $borrower->kyc_status->value,
             // The dates of each step to open the account (SYSTEM_DESIGN.md section 6.1).
             'setup' => [

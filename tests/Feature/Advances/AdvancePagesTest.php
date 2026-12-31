@@ -42,7 +42,7 @@ function acceptAndAskToBePaid(Advance $advance, Borrower $borrower): void
     test()->actingAs($borrower->user, 'borrower')->post("/app/advances/{$advance->id}/offer/code")->assertSessionHas('status', 'We sent a 6-digit code to your mobile number.');
     $code = (string) app(FakeSmsGateway::class)->lastMessageTo((string) $borrower->user->phone);
     test()->post("/app/advances/{$advance->id}/offer/accept", ['code' => $code])->assertRedirect("/app/advances/{$advance->id}");
-    test()->post("/app/advances/{$advance->id}/payout")->assertSessionHas('status', 'We are sending your money. We will send you a message when it is paid.');
+    test()->post("/app/advances/{$advance->id}/payout")->assertSessionHas('status', 'Dynamik has received your payout request.');
 }
 
 it('takes a borrower from the offer to being paid through the portal', function (): void {
@@ -67,8 +67,21 @@ it('takes a borrower from the offer to being paid through the portal', function 
 
     expect($advance->refresh()->status)->toBe(AdvanceStatus::PayingOut);
 
+    $this->get('/app')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('payouts.0.id', $advance->id)
+        ->where('payouts.0.status', 'paying_out')
+        ->where('payouts.0.offer.youReceive', 'ZMW 950.00')
+        ->where('payouts.0.offer.totalRepayment', 'ZMW 1,225.00')
+        ->where('payoutAccount.state', 'matches')
+        ->missing('payoutAccount.number'));
+
+    $this->get('/app/payout-account')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('locked', true)->missing('account.number'));
+    $this->get("/app/advances/{$advance->id}")->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('canChangeNumber', false));
+
     // A second tap shows the same message and pays nothing more.
-    $this->post("/app/advances/{$advance->id}/payout")->assertSessionHas('status', 'We are sending your money. We will send you a message when it is paid.');
+    $this->post("/app/advances/{$advance->id}/payout")->assertSessionHas('status', 'Dynamik has received your payout request.');
     expect(DB::table('payouts')->where('advance_id', $advance->id)->count())->toBe(1);
 });
 
@@ -129,9 +142,25 @@ it('tells the borrower they can get paid on a new number when an accepted offer 
         ->assertSessionHasErrors(['payout' => 'Add your mobile money number so we can pay you.']);
 
     $this->post('/app/payout-account', ['provider' => 'airtel', 'number' => '0970 000 456'])
+        ->assertRedirect("/app/advances/{$advance->id}")
         ->assertSessionHas('status', 'Your number was saved. You can now get paid on it.');
     $this->post("/app/advances/{$advance->id}/payout")
-        ->assertSessionHas('status', 'We are sending your money. We will send you a message when it is paid.');
+        ->assertSessionHas('status', 'Dynamik has received your payout request.');
+});
+
+it('returns to the chosen payout without exposing another borrower’s request', function (): void {
+    $borrower = readyBorrower();
+    $mine = offeredFor($borrower);
+    $other = offeredFor(readyBorrower(Employer::factory()->create(), 'Test Other'));
+    Advance::query()->withoutGlobalScopes()->whereKey([$mine->id, $other->id])->update(['status' => AdvanceStatus::Accepted->value]);
+    $this->actingAs($borrower->user, 'borrower')->get('/app')->assertInertia(fn (AssertableInertia $page) => $page
+        ->has('payouts', 1)->where('payouts.0.id', $mine->id));
+    $this->get("/app/payout-account?advance={$mine->id}")->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('locked', false)->where('advance', $mine->id));
+    $this->post('/app/payout-account', ['advance' => $other->id, 'provider' => 'airtel', 'number' => '0970 000 456'])
+        ->assertRedirect('/app');
+    $this->post('/app/payout-account', ['advance' => $mine->id, 'provider' => 'airtel', 'number' => '0970 000 457'])
+        ->assertRedirect("/app/advances/{$mine->id}");
 });
 
 it('tells Accounts the payout was stopped when the number is in another name', function (): void {
@@ -156,6 +185,14 @@ it('gives each staff role only its own advance pages', function (StaffRole $role
     $borrower = readyBorrower();
     $review = app(RunAdvanceRules::class)->handle(advanceInAutoCheck($borrower, netPayNgwee: null));
     $this->actingAs(staffMember($role), 'staff');
+
+    $this->get('/admin')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('advancesWaiting', $role === StaffRole::LoanOfficer ? 1 : null)
+        ->where('payoutsWaiting', $role === StaffRole::Accounts ? 0 : null)
+        ->where('applicationsWaiting', $role === StaffRole::Admin ? 0 : null)
+        ->where('reviews', fn ($rows): bool => $role === StaffRole::LoanOfficer
+            ? count($rows) === 1 && $rows[0]['id'] === $review->id && count($rows[0]['failed']) > 0 && ! isset($rows[0]['checked'])
+            : $rows === null));
 
     $statuses = [
         'list' => $this->get('/admin/advances')->status(),
@@ -199,6 +236,9 @@ it('lets Accounts check a number and record a payout from the queue', function (
             ->where('payouts.0.account.id', $waiting->id)
             ->where('payouts.0.account.state', 'waiting'));
 
+    $this->get('/admin')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('payoutsWaiting', 1)->missing('payouts'));
+
     // The payout cannot be recorded until the registered name is checked.
     $this->post("/admin/advances/{$advance->id}/payout/confirm", ['reference' => 'MP261210.0900.A00009', 'paid_on' => '2026-12-10'])->assertSessionHasErrors(["payout.{$advance->id}" => 'Check the registered name before you send the money.']);
     $this->post("/admin/payout-accounts/{$waiting->id}/verify", ['registered_name' => 'Test Borrower'])->assertSessionHas('status', 'The registered name was saved.');
@@ -206,6 +246,7 @@ it('lets Accounts check a number and record a payout from the queue', function (
     $this->post("/admin/advances/{$advance->id}/payout/confirm", ['reference' => 'MP261210.0900.A00009', 'paid_on' => '2026-12-11'])->assertSessionHasErrors(["payout.{$advance->id}" => 'The payout date cannot be in the future.']);
     $this->post("/admin/advances/{$advance->id}/payout/confirm", ['reference' => 'MP261210.0900.A00009', 'paid_on' => '2026-12-10'])->assertSessionHas('status', 'The payout was recorded. The borrower was told.');
 
+    $this->get('/admin')->assertInertia(fn (AssertableInertia $page) => $page->where('payoutsWaiting', 0));
     expect($advance->refresh()->status)->toBe(AdvanceStatus::Active)
         ->and($waiting->refresh()->isUsable())->toBeTrue();
 });

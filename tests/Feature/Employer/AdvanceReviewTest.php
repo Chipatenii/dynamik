@@ -98,7 +98,11 @@ it('lists only the requests of the employer\'s own staff', function (): void {
             ->where('advances.data.0.amount', 'ZMW 1,000.00')
             ->missing('advances.data.0.status'));
 
-    $this->get('/employer')->assertInertia(fn (AssertableInertia $page) => $page->where('requestsWaiting', 1));
+    $this->get('/employer')->assertInertia(fn (AssertableInertia $page) => $page->where('requestsWaiting', 1)
+        ->has('requests', 1)
+        ->where('requests.0.id', $mine->id)
+        ->where('requests.0.amount', 'ZMW 1,000.00')
+        ->missing('requests.0.netPay'));
 });
 
 it('lists requests with the same number of queries however many there are', function (): void {

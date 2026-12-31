@@ -194,7 +194,7 @@ function HeaderActions({ closeMenu }: { closeMenu?: () => void }) {
                 <Link
                     href={route(action.name)}
                     onClick={closeMenu}
-                    className={`public-action inline-flex min-h-11 items-center justify-center rounded-md bg-emerald px-4 py-2 text-center text-body font-semibold text-white hover:bg-emerald-dark ${focusRing}`}
+                    className={`public-action inline-flex min-h-12 items-center justify-center rounded-md bg-emerald-dark px-4 py-2 text-center text-body font-semibold text-white hover:bg-emerald ${focusRing}`}
                 >
                     <span>{signingIn ? registerText.button : action.label}</span>
                 </Link>
@@ -205,6 +205,7 @@ function HeaderActions({ closeMenu }: { closeMenu?: () => void }) {
 
 export default function PublicLayout({ title, children }: { title: string; children: ReactNode }) {
     const [openGroup, setOpenGroup] = useState<string | null>(null);
+    const employer = route().current('employers') || route().current('employer.*');
     const navigation = useRef<HTMLElement>(null);
     const drawer = useRef<HTMLDialogElement>(null);
 
@@ -261,7 +262,7 @@ export default function PublicLayout({ title, children }: { title: string; child
             </a>
 
             <header className="relative z-10 border-b border-border bg-white">
-                <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-6">
+                <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 lg:gap-3 lg:px-6">
                     <Link
                         href={route('home')}
                         className={`inline-flex shrink-0 rounded-sm py-3.5 lg:py-4 ${focusRing}`}
@@ -302,7 +303,15 @@ export default function PublicLayout({ title, children }: { title: string; child
                         <HeaderActions />
                     </div>
 
-                    {/* Keep only the logo and menu trigger in the phone header. */}
+                    {!route().current('borrower.login') && !route().current('employer.login') && (
+                        <Link
+                            href={route(employer ? 'employer.login' : 'borrower.login')}
+                            aria-label={employer ? layoutText.employerLogin : registerText.loginLink}
+                            className={`ml-auto inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center text-body font-semibold text-emerald-dark hover:underline lg:hidden ${focusRing}`}
+                        >
+                            {registerText.loginLink}
+                        </Link>
+                    )}
                     <button
                         type="button"
                         aria-label={layoutText.openMenu}

@@ -1,25 +1,20 @@
 import { Link, usePage } from '@inertiajs/react';
-import {
-    Building2,
-    CircleCheck,
-    CirclePause,
-    CircleX,
-    FileSearch,
-    Hourglass,
-    KeyRound,
-    ShieldAlert,
-    UserCheck,
-    UserMinus,
-} from 'lucide-react';
+import { Building2, FileSearch, Files, KeyRound, ShieldAlert, Wallet } from 'lucide-react';
+import { WorkQueue, QueueRow, type QueueItem } from '@/components/work-queue';
+import { ButtonLink } from '@/components/button-link';
 import type { ReactNode } from 'react';
 import { StatusMessage } from '@/components/form/status-message';
-import { StatTile } from '@/components/stat-tile';
-import { accountsText, activityText, adminHomeText, pricingText } from '@/content/admin';
+
+import { accountsText, activityText, adminHomeText, pricingText, adminNavText, advancesText } from '@/content/admin';
 import AdminLayout from '@/layouts/admin-layout';
 import type { AccountStatus } from '@/types/kyc';
 
 type Props = {
     // Each panel is null when the staff member's role cannot open the page behind it.
+    payoutsWaiting: number | null;
+    applicationsWaiting: number | null;
+    advancesWaiting: number | null;
+    reviews: { id: number; name: string; employer: string; failed: (keyof typeof advancesText.rule)[] }[] | null;
     accounts: { kycWaiting: number; byStatus: Record<AccountStatus, number> } | null;
     employers: { active: number; withoutUsers: number; usersWithoutTwoFactor: number } | null;
     staffWithoutTwoFactor: number | null;
@@ -37,17 +32,7 @@ type Props = {
 const panel = 'rounded-lg border border-border bg-white p-4 md:p-6';
 const textLink =
     'inline-flex min-h-11 items-center text-body text-emerald underline underline-offset-4 hover:text-emerald-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald';
-const tileGrid = 'grid grid-cols-2 gap-4 xl:grid-cols-3';
-
-// The order and icons of the account tiles. Waiting accounts come first, as they need someone.
-const accountTiles: { status: AccountStatus; icon: typeof Hourglass; attention: boolean }[] = [
-    { status: 'pending_lender', icon: UserCheck, attention: true },
-    { status: 'pending_employer', icon: Hourglass, attention: false },
-    { status: 'active', icon: CircleCheck, attention: false },
-    { status: 'suspended', icon: CirclePause, attention: false },
-    { status: 'left', icon: UserMinus, attention: false },
-    { status: 'rejected', icon: CircleX, attention: false },
-];
+const statuses: AccountStatus[] = ['pending_lender', 'pending_employer', 'active', 'suspended', 'left', 'rejected'];
 
 function Section({ id, heading, children }: { id: string; heading: string; children: ReactNode }) {
     return (
@@ -63,18 +48,100 @@ function Section({ id, heading, children }: { id: string; heading: string; child
 // The staff home (PHASES.md P1-08 and P1-09): the work waiting, the borrower accounts by
 // status, employer and login checks, the pricing in force and the latest activity, each
 // shown only to roles that can open the page behind it.
-export default function AdminHome({ accounts, employers, staffWithoutTwoFactor, pricing, activity }: Props) {
+export default function AdminHome({
+    payoutsWaiting,
+    applicationsWaiting,
+    advancesWaiting,
+    reviews,
+    accounts,
+    employers,
+    staffWithoutTwoFactor,
+    pricing,
+    activity,
+}: Props) {
     const { staff } = usePage().props;
-    const nothing =
-        accounts === null &&
-        employers === null &&
-        staffWithoutTwoFactor === null &&
-        pricing === null &&
-        activity === null;
+    const permissions = staff?.permissions ?? [];
+    const items: QueueItem[] = [];
+    if (payoutsWaiting !== null)
+        items.push({
+            label: adminHomeText.accounts,
+            count: payoutsWaiting,
+            icon: Wallet,
+            href: route('admin.payouts.index'),
+            action: adminHomeText.openPayouts,
+            body: <p className="text-body text-ink">{adminHomeText.payoutHelp}</p>,
+        });
+    if (advancesWaiting !== null)
+        items.push({
+            label: adminHomeText.reviews,
+            count: advancesWaiting,
+            hasPreview: true,
+            icon: Files,
+            href: route('admin.advances.index', { status: 'officer_review' }),
+            action: adminHomeText.allReviews,
+            body: (
+                <>
+                    <p className="text-body text-ink-muted">{adminHomeText.reviewHelp}</p>
+                    <ul className="divide-y divide-border">
+                        {reviews?.map((review, index) => (
+                            <QueueRow
+                                key={review.id}
+                                primary={index === 0}
+                                name={review.name}
+                                detail={
+                                    <>
+                                        <p>{review.employer}</p>
+                                        {review.failed.length > 0 && (
+                                            <p className="font-semibold text-warning">
+                                                {review.failed.map((key) => advancesText.rule[key]).join(', ')}
+                                            </p>
+                                        )}
+                                    </>
+                                }
+                                action={adminHomeText.openReview}
+                                href={route('admin.advances.show', review.id)}
+                            />
+                        ))}
+                    </ul>
+                </>
+            ),
+        });
+    if (applicationsWaiting !== null)
+        items.push({
+            label: adminNavText.employerApplications,
+            count: applicationsWaiting,
+            icon: Building2,
+            href: route('admin.employer-applications.index'),
+            action: adminHomeText.openApplications,
+        });
+    if (accounts !== null && permissions.includes('review kyc'))
+        items.push({
+            label: adminHomeText.kycHeading,
+            count: accounts.kycWaiting,
+            icon: FileSearch,
+            href: route('admin.kyc.index'),
+            action: adminHomeText.kycButton,
+        });
+    if (employers !== null)
+        items.push({
+            label: adminHomeText.employersWithoutUsers,
+            count: employers.withoutUsers,
+            icon: ShieldAlert,
+            action: adminHomeText.employerAction,
+            href: route('admin.employers.index'),
+        });
+    if (staffWithoutTwoFactor !== null)
+        items.push({
+            label: adminHomeText.staffWithoutTwoFactor,
+            count: staffWithoutTwoFactor,
+            icon: KeyRound,
+            action: adminHomeText.staffAction,
+            href: route('admin.staff.index'),
+        });
 
     return (
         <AdminLayout title={adminHomeText.heading}>
-            <div className="space-y-10">
+            <div className="space-y-8">
                 <div className="space-y-2">
                     <h1 className="text-page-title text-ink">{adminHomeText.heading}</h1>
                     {staff !== null && (
@@ -83,89 +150,71 @@ export default function AdminHome({ accounts, employers, staffWithoutTwoFactor, 
                 </div>
                 <StatusMessage />
 
-                {nothing && <p className={`max-w-2xl ${panel} text-body text-ink`}>{adminHomeText.noAccess}</p>}
-
+                <WorkQueue heading={adminHomeText.attention} empty={adminHomeText.quiet} items={items} />
+                {items.length === 0 &&
+                    !permissions.includes('view reports') &&
+                    accounts === null &&
+                    pricing === null &&
+                    activity === null && <p className={panel}>{adminHomeText.noAccess}</p>}
+                {employers !== null && (
+                    <Section id="team" heading={adminHomeText.team}>
+                        <div className="grid gap-4 md:grid-cols-2">
+                            <div className={panel}>
+                                <p className="text-body text-ink">{adminHomeText.activeEmployers}</p>
+                                <p className="text-amount text-ink">{employers.active}</p>
+                                <Link href={route('admin.employers.index')} className={textLink}>
+                                    {adminHomeText.employerUsersWithoutTwoFactor} ({employers.usersWithoutTwoFactor})
+                                </Link>
+                            </div>
+                            {accounts !== null && !permissions.includes('review kyc') && (
+                                <div className={panel}>
+                                    <p className="text-body text-ink">{adminHomeText.kycHeading}</p>
+                                    <p className="text-amount text-ink">{accounts.kycWaiting}</p>
+                                    <Link href={route('admin.kyc.index')} className={textLink}>
+                                        {adminHomeText.viewDocs}
+                                    </Link>
+                                </div>
+                            )}
+                        </div>
+                    </Section>
+                )}
+                {(permissions.includes('view advances') || permissions.includes('view reports')) && (
+                    <div className="flex flex-wrap gap-3">
+                        {permissions.includes('view advances') && (
+                            <ButtonLink variant="secondary" href={route('admin.advances.index')}>
+                                {adminHomeText.openAdvances}
+                            </ButtonLink>
+                        )}
+                        {permissions.includes('view reports') && (
+                            <ButtonLink
+                                variant={items.length === 0 ? 'primary' : 'secondary'}
+                                href={route('admin.reports.index')}
+                            >
+                                {adminHomeText.viewReports}
+                            </ButtonLink>
+                        )}
+                    </div>
+                )}
                 {accounts !== null && (
-                    <Section id="accounts-heading" heading={adminHomeText.accountsHeading}>
-                        <ul className={tileGrid}>
-                            <li>
-                                <StatTile
-                                    label={adminHomeText.kycHeading}
-                                    value={accounts.kycWaiting}
-                                    icon={FileSearch}
-                                    href={route('admin.kyc.index')}
-                                    attention
-                                />
-                            </li>
-                            {accountTiles.map(({ status, icon, attention }) => (
-                                <li key={status}>
-                                    <StatTile
-                                        label={accountsText.status[status]}
-                                        value={accounts.byStatus[status]}
-                                        icon={icon}
+                    <details className={panel}>
+                        <summary className="cursor-pointer py-2 text-card-heading text-ink">
+                            {adminHomeText.overview}
+                        </summary>
+                        <ul className="mt-3 grid gap-x-6 md:grid-cols-2">
+                            {statuses.map((status) => (
+                                <li key={status} className="border-t border-border">
+                                    <Link
                                         href={route('admin.accounts.index', { status })}
-                                        attention={attention}
-                                    />
+                                        className="flex min-h-12 items-center justify-between gap-3 py-2 text-body text-emerald-dark hover:underline"
+                                    >
+                                        {accountsText.status[status]}
+                                        <strong className="text-ink tabular-nums">{accounts.byStatus[status]}</strong>
+                                    </Link>
                                 </li>
                             ))}
                         </ul>
-                    </Section>
+                    </details>
                 )}
-
-                {(employers !== null || staffWithoutTwoFactor !== null) && (
-                    <div className="grid gap-10 xl:grid-cols-2">
-                        {employers !== null && (
-                            <Section id="employers-heading" heading={adminHomeText.employersHeading}>
-                                <ul className="grid grid-cols-2 gap-4">
-                                    <li>
-                                        <StatTile
-                                            label={adminHomeText.activeEmployers}
-                                            value={employers.active}
-                                            icon={Building2}
-                                            href={route('admin.employers.index')}
-                                        />
-                                    </li>
-                                    <li>
-                                        <StatTile
-                                            label={adminHomeText.employersWithoutUsers}
-                                            value={employers.withoutUsers}
-                                            icon={ShieldAlert}
-                                            href={route('admin.employers.index')}
-                                            attention
-                                        />
-                                    </li>
-                                </ul>
-                            </Section>
-                        )}
-                        <Section id="two-factor-heading" heading={adminHomeText.twoFactorHeading}>
-                            <ul className="grid grid-cols-2 gap-4">
-                                {staffWithoutTwoFactor !== null && (
-                                    <li>
-                                        <StatTile
-                                            label={adminHomeText.staffWithoutTwoFactor}
-                                            value={staffWithoutTwoFactor}
-                                            icon={KeyRound}
-                                            href={route('admin.staff.index')}
-                                            attention
-                                        />
-                                    </li>
-                                )}
-                                {employers !== null && (
-                                    <li>
-                                        <StatTile
-                                            label={adminHomeText.employerUsersWithoutTwoFactor}
-                                            value={employers.usersWithoutTwoFactor}
-                                            icon={KeyRound}
-                                            href={route('admin.employers.index')}
-                                            attention
-                                        />
-                                    </li>
-                                )}
-                            </ul>
-                        </Section>
-                    </div>
-                )}
-
                 {(pricing !== null || activity !== null) && (
                     <div className="grid items-start gap-6 xl:grid-cols-2">
                         {pricing !== null && (

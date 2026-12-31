@@ -145,6 +145,9 @@ it('uses only the listed interface wording in ui.ts', function (): void {
         'Stay signed in',
         'Sign out',
         'You were signed out after {minutes} minutes without activity. Sign in again to continue.',
+        'Menu',
+        'Estimate your repayment',
+        'Employer login',
     ]);
 });
 

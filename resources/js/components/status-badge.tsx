@@ -22,7 +22,7 @@ export const employerStatusTones: Record<'active' | 'on_hold' | 'inactive', Badg
 export function StatusBadge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
     return (
         <span
-            className={`inline-flex w-fit max-w-full shrink-0 items-center rounded-sm border px-2 py-1 text-caption whitespace-nowrap ${tones[tone]}`}
+            className={`inline-flex w-fit max-w-full shrink-0 items-center rounded-sm border px-2 py-1 text-left text-caption wrap-anywhere ${tones[tone]}`}
         >
             {children}
         </span>

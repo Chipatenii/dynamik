@@ -35,7 +35,7 @@ export function PageIntro({
                 <img
                     src={image}
                     srcSet={`/images/480/${photo} 480w, /images/768/${photo} 768w, ${image} 1200w`}
-                    sizes={groupPhoto ? '(min-width: 64rem) 60vw, 100vw' : '(min-width: 64rem) 70vw, 100vw'}
+                    sizes={groupPhoto ? '(min-width: 64rem) 60vw, 100vw' : '(min-width: 64rem) 74vw, 100vw'}
                     alt=""
                     width={1200}
                     height={800}
@@ -44,7 +44,7 @@ export function PageIntro({
                 />
             </div>
             <div className="mx-auto max-w-6xl px-6">
-                <div className="public-intro-copy relative mx-auto max-w-xl pt-6 pb-8 lg:mx-0 lg:w-5/12 lg:py-16">
+                <div className="public-intro-copy settle relative mx-auto max-w-xl pt-6 pb-8 lg:mx-0 lg:w-5/12 lg:py-16">
                     <h1 className="font-bold tracking-tight text-balance">
                         {pageName && <span className="sr-only">{pageName} </span>}
                         {heading}

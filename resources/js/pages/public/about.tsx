@@ -15,6 +15,7 @@ export default function About() {
                 pageName={pageNames.about}
                 heading={about.companyHeading}
                 image="/images/about-team.webp"
+                actions={<ButtonLink href={route('contact')}>{pageNames.contact}</ButtonLink>}
             >
                 <p>{products}</p>
             </PageIntro>

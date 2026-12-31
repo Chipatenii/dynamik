@@ -292,3 +292,52 @@
         }
     }
 }
+
+@layer base {
+    button:enabled,
+    summary {
+        cursor: pointer;
+    }
+    summary:focus-visible {
+        outline: 2px solid var(--color-emerald-dark);
+        outline-offset: 3px;
+    }
+    main :is(input:not([type='radio'], [type='checkbox'], [type='file']), select) {
+        min-height: 3rem;
+    }
+    main {
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .action-button {
+        transition:
+            background-color 150ms var(--default-transition-timing-function),
+            border-color 150ms var(--default-transition-timing-function),
+            transform 150ms var(--default-transition-timing-function);
+    }
+    .action-button:not(:disabled):active {
+        transform: translateY(1px);
+    }
+    .settle {
+        animation: public-enter 200ms var(--default-transition-timing-function);
+    }
+    .step-fill {
+        transform-origin: left;
+        animation: fill-step 220ms var(--default-transition-timing-function);
+    }
+    .working-mark {
+        animation: turn-once 240ms var(--default-transition-timing-function);
+    }
+}
+@keyframes fill-step {
+    from {
+        transform: scaleX(0.75);
+    }
+}
+@keyframes turn-once {
+    from {
+        transform: rotate(-140deg);
+    }
+}

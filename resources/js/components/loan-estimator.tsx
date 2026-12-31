@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import type { useLoanEstimate } from '@/lib/use-loan-estimate';
+import { ButtonLink } from '@/components/button-link';
 import { SubmitButton } from '@/components/form/submit-button';
 import { chargeLabels, salaryAdvances } from '@/content/site';
 import { estimatorText } from '@/content/ui';
@@ -240,7 +241,7 @@ export function LoanEstimator({ model, earliestDate, latestDate, maxTenureMonths
                 {status === 'failed' && <p className="mt-6 text-body text-danger">{estimatorText.failed}</p>}
 
                 {estimate !== null && (
-                    <dl ref={results} className="mt-6 grid gap-x-4 border-t border-border pt-6 sm:grid-cols-2">
+                    <dl ref={results} className="settle mt-6 grid gap-x-4 border-t border-border pt-6 sm:grid-cols-2">
                         <Row label={chargeLabels.youReceive} value={estimate.youReceive} emphasis />
                         <Row label={chargeLabels.totalRepayment} value={estimate.totalRepayment} emphasis />
                         <Row label={chargeLabels.amount} value={estimate.amount} />
@@ -258,6 +259,11 @@ export function LoanEstimator({ model, earliestDate, latestDate, maxTenureMonths
                     </dl>
                 )}
             </div>
+            {estimate !== null && (
+                <div className="mt-4">
+                    <ButtonLink href={route('borrower.register')}>{salaryAdvances.button}</ButtonLink>
+                </div>
+            )}
         </form>
     );
 }

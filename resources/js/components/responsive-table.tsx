@@ -18,7 +18,7 @@ export function RecordLink({ href, children }: { href: string; children: ReactNo
     return (
         <Link
             href={href}
-            className="inline-flex min-h-11 items-center font-semibold text-emerald-dark underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-emerald"
+            className="action-button inline-flex min-h-11 items-center justify-center rounded-md border border-emerald px-4 py-2 text-center font-semibold text-emerald-dark hover:bg-emerald-tint focus-visible:outline-2 focus-visible:outline-emerald"
         >
             {children}
         </Link>

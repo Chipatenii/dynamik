@@ -169,6 +169,16 @@ export default function Apply({
         if (errorKeys !== '') element.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
     }, [errorKeys]);
 
+    const summary = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        // The button now submits an application. Show the full quote first and move
+        // keyboard focus off that button so an extra Enter cannot submit by mistake.
+        if (figures !== null && summary.current) {
+            summary.current.focus({ preventScroll: true });
+            summary.current.scrollIntoView({ block: 'start' });
+        }
+    }, [figures]);
+
     function edit(field: keyof Terms, value: string) {
         // An answer still on its way back is for the old terms.
         latest.current += 1;
@@ -303,10 +313,18 @@ export default function Apply({
 
                     <div aria-live="polite">
                         {figures !== null && (
-                            <Panel id="charges-heading" heading={applyText.chargesHeading}>
-                                <FigureList rows={chargeRows(figures)} />
-                                <p className="text-caption text-ink-muted">{applyText.chargesNote}</p>
-                            </Panel>
+                            <div
+                                ref={summary}
+                                tabIndex={-1}
+                                aria-labelledby="charges-heading"
+                                role="region"
+                                className="settle scroll-mt-4 rounded-lg focus-visible:outline-2 focus-visible:outline-emerald"
+                            >
+                                <Panel id="charges-heading" heading={applyText.chargesHeading}>
+                                    <FigureList rows={chargeRows(figures)} />
+                                    <p className="text-caption text-ink-muted">{applyText.chargesNote}</p>
+                                </Panel>
+                            </div>
                         )}
                     </div>
 
@@ -321,7 +339,7 @@ export default function Apply({
                         </p>
                     )}
 
-                    <SubmitButton form={formId} processing={quote.processing || form.processing}>
+                    <SubmitButton fullWidth form={formId} processing={quote.processing || form.processing}>
                         {figures === null ? applyText.calculate : applyText.submit}
                     </SubmitButton>
                 </div>

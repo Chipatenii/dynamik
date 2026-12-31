@@ -33,7 +33,11 @@ final class PayoutAccountController extends Controller
 
         $account = PayoutAccount::query()->where('borrower_id', $borrower->id)->whereNull('replaced_at')->first();
 
+        $advance = filter_var($request->query('advance'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
         return Inertia::render('borrower/payout-account', [
+            'locked' => PayoutAccountView::locked($borrower->id),
+            'advance' => $advance === false ? null : $advance,
             'account' => $account === null ? null : PayoutAccountView::forBorrower($account),
         ]);
     }
@@ -49,12 +53,23 @@ final class PayoutAccountController extends Controller
             return back()->withErrors(['number' => Text::get("borrower.{$exception->reason}")]);
         }
 
-        $canGetPaid = Advance::query()
+        $eligible = Advance::query()
             ->where('borrower_id', $borrower->id)
             ->whereIn('status', [AdvanceStatus::Accepted->value, AdvanceStatus::PayoutFailed->value])
-            ->exists();
+            ->select('id');
 
-        return redirect()->route('borrower.payout-account.edit')
-            ->with('status', Text::get($canGetPaid ? 'borrower.payout_account_ready' : 'borrower.payout_account_saved'));
+        // The optional return target is a hint only. Check ownership and status again after saving.
+        $selected = $request->filled('advance');
+        $ids = $eligible->when($selected, fn ($query) => $query->whereKey($request->integer('advance')))
+            ->limit(2)->pluck('id');
+        if ($ids->count() === 1) {
+            return redirect()->route('borrower.advances.show', $ids->first())
+                ->with('status', Text::get('borrower.payout_account_ready'));
+        }
+        if ($selected || $ids->isNotEmpty()) {
+            return redirect()->route('borrower.dashboard')->with('status', Text::get('borrower.payout_account_saved'));
+        }
+
+        return redirect()->route('borrower.payout-account.edit')->with('status', Text::get('borrower.payout_account_saved'));
     }
 }

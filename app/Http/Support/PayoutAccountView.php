@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Support;
 
+use App\Domain\Applications\Enums\AdvanceStatus;
+use App\Domain\Applications\Models\Advance;
 use App\Domain\Identity\Support\ZambianMobile;
 use App\Domain\Payouts\Models\PayoutAccount;
 
@@ -13,6 +15,13 @@ use App\Domain\Payouts\Models\PayoutAccount;
  */
 final class PayoutAccountView
 {
+    // Hint for the UI only. AddPayoutAccount checks again inside its transaction.
+    public static function locked(int $borrowerId): bool
+    {
+        return Advance::query()->where('borrower_id', $borrowerId)
+            ->where('status', AdvanceStatus::PayingOut->value)->exists();
+    }
+
     /**
      * @return array<string, string|bool|null>
      */

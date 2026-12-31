@@ -1,6 +1,7 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft, Download } from 'lucide-react';
 import { useId } from 'react';
+import { PayoutPanel, PayoutSteps, type PayoutAccount, OfferSummary } from '@/components/borrower/payout-panel';
 import { ButtonLink } from '@/components/button-link';
 import { useConfirm } from '@/components/confirm-dialog';
 import { FigureList } from '@/components/figure-list';
@@ -10,16 +11,10 @@ import { SubmitButton } from '@/components/form/submit-button';
 import { TextField } from '@/components/form/text-field';
 import { PageSection } from '@/components/page-section';
 import { StatusBadge } from '@/components/status-badge';
-import { advanceText, offerConfirmText, payoutAccountText, repayText, verifyText } from '@/content/borrower';
+import { advanceText, offerConfirmText, payoutText, repayText, verifyText } from '@/content/borrower';
 import BorrowerLayout from '@/layouts/borrower-layout';
 import { useCodeWait } from '@/lib/use-code-wait';
-import {
-    type AdvanceFigures,
-    type AdvanceSummary,
-    advanceStatusTone,
-    type InstalmentRow,
-    type PayoutAccountState,
-} from '@/types/advance';
+import { type AdvanceFigures, type AdvanceSummary, advanceStatusTone, type InstalmentRow } from '@/types/advance';
 
 type Props = {
     advance: AdvanceSummary & { reason: string | null };
@@ -27,7 +22,9 @@ type Props = {
     figures: AdvanceFigures | null;
     instalments: InstalmentRow[];
     repaid: { amount: string; date: string | null } | null;
-    payoutAccount: { provider: string; ending: string; state: PayoutAccountState } | null;
+    payoutAccount: PayoutAccount;
+    canBorrow: boolean;
+    canChangeNumber: boolean;
     statement: boolean;
     closureLetter: boolean;
     codeSent: boolean;
@@ -44,26 +41,6 @@ function term(figures: AdvanceFigures | AdvanceSummary) {
     }
 
     return null;
-}
-
-// The charges summary in CONTENT.md section 11, for the offer or the paid advance.
-function Summary({ figures }: { figures: AdvanceFigures }) {
-    return (
-        <FigureList
-            rows={[
-                [advanceText.amount, figures.amount],
-                [advanceText.applicationFee, figures.applicationFee],
-                [advanceText.youReceive, figures.youReceive],
-                [advanceText.charges, figures.charges],
-                [advanceText.monthlyRepayment, figures.payroll ? figures.monthlyRepayment : null],
-                [advanceText.totalRepayment, figures.totalRepayment],
-                [
-                    figures.payroll ? advanceText.firstRepaymentDate : advanceText.repaymentDate,
-                    figures.firstRepaymentDate,
-                ],
-            ]}
-        />
-    );
 }
 
 // Once repaid, what was paid instead of the first figures, which an early repayment changes.
@@ -107,7 +84,7 @@ function AcceptOffer({
                 <form
                     onSubmit={(event) => {
                         event.preventDefault();
-                        accept.post(route('borrower.advances.offer.accept', advanceId), { preserveScroll: true });
+                        accept.post(route('borrower.advances.offer.accept', advanceId), { preserveScroll: 'errors' });
                     }}
                     noValidate
                     className="max-w-sm space-y-4"
@@ -187,54 +164,6 @@ function AcceptOffer({
     );
 }
 
-// "Get paid" (SYSTEM_DESIGN.md section 6.5). Accounts check a new number before
-// they send the money, so only a missing number or one in another name stops the borrower.
-function GetPaid({
-    advanceId,
-    account,
-    failed,
-}: {
-    advanceId: number;
-    account: Props['payoutAccount'];
-    failed: boolean;
-}) {
-    const form = useForm({});
-    const ready = account !== null && account.state !== 'different';
-
-    return (
-        <section aria-labelledby="get-paid-heading" className={`${panel} space-y-4`}>
-            <h2 id="get-paid-heading" className="text-card-heading text-ink">
-                {advanceText.getPaidHeading}
-            </h2>
-            {failed && ready && (
-                <p role="alert" className="text-body text-danger">
-                    {advanceText.payoutFailed}
-                </p>
-            )}
-            {ready ? (
-                <>
-                    <p className="text-body text-ink">{`${advanceText.getPaidIntro} ${advanceText.numberEnding} ${account.ending}.`}</p>
-                    <form
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            form.post(route('borrower.advances.payout', advanceId), { preserveScroll: true });
-                        }}
-                    >
-                        <SubmitButton processing={form.processing}>{advanceText.getPaid}</SubmitButton>
-                    </form>
-                </>
-            ) : (
-                <>
-                    <p className="text-body text-ink">
-                        {account === null ? advanceText.payoutAccountNeeded : payoutAccountText.differentHelp}
-                    </p>
-                    <ButtonLink href={route('borrower.payout-account.edit')}>{advanceText.addNumber}</ButtonLink>
-                </>
-            )}
-        </section>
-    );
-}
-
 // A plain link, as the browser saves the PDF and the page stays as it is.
 function DownloadLink({ href, children }: { href: string; children: string }) {
     return (
@@ -264,9 +193,9 @@ export default function Advance(props: Props) {
                         <StatusBadge tone={advanceStatusTone[status]}>{advanceText.status[status]}</StatusBadge>
                     </div>
                     <StatusMessage />
-                    {(errors.offer ?? errors.payout) !== undefined && (
+                    {errors.offer !== undefined && (
                         <p role="alert" className="rounded-md border border-danger bg-white p-4 text-body text-danger">
-                            {errors.offer ?? errors.payout}
+                            {errors.offer}
                         </p>
                     )}
 
@@ -276,7 +205,7 @@ export default function Advance(props: Props) {
                                 {advanceText.offerHeading}
                             </h2>
                             {term(offer) !== null && <p className="text-body text-ink">{term(offer)}</p>}
-                            <Summary figures={offer} />
+                            <OfferSummary figures={offer} />
                             <p className="text-body text-ink">{advanceText.offerNote}</p>
                             <p className="text-body text-ink">
                                 <span className="font-semibold">{advanceText.expires}</span> {offer.expiresAt}
@@ -285,27 +214,20 @@ export default function Advance(props: Props) {
                         </section>
                     )}
 
-                    {(status === 'accepted' || status === 'payout_failed') && (
-                        <>
-                            {offer !== null && (
-                                <section aria-labelledby="offer-heading" className={`${panel} space-y-4`}>
-                                    <h2 id="offer-heading" className="text-card-heading text-ink">
-                                        {advanceText.offerHeading}
-                                    </h2>
-                                    <Summary figures={offer} />
-                                    <p className="text-body text-ink">{advanceText.offerNote}</p>
-                                </section>
-                            )}
-                            <GetPaid
-                                advanceId={advance.id}
-                                account={payoutAccount}
-                                failed={status === 'payout_failed'}
-                            />
-                        </>
+                    {(status === 'accepted' || status === 'payout_failed' || status === 'paying_out') && (
+                        <PayoutPanel
+                            id={advance.id}
+                            status={status}
+                            account={payoutAccount}
+                            offer={offer}
+                            canBorrow={props.canBorrow}
+                            canChange={props.canChangeNumber}
+                        />
                     )}
-
-                    {status === 'paying_out' && (
-                        <p className={`${panel} text-body text-ink`}>{advanceText.payingOut}</p>
+                    {['employer_review', 'auto_check', 'officer_review'].includes(status) && (
+                        <p className="rounded-md bg-sky-tint p-4 text-body text-ink">
+                            {status === 'employer_review' ? payoutText.employer : payoutText.review}
+                        </p>
                     )}
 
                     {status === 'declined' && (
@@ -322,6 +244,7 @@ export default function Advance(props: Props) {
                     {figures !== null && (
                         <>
                             <section aria-labelledby="paid-heading" className={`${panel} space-y-4`}>
+                                <PayoutSteps step={3} />
                                 <h2 id="paid-heading" className="text-card-heading text-ink">
                                     {advanceText.paidHeading}
                                 </h2>
@@ -329,7 +252,7 @@ export default function Advance(props: Props) {
                                     <span className="font-semibold">{advanceText.paidOn}</span> {figures.payoutDate}
                                 </p>
                                 {props.repaid === null ? (
-                                    <Summary figures={figures} />
+                                    <OfferSummary figures={figures} />
                                 ) : (
                                     <RepaidSummary figures={figures} repaid={props.repaid} />
                                 )}

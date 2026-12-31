@@ -187,47 +187,6 @@ export default function AdvanceShow({
                     </p>
                 )}
 
-                {canDecide && (
-                    <Panel id="decision-heading" heading={advancesText.decisionHeading}>
-                        <p className="text-body text-ink">{advancesText.decisionIntro}</p>
-                        <FormActions>
-                            <form
-                                onSubmit={(event) => {
-                                    event.preventDefault();
-                                    // Approving sends the offer, which cannot be taken back.
-                                    ask(
-                                        {
-                                            action: adminConfirmText.approveAdvance,
-                                            name: advance.name,
-                                            final: true,
-                                            button: advancesText.approve,
-                                        },
-                                        () => {
-                                            approve.post(route('admin.advances.approve', advance.id), {
-                                                preserveScroll: true,
-                                            });
-                                        },
-                                    );
-                                }}
-                            >
-                                <SubmitButton processing={approve.processing}>{advancesText.approve}</SubmitButton>
-                            </form>
-                            <ReasonForm
-                                label={advancesText.decline}
-                                fieldLabel={advancesText.declineReasonLabel}
-                                cancelLabel={advancesText.cancel}
-                                action={route('admin.advances.decline', advance.id)}
-                                confirmation={{
-                                    action: adminConfirmText.declineAdvance,
-                                    name: advance.name,
-                                    final: true,
-                                }}
-                            />
-                        </FormActions>
-                        {dialog}
-                    </Panel>
-                )}
-
                 {canClose && (
                     <Panel id="close-heading" heading={advancesText.decisionHeading}>
                         <p className="text-body text-ink">{advancesText.closeIntro}</p>
@@ -256,39 +215,68 @@ export default function AdvanceShow({
                 )}
 
                 <div className={`grid items-start gap-6 ${offer === null && figures === null ? '' : 'lg:grid-cols-2'}`}>
-                    <Panel id="rules-heading" heading={advancesText.rulesHeading}>
-                        {rules.length === 0 ? (
-                            <p className="text-body text-ink">{advancesText.rulesEmpty}</p>
-                        ) : (
-                            <ul className="divide-y divide-border">
-                                {rules.map((result) => (
-                                    <li key={result.id} className="space-y-2 py-3">
-                                        <div className="flex flex-wrap items-center justify-between gap-3">
-                                            <p className="text-body font-semibold text-ink">
-                                                {advancesText.rule[result.rule as keyof typeof advancesText.rule]}
-                                            </p>
-                                            <StatusBadge tone={result.passed ? 'success' : 'danger'}>
-                                                {result.passed ? advancesText.passed : advancesText.failed}
-                                            </StatusBadge>
-                                        </div>
-                                        <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
-                                            {result.checked.map((row) => (
-                                                <div key={row.key}>
-                                                    <dt className="text-caption text-ink-muted">
-                                                        {advancesText.checked[row.key] ?? row.key}
-                                                    </dt>
-                                                    <dd className="text-body wrap-anywhere text-ink tabular-nums">
-                                                        {checkedValue(row.key, row.value)}
-                                                    </dd>
-                                                </div>
-                                            ))}
-                                        </dl>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </Panel>
+                    <div className="space-y-5">
+                        <Panel id="rules-heading" heading={advancesText.rulesHeading}>
+                            {rules.length === 0 ? (
+                                <p className="text-body text-ink">{advancesText.rulesEmpty}</p>
+                            ) : (
+                                <>
+                                    <CheckResults results={rules.filter((result) => !result.passed)} />
+                                    {rules.some((result) => result.passed) && (
+                                        <details className="mt-3">
+                                            <summary className="cursor-pointer py-3 font-semibold text-emerald-dark">
+                                                {advancesText.passed} ({rules.filter((result) => result.passed).length})
+                                            </summary>
+                                            <CheckResults results={rules.filter((result) => result.passed)} />
+                                        </details>
+                                    )}
+                                </>
+                            )}
+                        </Panel>
 
+                        {canDecide && (
+                            <Panel id="decision-heading" heading={advancesText.decisionHeading}>
+                                <p className="text-body text-ink">{advancesText.decisionIntro}</p>
+                                <FormActions>
+                                    <form
+                                        onSubmit={(event) => {
+                                            event.preventDefault();
+                                            // Approving sends the offer, which cannot be taken back.
+                                            ask(
+                                                {
+                                                    action: adminConfirmText.approveAdvance,
+                                                    name: advance.name,
+                                                    final: true,
+                                                    button: advancesText.approve,
+                                                },
+                                                () => {
+                                                    approve.post(route('admin.advances.approve', advance.id), {
+                                                        preserveScroll: true,
+                                                    });
+                                                },
+                                            );
+                                        }}
+                                    >
+                                        <SubmitButton processing={approve.processing}>
+                                            {advancesText.approve}
+                                        </SubmitButton>
+                                    </form>
+                                    <ReasonForm
+                                        label={advancesText.decline}
+                                        fieldLabel={advancesText.declineReasonLabel}
+                                        cancelLabel={advancesText.cancel}
+                                        action={route('admin.advances.decline', advance.id)}
+                                        confirmation={{
+                                            action: adminConfirmText.declineAdvance,
+                                            name: advance.name,
+                                            final: true,
+                                        }}
+                                    />
+                                </FormActions>
+                                {dialog}
+                            </Panel>
+                        )}
+                    </div>
                     <div className="space-y-6">
                         {offer !== null && (
                             <Panel id="offer-heading" heading={advancesText.offerHeading}>
@@ -413,5 +401,36 @@ export default function AdvanceShow({
                 </Panel>
             </div>
         </AdminLayout>
+    );
+}
+
+function CheckResults({ results }: { results: Props['rules'] }) {
+    return results.length === 0 ? null : (
+        <ul className="divide-y divide-border">
+            {results.map((result) => (
+                <li key={result.id} className="space-y-2 py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="text-body font-semibold text-ink">
+                            {advancesText.rule[result.rule as keyof typeof advancesText.rule]}
+                        </p>
+                        <StatusBadge tone={result.passed ? 'success' : 'danger'}>
+                            {result.passed ? advancesText.passed : advancesText.failed}
+                        </StatusBadge>
+                    </div>
+                    <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
+                        {result.checked.map((row) => (
+                            <div key={row.key}>
+                                <dt className="text-caption text-ink-muted">
+                                    {advancesText.checked[row.key] ?? row.key}
+                                </dt>
+                                <dd className="text-body wrap-anywhere text-ink tabular-nums">
+                                    {checkedValue(row.key, row.value)}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
+                </li>
+            ))}
+        </ul>
     );
 }

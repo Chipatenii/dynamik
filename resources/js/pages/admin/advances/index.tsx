@@ -13,11 +13,15 @@ type Row = AdvanceSummary & { name: string; employer: string };
 
 const filters: AdvanceStatus[] = [
     'officer_review',
+    'employer_review',
+    'auto_check',
     'offered',
     'accepted',
     'paying_out',
     'payout_failed',
     'active',
+    'overdue',
+    'repaid',
     'declined',
     'expired',
     'withdrawn',

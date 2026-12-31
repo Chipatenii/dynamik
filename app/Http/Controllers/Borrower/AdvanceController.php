@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Borrower;
 
 use App\Domain\Applications\Enums\AdvanceStatus;
 use App\Domain\Applications\Models\Advance;
+use App\Domain\Identity\Enums\AccountStatus;
 use App\Domain\Payouts\Models\PayoutAccount;
 use App\Domain\Reporting\Documents\AdvanceStatement;
 use App\Domain\Reporting\Documents\ClosureLetter;
@@ -46,6 +47,9 @@ final class AdvanceController extends Controller
             // paid is shown instead.
             'instalments' => $repaid ? [] : AdvanceView::instalments($advance->instalments),
             'repaid' => $repaid ? AdvanceView::repaid($advance) : null,
+            'canChangeNumber' => in_array($advance->status, [AdvanceStatus::Accepted, AdvanceStatus::PayoutFailed], true)
+                && ! PayoutAccountView::locked($advance->borrower_id),
+            'canBorrow' => CurrentBorrower::profile($request)->account_status === AccountStatus::Active,
             'payoutAccount' => $account === null ? null : PayoutAccountView::forBorrower($account),
             // The PDFs to download (PHASES.md P2-12 and P2-16).
             'statement' => AdvanceStatement::isAvailable($advance),

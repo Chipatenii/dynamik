@@ -30,6 +30,23 @@ export const adminNavText = {
 };
 
 export const adminHomeText = {
+    attention: 'Needs your attention',
+    reviews: 'Advance reviews',
+    allReviews: 'View advance reviews',
+    openReview: 'Review advance',
+    openPayouts: 'Open payouts',
+    openApplications: 'View applications',
+    overview: 'Account overview',
+    quiet: 'Nothing is waiting for you here.',
+    accounts: 'Payouts waiting',
+    team: 'Team workload',
+    reviewHelp: 'Check the flagged items before deciding on an advance.',
+    payoutHelp: 'Check the recipient and record the payment after sending it.',
+    staffAction: 'Manage staff',
+    employerAction: 'Manage employers',
+    viewDocs: 'View documents',
+    viewReports: 'Open reports',
+    openAdvances: 'View advances',
     heading: 'Staff portal',
     welcome: 'Logged in as',
     kycHeading: 'Documents waiting for review',
@@ -520,6 +537,17 @@ export const advancesText = {
 };
 
 export const payoutsText = {
+    review: 'Review payout',
+    checkName: 'Check name',
+    checkAction: 'save the registered name',
+    consequence:
+        'If the name does not match, all waiting payouts to this number will fail. Check the spelling before saving.',
+    recorded: 'Check the receipt',
+    historical: 'Already paid before the account was stopped?',
+    verifyReceipt: 'Record this payout only if the money was already sent.',
+    unconfirmed: 'We could not confirm the update. Refresh the queue and check the payment before you try again.',
+    refresh: 'Refresh payouts',
+    blocked: 'Review issue',
     heading: 'Payouts',
     intro: "Send each payout from Dynamik's mobile money account, then record the provider's reference.",
     queueHeading: 'Waiting to be paid',

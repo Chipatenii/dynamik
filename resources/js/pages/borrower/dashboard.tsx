@@ -1,5 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { Circle, CircleAlert, CircleCheck, Clock, type LucideIcon } from 'lucide-react';
+import { PayoutPanel, type Payout, type PayoutAccount } from '@/components/borrower/payout-panel';
+import { StatusMessage } from '@/components/form/status-message';
 import { ButtonLink } from '@/components/button-link';
 import { ContactLinks } from '@/components/contact-links';
 import { Pager } from '@/components/pager';
@@ -9,6 +11,7 @@ import { type BadgeTone, StatusBadge } from '@/components/status-badge';
 import {
     accountText,
     advanceText,
+    payoutText,
     applyText,
     dashboardText,
     helpText,
@@ -46,6 +49,9 @@ type Props = {
     owed: Owed | null;
     history: Paginated<HistoryRow>;
     canApply: boolean;
+    payouts: Payout[];
+    canChangeNumber: boolean;
+    payoutAccount: PayoutAccount;
 };
 
 type Owed = {
@@ -163,7 +169,7 @@ function SetupTracker(props: Props) {
 
 // What is owed first, then the repay button right under the amount it is for (BRAND_UI.md
 // section 5, PHASES.md P2-12).
-function OwedPanels({ owed }: { owed: Owed }) {
+function OwedPanels({ owed, nextPayout }: { owed: Owed; nextPayout: Payout | undefined }) {
     return (
         <>
             {owed.reminder !== null && (
@@ -180,7 +186,7 @@ function OwedPanels({ owed }: { owed: Owed }) {
                 </div>
             )}
             <ul className="space-y-4">
-                {owed.advances.map((advance) => (
+                {owed.advances.map((advance, index) => (
                     <li key={advance.id} className={`${panel} space-y-4`}>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div>
@@ -201,7 +207,16 @@ function OwedPanels({ owed }: { owed: Owed }) {
                                 </div>
                             )}
                         </div>
-                        <ButtonLink href={route('borrower.advances.repay', advance.id)}>{repayText.button}</ButtonLink>
+                        <div className="flex flex-wrap gap-3">
+                            <ButtonLink href={route('borrower.advances.repay', advance.id)}>
+                                {repayText.button}
+                            </ButtonLink>
+                            {index === 0 && nextPayout && (
+                                <ButtonLink variant="secondary" href={'#payout-' + String(nextPayout.id)}>
+                                    {advanceText.getPaid}
+                                </ButtonLink>
+                            )}
+                        </div>
                     </li>
                 ))}
             </ul>
@@ -288,6 +303,11 @@ function AdvanceList({ advances }: { advances: AdvanceSummary[] }) {
 // account details and how to reach Dynamik.
 export default function Dashboard(props: Props) {
     const { account, kycStatus, documents } = props;
+    const listed = props.advances.filter((item) => !props.payouts.some((payout) => payout.id === item.id));
+    const offered = listed.filter((item) => item.status === 'offered');
+    const remaining = listed.filter((item) => item.status !== 'offered');
+    const nextPayout =
+        account.status === 'active' ? props.payouts.find((item) => item.status !== 'paying_out') : undefined;
     const settingUp = account.status === 'pending_employer' || account.status === 'pending_lender';
 
     return (
@@ -295,14 +315,49 @@ export default function Dashboard(props: Props) {
             <PageSection tone="surface" compact>
                 <div className="mx-auto max-w-4xl space-y-6">
                     <h1 className="text-page-title text-ink">{dashboardText.heading}</h1>
-                    {props.owed === null ? (
-                        <p className={`${panel} text-body text-ink`}>{dashboardText.empty}</p>
-                    ) : (
-                        <OwedPanels owed={props.owed} />
+                    <StatusMessage />
+                    {props.owed !== null && <OwedPanels owed={props.owed} nextPayout={nextPayout} />}
+                    {props.payouts.map((payout) => (
+                        <PayoutPanel
+                            key={payout.id}
+                            {...payout}
+                            account={props.payoutAccount}
+                            canChange={props.canChangeNumber}
+                            canBorrow={account.status === 'active'}
+                            onDashboard
+                        />
+                    ))}
+                    {offered.map((offer) => (
+                        <section
+                            key={offer.id}
+                            className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-emerald-tint p-5"
+                        >
+                            <div>
+                                <h2 className="text-card-heading text-ink">{advanceText.status.offered}</h2>
+                                <p className="text-section-heading text-ink">{offer.amount}</p>
+                            </div>
+                            <ButtonLink href={route('borrower.advances.show', offer.id)}>{payoutText.offer}</ButtonLink>
+                        </section>
+                    ))}
+                    {settingUp && <SetupTracker {...props} />}
+                    {settingUp && (kycStatus === 'not_submitted' || kycStatus === 'rejected') && (
+                        <ButtonLink href={route('borrower.documents.index')}>
+                            {kycPanelText.button[kycStatus]}
+                        </ButtonLink>
                     )}
-
+                    {remaining.length > 0 && <AdvanceList advances={remaining} />}
+                    {!settingUp && props.owed === null && props.payouts.length === 0 && listed.length === 0 && (
+                        <p className="text-body text-ink-muted">{dashboardText.empty}</p>
+                    )}
                     {props.canApply && (
-                        <ButtonLink href={route('borrower.advances.apply')}>{applyText.heading}</ButtonLink>
+                        <ButtonLink
+                            variant={
+                                props.payouts.length || listed.length || props.owed !== null ? 'secondary' : 'primary'
+                            }
+                            href={route('borrower.advances.apply')}
+                        >
+                            {applyText.heading}
+                        </ButtonLink>
                     )}
                     {!account.phoneConfirmed && (
                         <div className={`${panel} space-y-4`}>
@@ -315,8 +370,6 @@ export default function Dashboard(props: Props) {
                         <p className={`${panel} text-body text-ink`}>{applyText.unavailable}</p>
                     )}
 
-                    {settingUp && <SetupTracker {...props} />}
-                    {props.advances.length > 0 && <AdvanceList advances={props.advances} />}
                     {(props.owed !== null || props.history.data.length > 0) && <History history={props.history} />}
 
                     <div className="grid items-start gap-6 md:grid-cols-2">

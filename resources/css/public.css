@@ -1,7 +1,7 @@
 @layer components {
     /* On phones the curve follows the sweep of the mark, below the faces. */
     .public-photo {
-        height: min(58vw, 24rem);
+        height: min(51vw, 24rem);
         clip-path: ellipse(182% 100% at 0 0);
     }
 
@@ -16,7 +16,7 @@
     }
 
     .public-feature .public-photo {
-        height: min(66vw, 28rem);
+        height: min(55vw, 25rem);
     }
 
     .public-compact .public-photo {
@@ -46,7 +46,7 @@
         }
 
         .public-feature .public-intro-copy {
-            min-height: clamp(28rem, 38vw, 38rem);
+            min-height: clamp(27rem, 36vw, 36rem);
         }
 
         .public-compact .public-intro-copy {
@@ -62,7 +62,7 @@
         }
 
         .public-photo img {
-            width: 70%;
+            width: 74%;
             margin-left: auto;
             clip-path: none;
             mask-image: linear-gradient(

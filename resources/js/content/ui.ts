@@ -22,6 +22,9 @@ export const estimatorText = {
 
 // Navigation and accessibility labels for the site layout. Approved by Innocent on 24 November 2026.
 export const layoutText = {
+    menu: 'Menu',
+    estimate: 'Estimate your repayment',
+    employerLogin: 'Employer login',
     skipLink: 'Skip to main content',
     // Approved by Innocent on 24 November 2026.
     openMenu: 'Open menu',

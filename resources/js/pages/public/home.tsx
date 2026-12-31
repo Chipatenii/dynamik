@@ -1,15 +1,22 @@
 import { Link } from '@inertiajs/react';
-import { ChevronRight, ShieldCheck, Wallet } from 'lucide-react';
+import { Calculator, Building2, ClipboardList, ChevronRight, ShieldCheck, Wallet } from 'lucide-react';
 import { ButtonLink } from '@/components/button-link';
 import { PageIntro } from '@/components/page-intro';
 import { PageSection } from '@/components/page-section';
 import { home, lendingApproach, pageNames } from '@/content/site';
+import { layoutText } from '@/content/ui';
 import PublicLayout from '@/layouts/public-layout';
 import { appName } from '@/lib/links';
 
 const products = [
     { ...lendingApproach.salaryAdvances, routeName: 'salary-advances', icon: Wallet },
     { ...lendingApproach.collateralLoans, routeName: 'collateral-backed-loans', icon: ShieldCheck },
+];
+
+const shortcuts = [
+    { label: layoutText.estimate, href: () => route('salary-advances') + '#loan-estimator', icon: Calculator },
+    { label: pageNames.howToApply, href: () => route('how-to-apply'), icon: ClipboardList },
+    { label: pageNames.employers, href: () => route('employers'), icon: Building2 },
 ];
 
 export default function Home() {
@@ -31,6 +38,19 @@ export default function Home() {
                 <p>{home.text}</p>
             </PageIntro>
 
+            <div className="mx-auto grid max-w-6xl gap-2 px-4 pb-6 md:grid-cols-3 md:px-6 lg:gap-4 lg:py-6">
+                {shortcuts.map(({ label, href, icon: Icon }) => (
+                    <Link
+                        key={label}
+                        href={href()}
+                        className="action-button flex min-h-14 items-center gap-3 rounded-md border border-border px-4 py-3 text-body font-semibold text-ink hover:border-emerald hover:bg-emerald-tint focus-visible:outline-emerald lg:min-h-18"
+                    >
+                        <Icon aria-hidden="true" className="size-5 shrink-0 text-emerald-dark" />
+                        {label}
+                        <ChevronRight aria-hidden="true" className="ml-auto size-4 shrink-0 text-emerald-dark" />
+                    </Link>
+                ))}
+            </div>
             <PageSection spacious tone="tint" id="our-lending-approach" labelledBy="lending-approach-heading">
                 <h2 id="lending-approach-heading" className="text-section-heading text-balance text-ink">
                     {lendingApproach.heading}

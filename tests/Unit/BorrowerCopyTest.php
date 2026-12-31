@@ -133,7 +133,7 @@ it('uses only the listed wording on the borrower screens', function (): void {
         // The payout number is checked when the money is sent. Approved on 31 December 2026.
         'Add your mobile money number so we can pay you.',
         'Add your payout number',
-        'We are sending your money. We will send you a message when it is paid.',
+        'We will send you a message when the money is paid. You do not need to request it again.',
         'We could not send your money. Check your payout number, then tap Get paid again.',
         'We could not approve this application. Contact us on +260 962 663 638 for more information.',
         'Reason',
@@ -294,6 +294,23 @@ it('uses only the listed wording on the borrower screens', function (): void {
         'Deducted from your pay',
         'Previous page',
         'Next page',
+        'Review your payout',
+        'request this payout',
+        'Request payout',
+        'Check payout status',
+        'We could not confirm your request. Check the status before trying again.',
+        'Payout requested',
+        'Offer accepted',
+        'Paid',
+        'Final repayment date',
+        'Your employer needs to confirm your details. We will let you know when there is an update.',
+        'Dynamik is checking your request. You do not need to do anything yet.',
+        'You cannot request a payout while your account is inactive.',
+        'Review offer',
+        'Fees and repayment dates',
+        'Send to',
+        'Dynamik will check that the number is in your name before sending the money.',
+        'You can change your number once the current payout is complete.',
     ]);
 });
 

@@ -15,6 +15,11 @@ export const employerNavText = {
 };
 
 export const employerHomeText = {
+    none: 'There is nothing waiting in this list.',
+    attention: 'Needs your attention',
+    review: 'Review request',
+    clear: 'There are no requests, employees or deductions waiting for you.',
+    deductionHelp: 'Check the payroll list and confirm what was deducted for each employee.',
     heading: 'Employer portal',
     waitingHeading: 'New employees waiting for you',
     waitingButton: 'Confirm new employees',

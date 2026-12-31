@@ -17,6 +17,7 @@ use App\Domain\Identity\Enums\AccountStatus;
 use App\Domain\Identity\Models\Borrower;
 use App\Http\Controllers\Controller;
 use App\Http\Support\AccountCounts;
+use App\Http\Support\AdvanceView;
 use App\Http\Support\EmployeeView;
 use App\Support\LusakaTime;
 use Illuminate\Http\RedirectResponse;
@@ -56,9 +57,18 @@ final class HomeController extends Controller
             ->limit(self::WAITING_SHOWN)
             ->get();
 
+        $requests = Advance::query()->where('status', AdvanceStatus::EmployerReview->value);
+
         return Inertia::render('employer/home', [
             'waiting' => $counts[AccountStatus::PendingEmployer->value],
-            'requestsWaiting' => Advance::query()->where('status', AdvanceStatus::EmployerReview->value)->count(),
+            'requestsWaiting' => (clone $requests)->count(),
+            'requests' => $requests->with('borrower.user:id,name')->orderBy('id')->limit(self::WAITING_SHOWN)
+                ->get()->map(fn (Advance $advance): array => [
+                    'id' => $advance->id,
+                    'name' => $advance->borrower->user->name,
+                    'amount' => AdvanceView::money($advance->principal_ngwee),
+                    'appliedOn' => LusakaTime::formatForTable($advance->applied_on),
+                ])->all(),
             'deductionsWaiting' => DeductionScheduleLine::query()
                 ->whereIn('deduction_schedule_id', DeductionSchedule::query()->select('id')->where('payday', '<=', LusakaTime::today()->toDateString()))
                 ->whereDoesntHave('confirmation')

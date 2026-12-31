@@ -4,14 +4,21 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Applications\Enums\AdvanceStatus;
+use App\Domain\Applications\Models\Advance;
+use App\Domain\Decisioning\Models\AdvanceRuleResult;
+use App\Domain\Employers\Enums\ApplicationStatus;
 use App\Domain\Employers\Enums\EmployerStatus;
 use App\Domain\Employers\Models\Employer;
+use App\Domain\Employers\Models\EmployerApplication;
 use App\Domain\Identity\Enums\AccountStatus;
 use App\Domain\Identity\Enums\StaffPermission;
 use App\Domain\Identity\Enums\UserType;
 use App\Domain\Identity\Models\Borrower;
 use App\Domain\Identity\Models\User;
 use App\Domain\Kyc\Enums\KycStatus;
+use App\Domain\Payouts\Enums\PayoutStatus;
+use App\Domain\Payouts\Models\Payout;
 use App\Domain\Pricing\Support\PricingPlans;
 use App\Http\Controllers\Controller;
 use App\Http\Support\AccountCounts;
@@ -41,13 +48,40 @@ final class DashboardController extends Controller
         $staff = CurrentStaff::user($request);
         $can = fn (StaffPermission $permission): bool => $staff->can($permission->value);
 
+        $review = $can(StaffPermission::ViewAdvances) && $can(StaffPermission::ReviewAdvances);
+        $requests = Advance::query()->where('status', AdvanceStatus::OfficerReview->value);
+
         return Inertia::render('admin/home', [
+            'advancesWaiting' => $review ? (clone $requests)->count() : null,
+            'reviews' => $review ? $this->reviews($requests) : null,
+            'payoutsWaiting' => $can(StaffPermission::RecordPayouts)
+                ? Payout::query()->where('status', PayoutStatus::Requested->value)->count() : null,
+            'applicationsWaiting' => $can(StaffPermission::ManageEmployers) || $can(StaffPermission::ApproveEmployers)
+                ? EmployerApplication::query()->where('status', ApplicationStatus::Submitted->value)->count() : null,
             'accounts' => $can(StaffPermission::ViewBorrowers) ? $this->accounts() : null,
             'employers' => $can(StaffPermission::ManageEmployers) ? $this->employers() : null,
             'staffWithoutTwoFactor' => $can(StaffPermission::ManageStaff) ? $this->withoutTwoFactor(UserType::Staff)->count() : null,
             'pricing' => $can(StaffPermission::ManagePricing) ? PricingView::version(PricingPlans::inForce(null, LusakaTime::today())) : null,
             'activity' => $can(StaffPermission::ViewActivityLog) ? $this->activity() : null,
         ]);
+    }
+
+    /**
+     * Only the names of the checks. Salary figures and documents stay on the review page.
+     *
+     * @param  Builder<Advance>  $requests
+     * @return list<array<string, mixed>>
+     */
+    private function reviews(Builder $requests): array
+    {
+        return array_values($requests->with(['borrower.user:id,name', 'employer:id,name',
+            'ruleResults' => fn ($query) => $query->where('passed', false)->select(['id', 'advance_id', 'rule']),
+        ])->orderBy('id')->limit(5)->get()->map(fn (Advance $advance): array => [
+            'id' => $advance->id,
+            'name' => $advance->borrower->user->name,
+            'employer' => $advance->employer->name,
+            'failed' => $advance->ruleResults->map(fn (AdvanceRuleResult $result): string => $result->rule->value)->unique()->values()->all(),
+        ])->all());
     }
 
     /**

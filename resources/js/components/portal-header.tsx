@@ -154,9 +154,10 @@ export function PortalHeader({
                         aria-haspopup="dialog"
                         aria-controls={menuId}
                         onClick={() => drawer.current?.showModal()}
-                        className={`inline-flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-surface lg:hidden ${focusRing}`}
+                        className={`action-button inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-md bg-emerald-tint px-2 text-ink hover:bg-surface lg:hidden ${focusRing}`}
                     >
-                        <Menu aria-hidden="true" className="size-6" />
+                        <Menu aria-hidden="true" className="size-5" />
+                        <span className="text-caption font-semibold">{layoutText.menu}</span>
                     </button>
                 </div>
             </header>

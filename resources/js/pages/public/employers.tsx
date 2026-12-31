@@ -4,7 +4,7 @@ import { PublicContactLinks } from '@/components/public-contact-links';
 import { PageIntro } from '@/components/page-intro';
 import { PageSection } from '@/components/page-section';
 import { employers, pageNames } from '@/content/site';
-import { comparisonText, employerGroups } from '@/content/ui';
+import { comparisonText, employerGroups, layoutText } from '@/content/ui';
 import PublicLayout from '@/layouts/public-layout';
 
 const groups = [
@@ -22,7 +22,14 @@ export default function Employers() {
                 pageName={pageNames.employers}
                 heading={employers.heading}
                 image="/images/employer-partnerships.webp"
-                actions={<ButtonLink href={route('employer.register')}>{employers.button}</ButtonLink>}
+                actions={
+                    <>
+                        <ButtonLink href={route('employer.register')}>{employers.button}</ButtonLink>
+                        <ButtonLink href={route('employer.login')} variant="text">
+                            {layoutText.employerLogin}
+                        </ButtonLink>
+                    </>
+                }
             >
                 <p>{employers.text}</p>
             </PageIntro>

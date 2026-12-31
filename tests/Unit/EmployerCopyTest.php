@@ -162,6 +162,11 @@ it('uses only the listed wording', function (): void {
         'Upload proof of payment',
         'Replace proof of payment',
         'Your company is on hold because a payment to Dynamik is late. Your staff cannot apply for new advances. Existing advances and deductions carry on.',
+        'Needs your attention',
+        'Review request',
+        'There are no requests, employees or deductions waiting for you.',
+        'Check the payroll list and confirm what was deducted for each employee.',
+        'There is nothing waiting in this list.',
     ]);
 });
 

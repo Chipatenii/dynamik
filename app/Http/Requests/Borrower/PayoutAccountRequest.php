@@ -29,6 +29,7 @@ final class PayoutAccountRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'advance' => ['nullable', 'integer', 'min:1'],
             'provider' => ['required', Rule::enum(MobileMoneyProvider::class)],
             'number' => ['required', 'string', 'max:20', static function (string $attribute, mixed $value, Closure $fail): void {
                 if (! is_string($value) || ZambianMobile::normalise($value) === null) {
