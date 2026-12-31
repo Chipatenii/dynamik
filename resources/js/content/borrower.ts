@@ -293,9 +293,9 @@ export const advanceText = {
     getPaidIntro: 'We send the money to your mobile money number.',
     getPaid: 'Get paid',
     numberEnding: 'Number ending in',
-    payoutAccountNeeded:
-        'Dynamik must check that your mobile money number is registered in your own name before we can pay you.',
-    addNumber: 'Check your payout number',
+    // Approved by Innocent on 31 December 2026.
+    payoutAccountNeeded: 'Add your mobile money number so we can pay you.',
+    addNumber: 'Add your payout number',
     payingOut: 'We are sending your money. We will send you a message when it is paid.',
     payoutFailed: 'We could not send your money. Check your payout number, then tap Get paid again.',
     declined: 'We could not approve this application. Contact us on +260 962 663 638 for more information.',
@@ -369,8 +369,9 @@ export const payoutAccountText = {
     intro: 'We pay your advances to this mobile money number. It must be registered in your own name.',
     current: 'Your number',
     none: 'You have not added a number yet.',
-    state: { waiting: 'Being checked', matches: 'Checked', different: 'Not in your name' },
-    differentHelp: 'This number is registered in another name. Add a number in your own name.',
+    state: { matches: 'Checked', different: 'Not in your name' },
+    // Approved by Innocent on 31 December 2026.
+    differentHelp: 'This number is not registered in your name. Add a number in your own name to get paid.',
     formHeading: 'Add a number',
     changeHeading: 'Use a different number',
     providerLabel: 'Mobile money provider',

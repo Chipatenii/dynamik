@@ -264,7 +264,9 @@ final readonly class RunAdvanceRules
         $account = PayoutAccount::query()->where('borrower_id', $advance->borrower_id)->whereNull('replaced_at')->first();
 
         return [
-            $account !== null && $account->isUsable(),
+            // Fails only for a number found to be in another name. Accounts check a new one
+            // before they send the money (Innocent, 31 December 2026).
+            $account === null || $account->mayRequestPayout(),
             ['provider' => $account?->provider->value, 'checked' => $account?->verified_at !== null, 'name_matches' => $account?->name_matches],
         ];
     }

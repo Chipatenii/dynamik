@@ -17,10 +17,14 @@ type Props = {
 };
 
 const panel = 'rounded-lg border border-border bg-white p-4 md:p-6';
-const stateTone: Record<PayoutAccountState, BadgeTone> = { waiting: 'info', matches: 'success', different: 'danger' };
+const stateTone: Record<Exclude<PayoutAccountState, 'waiting'>, BadgeTone> = {
+    matches: 'success',
+    different: 'danger',
+};
 
-// The mobile money number the borrower is paid on (PHASES.md P1-C6). Dynamik checks it is
-// in the borrower's own name before paying (Innocent, 8 December 2026).
+// The mobile money number the borrower is paid on (PHASES.md P1-C6). Accounts check it is
+// in the borrower's own name before they send the money, so a new number needs nothing more
+// from the borrower and shows no badge (Innocent, 31 December 2026).
 export default function PayoutAccount({ account }: Props) {
     const form = useForm({ provider: '', number: '' });
 
@@ -43,9 +47,11 @@ export default function PayoutAccount({ account }: Props) {
                                     <p className="text-body text-ink tabular-nums">
                                         {`${payoutAccountText.provider[account.provider]}, ${advanceText.numberEnding} ${account.ending}`}
                                     </p>
-                                    <StatusBadge tone={stateTone[account.state]}>
-                                        {payoutAccountText.state[account.state]}
-                                    </StatusBadge>
+                                    {account.state !== 'waiting' && (
+                                        <StatusBadge tone={stateTone[account.state]}>
+                                            {payoutAccountText.state[account.state]}
+                                        </StatusBadge>
+                                    )}
                                 </div>
                                 {account.state === 'different' && (
                                     <p className="text-body text-ink">{payoutAccountText.differentHelp}</p>

@@ -33,7 +33,7 @@ use Inertia\Response;
 
 /**
  * The accounts queue (SYSTEM_DESIGN.md section 6.5, PHASES.md P1-C6): payouts to send by
- * mobile money and record, and new mobile money numbers to check. Accounts see the whole
+ * mobile money and record, with the check that the number is in the borrower's name. Accounts see the whole
  * number, as they send the money to it.
  */
 final class PayoutController extends Controller
@@ -50,13 +50,6 @@ final class PayoutController extends Controller
             ->orderBy('requested_at')
             ->get();
 
-        $accounts = PayoutAccount::query()
-            ->with('borrower.user:id,name')
-            ->whereNull('replaced_at')
-            ->whereNull('verified_at')
-            ->orderBy('id')
-            ->get();
-
         return Inertia::render('admin/payouts', [
             'today' => LusakaTime::today()->toDateString(),
             'payouts' => $payouts->map(fn (Payout $payout): array => [
@@ -70,10 +63,6 @@ final class PayoutController extends Controller
                 // Suspended or left since asking to be paid.
                 'stopped' => $payout->advance->borrower->account_status !== AccountStatus::Active,
                 'approvedByYou' => $payout->advance->approved_by === $staff->id,
-            ])->all(),
-            'accounts' => $accounts->map(fn (PayoutAccount $account): array => PayoutAccountView::forAccounts($account) + [
-                'name' => $account->borrower->user->name,
-                'addedOn' => $account->created_at === null ? null : LusakaTime::formatForTable($account->created_at),
             ])->all(),
         ]);
     }
@@ -115,11 +104,15 @@ final class PayoutController extends Controller
         Gate::authorize(StaffPermission::RecordPayouts->value);
 
         try {
-            $verify->handle($payoutAccount, CurrentStaff::user($request), $request->registeredName());
+            $checked = $verify->handle($payoutAccount, CurrentStaff::user($request), $request->registeredName());
         } catch (PayoutRefused $exception) {
             return back()->withErrors(["account.{$payoutAccount->id}" => Text::get("admin.{$exception->reason}")]);
+        } catch (AdvanceTransitionRefused) {
+            return back()->withErrors(["account.{$payoutAccount->id}" => Text::get('admin.advance_move_refused')]);
         }
 
-        return back()->with('status', Text::get('admin.payout_account_checked'));
+        $stopped = ! $checked->isUsable() && Payout::query()->where('payout_account_id', $checked->id)->where('status', PayoutStatus::Failed->value)->exists();
+
+        return back()->with('status', Text::get($stopped ? 'admin.payout_failed_recorded' : 'admin.payout_account_checked'));
     }
 }

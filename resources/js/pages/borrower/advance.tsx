@@ -10,7 +10,7 @@ import { SubmitButton } from '@/components/form/submit-button';
 import { TextField } from '@/components/form/text-field';
 import { PageSection } from '@/components/page-section';
 import { StatusBadge } from '@/components/status-badge';
-import { advanceText, offerConfirmText, repayText, verifyText } from '@/content/borrower';
+import { advanceText, offerConfirmText, payoutAccountText, repayText, verifyText } from '@/content/borrower';
 import BorrowerLayout from '@/layouts/borrower-layout';
 import { useCodeWait } from '@/lib/use-code-wait';
 import {
@@ -187,7 +187,8 @@ function AcceptOffer({
     );
 }
 
-// "Get paid" (SYSTEM_DESIGN.md section 6.5), once the payout number is checked.
+// "Get paid" (SYSTEM_DESIGN.md section 6.5). Accounts check a new number before
+// they send the money, so only a missing number or one in another name stops the borrower.
 function GetPaid({
     advanceId,
     account,
@@ -198,14 +199,14 @@ function GetPaid({
     failed: boolean;
 }) {
     const form = useForm({});
-    const ready = account !== null && account.state === 'matches';
+    const ready = account !== null && account.state !== 'different';
 
     return (
         <section aria-labelledby="get-paid-heading" className={`${panel} space-y-4`}>
             <h2 id="get-paid-heading" className="text-card-heading text-ink">
                 {advanceText.getPaidHeading}
             </h2>
-            {failed && (
+            {failed && ready && (
                 <p role="alert" className="text-body text-danger">
                     {advanceText.payoutFailed}
                 </p>
@@ -224,10 +225,10 @@ function GetPaid({
                 </>
             ) : (
                 <>
-                    <p className="text-body text-ink">{advanceText.payoutAccountNeeded}</p>
-                    <Link href={route('borrower.payout-account.edit')} className={textLink}>
-                        {advanceText.addNumber}
-                    </Link>
+                    <p className="text-body text-ink">
+                        {account === null ? advanceText.payoutAccountNeeded : payoutAccountText.differentHelp}
+                    </p>
+                    <ButtonLink href={route('borrower.payout-account.edit')}>{advanceText.addNumber}</ButtonLink>
                 </>
             )}
         </section>

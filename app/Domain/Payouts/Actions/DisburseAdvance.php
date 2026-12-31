@@ -81,6 +81,11 @@ final readonly class DisburseAdvance
                 throw new PayoutRefused('payout_not_waiting');
             }
 
+            // The name check is the last step before the money is sent (section 6.5).
+            if (! $payout->payoutAccount->isUsable()) {
+                throw new PayoutRefused('payout_name_not_checked');
+            }
+
             // Two people recording one transfer on different advances wait for each other here.
             DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ["payout:{$payout->channel->value}:{$reference}"]);
 

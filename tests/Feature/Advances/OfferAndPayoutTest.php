@@ -6,7 +6,6 @@ use App\Domain\Applications\Enums\AdvanceStatus;
 use App\Domain\Applications\Exceptions\AdvanceTransitionRefused;
 use App\Domain\Applications\Models\Advance;
 use App\Domain\Applications\Notifications\AdvanceUpdateMail;
-use App\Domain\Applications\Notifications\PayoutAccountMail;
 use App\Domain\Collections\Models\Instalment;
 use App\Domain\Decisioning\Actions\ApproveAdvance;
 use App\Domain\Decisioning\Actions\DeclineAdvance;
@@ -193,8 +192,7 @@ it('lets a loan officer decline with a reason the borrower is told about', funct
 
 // Payout numbers.
 
-it('keeps one current payout number, encrypted, and asks Accounts to check it', function (): void {
-    $accounts = staffMember(StaffRole::Accounts);
+it('keeps one current payout number, encrypted', function (): void {
     $borrower = readyBorrower();
 
     $account = app(AddPayoutAccount::class)->handle($borrower, MobileMoneyProvider::Airtel, '+260970000999');
@@ -203,8 +201,6 @@ it('keeps one current payout number, encrypted, and asks Accounts to check it', 
         ->and(PayoutAccount::query()->where('borrower_id', $borrower->id)->count())->toBe(2)
         ->and(DB::table('payout_accounts')->where('id', $account->id)->value('number'))->not->toContain('970000999')
         ->and($account->refresh()->number)->toBe('+260970000999');
-
-    Mail::assertQueued(PayoutAccountMail::class, fn (PayoutAccountMail $mail): bool => $mail->hasTo((string) $accounts->email));
 });
 
 it('refuses a new payout number while a payout is on its way', function (): void {
@@ -258,7 +254,70 @@ it('asks for the payout once, however many times the borrower taps Get paid', fu
         ->and($other->payout_reference)->not->toBe($advance->payout_reference);
 });
 
-it('refuses Get paid until the payout number is checked and in the borrower\'s name', function (): void {
+function uncheckedNumber(Borrower $borrower): PayoutAccount
+{
+    $account = PayoutAccount::query()->where('borrower_id', $borrower->id)->whereNull('replaced_at')->sole();
+    $account->forceFill(['registered_name' => null, 'name_matches' => null, 'verified_at' => null])->save();
+
+    return $account;
+}
+
+// Innocent, 31 December 2026: the name is checked when the money is about to be sent.
+it('lets the borrower get paid on a number not checked yet, and records the payout only after the check', function (): void {
+    $accounts = staffMember(StaffRole::Accounts);
+    $borrower = readyBorrower();
+    $account = uncheckedNumber($borrower);
+    $advance = payingOut($borrower);
+
+    expect($advance->status)->toBe(AdvanceStatus::PayingOut);
+
+    try {
+        app(DisburseAdvance::class)->handle($advance, $accounts, 'MP-UNCHECKED', CarbonImmutable::parse('2026-12-10'));
+        $this->fail('The payout was recorded before the name was checked.');
+    } catch (PayoutRefused $exception) {
+        expect($exception->reason)->toBe('payout_name_not_checked')
+            ->and($advance->refresh()->status)->toBe(AdvanceStatus::PayingOut)
+            ->and(LedgerEntry::query()->where('advance_id', $advance->id)->count())->toBe(0);
+    }
+
+    app(VerifyPayoutAccount::class)->handle($account, $accounts, 'Test Borrower');
+
+    expect(app(DisburseAdvance::class)->handle($advance, $accounts, 'MP-CHECKED', CarbonImmutable::parse('2026-12-10'))->status)->toBe(AdvanceStatus::Active)
+        ->and(Ledger::balance($advance->id)->getMinorAmount()->toInt())->toBe(122500);
+});
+
+it('stops every payout waiting on a number in another name, and pays on a new one', function (): void {
+    $accounts = staffMember(StaffRole::Accounts);
+    $borrower = readyBorrower();
+    $account = uncheckedNumber($borrower);
+    $advances = [payingOut($borrower), payingOut($borrower)];
+
+    app(VerifyPayoutAccount::class)->handle($account, $accounts, 'Another Person');
+
+    foreach ($advances as $advance) {
+        expect($advance->refresh()->status)->toBe(AdvanceStatus::PayoutFailed)
+            ->and(Payout::query()->where('advance_id', $advance->id)->sole()->failure_reason)->toBe("The number is not registered in the borrower's name.")
+            ->and(LedgerEntry::query()->where('advance_id', $advance->id)->count())->toBe(0)
+            ->and(fn () => app(RequestPayout::class)->handle($advance, $borrower->user))->toThrow(PayoutRefused::class);
+    }
+
+    expect(app(FakeSmsGateway::class)->lastMessageTo((string) $borrower->user->phone))->toBe('We could not send your advance to your mobile money number. Log in to check your number, or call us on +260 962 663 638.');
+
+    app(AddPayoutAccount::class)->handle($borrower, MobileMoneyProvider::Mtn, '+260960000444');
+
+    expect(app(RequestPayout::class)->handle($advances[0], $borrower->user)->attempt)->toBe(2);
+});
+
+it('refuses Get paid with no payout number', function (): void {
+    $borrower = readyBorrower();
+    $advance = accepted($borrower);
+    PayoutAccount::query()->where('borrower_id', $borrower->id)->delete();
+
+    expect(fn () => app(RequestPayout::class)->handle($advance, $borrower->user))->toThrow(PayoutRefused::class)
+        ->and($advance->refresh()->status)->toBe(AdvanceStatus::Accepted);
+});
+
+it('refuses Get paid on a number found to be in another name', function (): void {
     $borrower = readyBorrower();
     $advance = accepted($borrower);
     PayoutAccount::query()->where('borrower_id', $borrower->id)->update(['name_matches' => false]);

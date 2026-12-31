@@ -12,7 +12,6 @@ use App\Domain\Identity\Enums\UserType;
 use App\Domain\Identity\Models\User;
 use App\Domain\Identity\Notifications\BorrowerMessage;
 use App\Domain\Payouts\Models\Payout;
-use App\Domain\Payouts\Models\PayoutAccount;
 use Illuminate\Support\Facades\Mail;
 
 /**
@@ -114,18 +113,6 @@ final class AdvanceNotifier
         foreach ($this->staffWith(StaffPermission::RecordRepayments) as $member) {
             if ($member->email !== null) {
                 Mail::to($member->email)->queue((new AdvanceUpdateMail($advance, 'admin', 'repayment_requested', route('admin.advances.show', $advance->id)))->afterCommit());
-            }
-        }
-    }
-
-    /**
-     * A new mobile money number for Accounts to check (Innocent, 8 December 2026).
-     */
-    public function payoutAccountAdded(PayoutAccount $account): void
-    {
-        foreach ($this->staffWith(StaffPermission::RecordPayouts) as $member) {
-            if ($member->email !== null) {
-                Mail::to($member->email)->queue((new PayoutAccountMail($account))->afterCommit());
             }
         }
     }

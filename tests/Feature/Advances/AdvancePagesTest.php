@@ -7,7 +7,6 @@ use App\Domain\Applications\Models\Advance;
 use App\Domain\Collections\Actions\BuildDeductionSchedule;
 use App\Domain\Decisioning\Actions\RunAdvanceRules;
 use App\Domain\Employers\Models\Employer;
-use App\Domain\Identity\Enums\AccountStatus;
 use App\Domain\Identity\Enums\StaffRole;
 use App\Domain\Identity\Models\Borrower;
 use App\Domain\Notifications\Gateways\FakeSmsGateway;
@@ -97,7 +96,7 @@ it('checks a new payout number before saving it, and shows only its last digits'
 
     $this->post('/app/payout-account', ['provider' => 'airtel', 'number' => '0970 000 456'])
         ->assertRedirect('/app/payout-account')
-        ->assertSessionHas('status', 'Your number was saved. Dynamik will check that it is registered in your name.');
+        ->assertSessionHas('status', 'Your number was saved.');
 
     $this->get('/app/payout-account')
         ->assertInertia(fn (AssertableInertia $page) => $page->where('account', ['provider' => 'airtel', 'ending' => '456', 'state' => 'waiting']))
@@ -113,6 +112,44 @@ it('accepts a Zamtel payout number', function (): void {
         ->assertSessionHasNoErrors();
 
     expect(PayoutAccount::query()->where('borrower_id', $borrower->id)->whereNull('replaced_at')->sole()->provider->value)->toBe('zamtel');
+});
+
+it('tells the borrower they can get paid on a new number when an accepted offer is waiting', function (): void {
+    $borrower = readyBorrower();
+    PayoutAccount::query()->where('borrower_id', $borrower->id)->update(['name_matches' => false]);
+    $advance = advanceInAutoCheck($borrower);
+    Advance::query()->withoutGlobalScopes()->whereKey($advance->id)->update(['status' => AdvanceStatus::Accepted->value, 'payout_amount_ngwee' => 95000]);
+    $this->actingAs($borrower->user, 'borrower');
+
+    $this->post("/app/advances/{$advance->id}/payout")
+        ->assertSessionHasErrors(['payout' => 'This number is not registered in your name. Add a number in your own name to get paid.']);
+
+    PayoutAccount::query()->where('borrower_id', $borrower->id)->delete();
+    $this->post("/app/advances/{$advance->id}/payout")
+        ->assertSessionHasErrors(['payout' => 'Add your mobile money number so we can pay you.']);
+
+    $this->post('/app/payout-account', ['provider' => 'airtel', 'number' => '0970 000 456'])
+        ->assertSessionHas('status', 'Your number was saved. You can now get paid on it.');
+    $this->post("/app/advances/{$advance->id}/payout")
+        ->assertSessionHas('status', 'We are sending your money. We will send you a message when it is paid.');
+});
+
+it('tells Accounts the payout was stopped when the number is in another name', function (): void {
+    $borrower = readyBorrower();
+    $advance = offeredFor($borrower);
+    acceptAndAskToBePaid($advance, $borrower);
+    $account = PayoutAccount::query()->where('borrower_id', $borrower->id)->sole();
+    PayoutAccount::query()->update(['verified_at' => null, 'name_matches' => null, 'registered_name' => null]);
+
+    $this->actingAs(staffMember(StaffRole::LoanOfficer), 'staff')
+        ->post("/admin/payout-accounts/{$account->id}/verify", ['registered_name' => 'Another Person'])
+        ->assertForbidden();
+
+    $this->actingAs(staffMember(StaffRole::Accounts), 'staff')
+        ->post("/admin/payout-accounts/{$account->id}/verify", ['registered_name' => 'Another Person'])
+        ->assertSessionHas('status', 'The payout was marked as failed. The borrower was told.');
+
+    $this->get('/admin/payouts')->assertInertia(fn (AssertableInertia $page) => $page->where('payouts', []));
 });
 
 it('gives each staff role only its own advance pages', function (StaffRole $role, array $expected): void {
@@ -150,7 +187,8 @@ it('lets Accounts check a number and record a payout from the queue', function (
     $borrower = readyBorrower();
     $advance = offeredFor($borrower);
     acceptAndAskToBePaid($advance, $borrower);
-    $waiting = PayoutAccount::query()->create(['borrower_id' => employeeOf(Employer::factory()->create(), AccountStatus::Active, 'Test Waiting')->id, 'provider' => 'mtn', 'number' => '+260960000777']);
+    $waiting = PayoutAccount::query()->where('borrower_id', $borrower->id)->sole();
+    PayoutAccount::query()->update(['verified_at' => null, 'name_matches' => null, 'registered_name' => null]);
 
     $this->actingAs(staffMember(StaffRole::Accounts), 'staff')
         ->get('/admin/payouts')
@@ -158,10 +196,12 @@ it('lets Accounts check a number and record a payout from the queue', function (
             ->where('payouts.0.advanceId', $advance->id)
             ->where('payouts.0.amount', 'ZMW 950.00')
             ->where('payouts.0.approvedByYou', false)
-            ->where('accounts.0.id', $waiting->id)
-            ->where('accounts.0.number', '+260 960 000 777'));
+            ->where('payouts.0.account.id', $waiting->id)
+            ->where('payouts.0.account.state', 'waiting'));
 
-    $this->post("/admin/payout-accounts/{$waiting->id}/verify", ['registered_name' => 'Test Waiting'])->assertSessionHas('status', 'The registered name was saved.');
+    // The payout cannot be recorded until the registered name is checked.
+    $this->post("/admin/advances/{$advance->id}/payout/confirm", ['reference' => 'MP261210.0900.A00009', 'paid_on' => '2026-12-10'])->assertSessionHasErrors(["payout.{$advance->id}" => 'Check the registered name before you send the money.']);
+    $this->post("/admin/payout-accounts/{$waiting->id}/verify", ['registered_name' => 'Test Borrower'])->assertSessionHas('status', 'The registered name was saved.');
     $this->post("/admin/advances/{$advance->id}/payout/confirm", ['reference' => '', 'paid_on' => '2026-12-10'])->assertSessionHasErrors(['reference' => 'Enter the reference from the mobile money provider.']);
     $this->post("/admin/advances/{$advance->id}/payout/confirm", ['reference' => 'MP261210.0900.A00009', 'paid_on' => '2026-12-11'])->assertSessionHasErrors(["payout.{$advance->id}" => 'The payout date cannot be in the future.']);
     $this->post("/admin/advances/{$advance->id}/payout/confirm", ['reference' => 'MP261210.0900.A00009', 'paid_on' => '2026-12-10'])->assertSessionHas('status', 'The payout was recorded. The borrower was told.');

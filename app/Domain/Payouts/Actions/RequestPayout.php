@@ -49,9 +49,14 @@ final readonly class RequestPayout
 
             $account = PayoutAccount::query()->where('borrower_id', $locked->borrower_id)->whereNull('replaced_at')->first();
 
-            // Checked by Accounts and in the borrower's own name (Innocent, 8 December 2026).
-            if ($account === null || ! $account->isUsable()) {
-                throw new PayoutRefused('payout_account_not_ready');
+            if ($account === null) {
+                throw new PayoutRefused('payout_account_missing');
+            }
+
+            // Accounts check a new number before they send the money, so the borrower does not
+            // wait for it here (Innocent, 31 December 2026).
+            if (! $account->mayRequestPayout()) {
+                throw new PayoutRefused('payout_account_not_yours');
             }
 
             $attempt = (int) Payout::query()->where('advance_id', $locked->id)->max('attempt') + 1;
@@ -72,7 +77,7 @@ final readonly class RequestPayout
         }, from: [AdvanceStatus::Accepted, AdvanceStatus::PayoutFailed]);
 
         if (! $payout instanceof Payout) {
-            throw new PayoutRefused('payout_account_not_ready');
+            throw new PayoutRefused('payout_account_missing');
         }
 
         ProcessPayout::dispatch($payout->id)->afterCommit();

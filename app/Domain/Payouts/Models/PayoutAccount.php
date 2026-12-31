@@ -15,7 +15,8 @@ use Spatie\Activitylog\Traits\LogsActivity;
 /**
  * The mobile money number a borrower is paid on (SYSTEM_DESIGN.md section 4). The number
  * is encrypted (CLAUDE.md section 6, rule 12) and never logged. Until ZynlePay is live,
- * Accounts type in the name the number is registered to (Innocent, 8 December 2026).
+ * Accounts type in the name the number is registered to, when they are about to send the
+ * money (Innocent, 31 December 2026).
  *
  * @property int $id
  * @property int $borrower_id
@@ -64,7 +65,16 @@ final class PayoutAccount extends Model
     }
 
     /**
-     * Ready to be paid on: checked by Accounts and in the borrower's own name.
+     * Whether an offer and "Get paid" may go ahead on it. A number Accounts have not checked
+     * yet is allowed, as they check it before sending (Innocent, 31 December 2026).
+     */
+    public function mayRequestPayout(): bool
+    {
+        return $this->replaced_at === null && $this->name_matches !== false;
+    }
+
+    /**
+     * Ready for the money to be sent: checked by Accounts and in the borrower's own name.
      */
     public function isUsable(): bool
     {

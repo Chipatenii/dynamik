@@ -6,7 +6,6 @@ namespace App\Domain\Payouts\Actions;
 
 use App\Domain\Applications\Enums\AdvanceStatus;
 use App\Domain\Applications\Models\Advance;
-use App\Domain\Applications\Notifications\AdvanceNotifier;
 use App\Domain\Identity\Models\Borrower;
 use App\Domain\Payouts\Enums\MobileMoneyProvider;
 use App\Domain\Payouts\Exceptions\PayoutRefused;
@@ -15,14 +14,12 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A borrower adds the mobile money number they want to be paid on. It replaces their
- * current one and waits for Accounts to check the registered name (Innocent, 8 December
- * 2026). Refused while a payout is on its way, so the money can't go to a number changed
+ * current one. Accounts check the registered name before they send the money (Innocent, 31
+ * December 2026), so nobody is told here. Refused while a payout is on its way, so the money can't go to a number changed
  * halfway.
  */
 final readonly class AddPayoutAccount
 {
-    public function __construct(private AdvanceNotifier $notifier) {}
-
     /**
      * @param  string  $number  A Zambian mobile number in E.164, already checked by the form.
      *
@@ -30,7 +27,7 @@ final readonly class AddPayoutAccount
      */
     public function handle(Borrower $borrower, MobileMoneyProvider $provider, #[\SensitiveParameter] string $number): PayoutAccount
     {
-        $account = DB::transaction(function () use ($borrower, $provider, $number): PayoutAccount {
+        return DB::transaction(function () use ($borrower, $provider, $number): PayoutAccount {
             Borrower::query()->withoutGlobalScopes()->lockForUpdate()->findOrFail($borrower->id);
 
             $payingOut = Advance::query()->withoutGlobalScopes()
@@ -58,9 +55,5 @@ final readonly class AddPayoutAccount
                 'number' => $number,
             ]);
         });
-
-        $this->notifier->payoutAccountAdded($account);
-
-        return $account;
     }
 }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Borrower;
 
+use App\Domain\Applications\Enums\AdvanceStatus;
+use App\Domain\Applications\Models\Advance;
 use App\Domain\Payouts\Actions\AddPayoutAccount;
 use App\Domain\Payouts\Exceptions\PayoutRefused;
 use App\Domain\Payouts\Models\PayoutAccount;
@@ -19,8 +21,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The mobile money number the borrower is paid on (PHASES.md P1-C6). Dynamik checks it is
- * registered in the borrower's own name before paying (Innocent, 8 December 2026).
+ * The mobile money number the borrower is paid on (PHASES.md P1-C6). Accounts check it is
+ * registered in the borrower's own name before they send the money (Innocent, 31 December 2026).
  */
 final class PayoutAccountController extends Controller
 {
@@ -47,6 +49,12 @@ final class PayoutAccountController extends Controller
             return back()->withErrors(['number' => Text::get("borrower.{$exception->reason}")]);
         }
 
-        return redirect()->route('borrower.payout-account.edit')->with('status', Text::get('borrower.payout_account_saved'));
+        $canGetPaid = Advance::query()
+            ->where('borrower_id', $borrower->id)
+            ->whereIn('status', [AdvanceStatus::Accepted->value, AdvanceStatus::PayoutFailed->value])
+            ->exists();
+
+        return redirect()->route('borrower.payout-account.edit')
+            ->with('status', Text::get($canGetPaid ? 'borrower.payout_account_ready' : 'borrower.payout_account_saved'));
     }
 }

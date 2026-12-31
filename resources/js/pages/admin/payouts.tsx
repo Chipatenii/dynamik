@@ -6,7 +6,6 @@ import { PageHeading } from '@/components/page-heading';
 import { StatusMessage } from '@/components/form/status-message';
 import { SubmitButton } from '@/components/form/submit-button';
 import { TextField } from '@/components/form/text-field';
-import { StatusBadge } from '@/components/status-badge';
 import { adminConfirmText, payoutsText } from '@/content/admin';
 import AdminLayout from '@/layouts/admin-layout';
 import type { PayoutAccountState } from '@/types/advance';
@@ -31,7 +30,6 @@ type Props = {
         approvedByYou: boolean;
         stopped: boolean;
     }[];
-    accounts: (Account & { name: string; addedOn: string | null })[];
 };
 
 const panel = 'rounded-lg border border-border bg-white p-4 md:p-6';
@@ -89,6 +87,7 @@ function RecordPayout({ advanceId, name, today }: { advanceId: number; name: str
     );
 }
 
+// Before sending: a name that does not match stops the payout (Innocent, 31 December 2026).
 function CheckName({ account }: { account: Account }) {
     const id = useId();
     const form = useForm({ registered_name: '' });
@@ -121,7 +120,7 @@ function CheckName({ account }: { account: Account }) {
 }
 
 // The accounts queue (SYSTEM_DESIGN.md section 6.5, PHASES.md P1-C6).
-export default function Payouts({ today, payouts, accounts }: Props) {
+export default function Payouts({ today, payouts }: Props) {
     const { errors } = usePage().props as { errors: Record<string, string | undefined> };
 
     return (
@@ -176,6 +175,11 @@ export default function Payouts({ today, payouts, accounts }: Props) {
                                             {errors[`payout.${String(payout.advanceId)}`]}
                                         </p>
                                     )}
+                                    {errors[`account.${String(payout.account.id)}`] !== undefined && (
+                                        <p role="alert" className="text-body text-danger">
+                                            {errors[`account.${String(payout.account.id)}`]}
+                                        </p>
+                                    )}
                                     {payout.stopped && (
                                         <p role="alert" className="text-body text-danger">
                                             {payoutsText.stopped}
@@ -185,11 +189,24 @@ export default function Payouts({ today, payouts, accounts }: Props) {
                                         <p className="text-body text-ink">{payoutsText.approvedByYou}</p>
                                     ) : (
                                         <div className="space-y-4">
-                                            <RecordPayout
-                                                advanceId={payout.advanceId}
-                                                name={payout.name}
-                                                today={today}
-                                            />
+                                            {payout.account.state === 'matches' && (
+                                                <RecordPayout
+                                                    advanceId={payout.advanceId}
+                                                    name={payout.name}
+                                                    today={today}
+                                                />
+                                            )}
+                                            {payout.account.state === 'waiting' && (
+                                                <>
+                                                    <p className="text-body text-ink">{payoutsText.checkNameFirst}</p>
+                                                    <CheckName account={payout.account} />
+                                                </>
+                                            )}
+                                            {payout.account.state === 'different' && (
+                                                <p role="alert" className="text-body text-danger">
+                                                    {payoutsText.nameDifferent}
+                                                </p>
+                                            )}
                                             <ReasonForm
                                                 label={payoutsText.markFailed}
                                                 fieldLabel={payoutsText.failReasonLabel}
@@ -202,38 +219,6 @@ export default function Payouts({ today, payouts, accounts }: Props) {
                                             />
                                         </div>
                                     )}
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </section>
-
-                <section aria-labelledby="accounts-heading" className="space-y-4">
-                    <h2 id="accounts-heading" className="text-section-heading text-ink">
-                        {payoutsText.accountsHeading}
-                    </h2>
-                    <p className="text-body text-ink">{payoutsText.accountsIntro}</p>
-                    {accounts.length === 0 ? (
-                        <p className={`${panel} text-body text-ink`}>{payoutsText.accountsEmpty}</p>
-                    ) : (
-                        <ul className="space-y-4">
-                            {accounts.map((account) => (
-                                <li key={account.id} className={`${panel} space-y-4`}>
-                                    <div className="flex flex-wrap items-start justify-between gap-3">
-                                        <div>
-                                            <h3 className="text-card-heading wrap-anywhere text-ink">{account.name}</h3>
-                                            <p className="text-body text-ink tabular-nums">
-                                                {`${payoutsText.provider[account.provider]} ${account.number}`}
-                                            </p>
-                                        </div>
-                                        <StatusBadge tone="info">{`${payoutsText.addedOn} ${account.addedOn ?? ''}`}</StatusBadge>
-                                    </div>
-                                    {errors[`account.${String(account.id)}`] !== undefined && (
-                                        <p role="alert" className="text-body text-danger">
-                                            {errors[`account.${String(account.id)}`]}
-                                        </p>
-                                    )}
-                                    <CheckName account={account} />
                                 </li>
                             ))}
                         </ul>

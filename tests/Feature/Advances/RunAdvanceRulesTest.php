@@ -135,12 +135,22 @@ it('sends the advance to a loan officer when a rule fails, naming the rule', fun
     'contract ends before the final repayment' => [fn ($borrower) => advanceInAutoCheck($borrower, contractEnd: '2027-01-20'), 'contract'],
     'probation not answered' => [fn ($borrower) => advanceInAutoCheck($borrower, pastProbation: null), 'probation'],
     'still on probation' => [fn ($borrower) => advanceInAutoCheck($borrower, pastProbation: false), 'probation'],
-    'payout number not checked' => [function ($borrower) {
-        PayoutAccount::query()->where('borrower_id', $borrower->id)->update(['verified_at' => null, 'name_matches' => null, 'registered_name' => null]);
-    }, 'payout_account'],
     'payout number in another name' => [function ($borrower) {
         PayoutAccount::query()->where('borrower_id', $borrower->id)->update(['registered_name' => 'Another Person', 'name_matches' => false]);
     }, 'payout_account'],
+]);
+
+// Innocent, 31 December 2026: Accounts check the number before they send the money.
+it('sends the offer when the payout number is missing or not checked yet', function (Closure $change): void {
+    $borrower = readyBorrower();
+    $change(PayoutAccount::query()->where('borrower_id', $borrower->id));
+    $advance = advanceInAutoCheck($borrower);
+
+    expect(app(RunAdvanceRules::class)->handle($advance)->status)->toBe(AdvanceStatus::Offered)
+        ->and(failedRules($advance))->toBe([]);
+})->with([
+    'missing' => [fn ($accounts) => $accounts->delete()],
+    'not checked' => [fn ($accounts) => $accounts->update(['verified_at' => null, 'name_matches' => null, 'registered_name' => null])],
 ]);
 
 it('fails the tenure rule when the months are over the employer\'s maximum', function (): void {

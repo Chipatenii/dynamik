@@ -537,14 +537,12 @@ export const payoutsText = {
     stopped: 'This borrower was suspended or left their employer. Do not send the money. Mark the payout as failed.',
     approvedByYou: 'You approved this advance, so someone else must record its payout.',
     openAdvance: 'Open advance',
-    accountsHeading: 'Numbers to check',
-    accountsIntro:
-        "Look up the name each number is registered to and type it in. The system compares it with the borrower's name.",
-    accountsEmpty: 'No numbers are waiting to be checked.',
+    // Approved by Innocent on 31 December 2026.
+    checkNameFirst: 'Check the registered name before you send the money.',
+    nameDifferent: "The number is not registered in the borrower's name.",
     borrower: 'Borrower',
     registeredNameLabel: 'Registered name',
     saveName: 'Save name',
-    addedOn: 'Added on',
     provider: { mtn: 'MTN', airtel: 'Airtel', zamtel: 'Zamtel' },
 };
 

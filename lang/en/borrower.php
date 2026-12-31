@@ -129,9 +129,12 @@ return [
     'offer_expired' => 'This offer has expired.',
     'advance_move_refused' => 'This advance cannot make that change from its current status.',
     'payout_requested' => 'We are sending your money. We will send you a message when it is paid.',
-    'payout_account_not_ready' => 'Dynamik must check that your mobile money number is registered in your own name before we can pay you.',
+    // The number is checked when the money is sent. Approved by Innocent on 31 December 2026.
+    'payout_account_missing' => 'Add your mobile money number so we can pay you.',
+    'payout_account_not_yours' => 'This number is not registered in your name. Add a number in your own name to get paid.',
     'payout_account_locked' => 'You cannot change your number while a payout is on its way.',
-    'payout_account_saved' => 'Your number was saved. Dynamik will check that it is registered in your name.',
+    'payout_account_saved' => 'Your number was saved.',
+    'payout_account_ready' => 'Your number was saved. You can now get paid on it.',
     // Applying for an advance (PHASES.md P2-04). Approved by Innocent on 24 December 2026.
     // The employer message is from SYSTEM_DESIGN.md section 6.7.
     'apply_account_not_active' => 'You can apply once your account is active.',

@@ -143,8 +143,6 @@ return [
     'mail_advance_payout_failed_text' => 'The payout to :name, an employee of :employer, failed. The borrower was told.',
     'mail_advance_paid_subject' => 'An advance was paid out',
     'mail_advance_paid_text' => 'The advance for :name, an employee of :employer, was paid out.',
-    'mail_payout_account_subject' => 'A mobile money number needs checking',
-    'mail_payout_account_text' => ':name added a mobile money number. Check the name it is registered to.',
     'advance_approved' => 'The advance was approved. The offer was sent to the borrower.',
     'advance_declined' => 'The advance was declined. The borrower was told.',
     'advance_move_refused' => 'This advance cannot make that change from its current status.',
@@ -153,6 +151,10 @@ return [
     'payout_failed_recorded' => 'The payout was marked as failed. The borrower was told.',
     'payout_account_checked' => 'The registered name was saved.',
     'payout_account_not_waiting' => 'This number is not waiting to be checked.',
+    // Approved by Innocent on 31 December 2026.
+    'payout_name_not_checked' => 'Check the registered name before you send the money.',
+    // Kept with the failed payout, for staff.
+    'payout_name_different' => "The number is not registered in the borrower's name.",
     'payout_not_waiting' => 'This advance has no payout waiting.',
     // Approved by Innocent on 27 December 2026.
     'payout_reference_used' => 'A payout with this reference is already recorded. Check the reference and try again.',

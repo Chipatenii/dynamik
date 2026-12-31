@@ -478,7 +478,7 @@ Runs after employer approval. Every rule reads its numbers from config or `prici
 | Contract | The final repayment date falls before the employment contract end date given by the employer when reviewing the advance. Permanent staff pass. No answer fails (Innocent, 11 December 2026) |
 | Probation | The employer has confirmed the employee is past probation. No answer fails |
 | Tenure | Payroll tenure is within the employer's `max_tenure_months` |
-| Payout account | The mobile money number is registered in the borrower's own name. Until the Lenco integration is live, Accounts look up the registered name and type it in, and the system compares it with the borrower's name; the rule fails until that is done (Innocent, 8 December 2026) |
+| Payout account | The mobile money number has not been found to be in another name. A missing or unchecked number passes, because Accounts check the name before they send the money (section 6.5; Innocent, 31 December 2026, replacing 8 December 2026) |
 
 Every rule result (pass or fail, with values) is stored on the advance for audit. First-advance, per-employer and daily payout caps are **not** used (client: "no limits", 27 November 2026).
 
@@ -496,7 +496,7 @@ Every rule result (pass or fail, with values) is stored on the advance for audit
 
 | Stage | How "Get paid" works |
 | --- | --- |
-| Until the mobile money integration is live | The request goes to the accounts queue. Accounts send the money from Dynamik's mobile money account and record the reference. 24-hour target applies. Accounts also check each new payout number by typing in the name it is registered to (Innocent, 8 December 2026). |
+| Until the mobile money integration is live | The request goes to the accounts queue. Accounts send the money from Dynamik's mobile money account and record the reference. 24-hour target applies. Before sending to a new number, Accounts type in the name it is registered to on the payout itself. The payout cannot be recorded until that name matches the borrower's. If it does not match, every payout waiting on that number is marked as failed at once and the borrower is asked for a number in their own name (Innocent, 31 December 2026). |
 | After the Lenco account is approved (`PHASES.md` P1-C7) | The `ProcessPayout` job sends the money through Lenco's transfer to mobile money API (MTN, Airtel and Zamtel) and confirms it by webhook. Accounts handle failures only. |
 
 One transfer pays one advance, so a payout reference that is already recorded for another advance is refused (Innocent, 27 December 2026).
@@ -786,7 +786,7 @@ Approved by Innocent on 24 December 2026.
 | Employer self-registration | Added at no charge (DYN-CR-002); design in section 6.6 | 9 Dec 2026 |
 | Loan closure letter | Added to Phase 2 at no charge (P2-16) | 9 Dec 2026 |
 | Ledger at payout | The cash sent, the application fee, the service fee and the interest are all posted when the payout is confirmed, so the balance equals the total repayment | 8 Dec 2026 |
-| Payout name check before Lenco is live | Accounts type in the registered name and the system compares it with the borrower's name | 8 Dec 2026 |
+| Payout name check before Lenco is live | Accounts type in the registered name when they are about to send the money, and the system compares it with the borrower's name. The borrower never waits for it before the offer or "Get paid" | 8 and 31 Dec 2026 |
 | C5 and C6 before Phase 2 | Built with the advance model and state machine they need (P2-07, P2-08). Advances are made only by tests and a local demo command until applying (P2-04) and employer approval (P2-X1) are built | 8 Dec 2026 |
 | Multi-month payroll advances | In scope, tenure set per employer | 25 Nov 2026 |
 | Late penalties | 3-day grace; from day 4 a daily penalty of `A × r ÷ 30` on the amount borrowed; normal charges stop while overdue; capped at the amount borrowed | 10 and 11 Dec 2026 |
